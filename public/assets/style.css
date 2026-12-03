@@ -485,7 +485,7 @@ h2 em {
   color: var(--ink);
   text-decoration: none;
 }
-.resource:hover {
+a.resource:hover {
   border-color: #8ba99b;
   background: #f3f6ee;
 }
@@ -503,6 +503,19 @@ h2 em {
   margin-top: 7px;
   font-size: 0.95rem;
   line-height: 1.45;
+}
+.entity-mac {
+  margin-top: 24px;
+  padding-left: 18px;
+  border-left: 2px solid var(--line);
+}
+.entity-mac p {
+  max-width: 68ch;
+  margin: 6px 0 10px;
+  color: var(--muted);
+}
+.entity-mac a {
+  white-space: normal;
 }
 .cost-band {
   display: grid;

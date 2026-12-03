@@ -98,14 +98,14 @@ const titles = {
 };
 const descriptions = {
   en: [
-    "Meet Alfonsito, the working FT412 iPhone robot, and explore the design for the V2 printed console.",
-    "Explore Alfonsito, the working V1 CoreXY prototype, with its parts list, illustrated assembly guide and approximate build cost.",
-    "Explore the FT412 console in 3D, see which parts to buy for a second machine and estimate its cost in Costa Rica.",
+    "Meet Alfonsito, the FT412 iPhone robot powered by Entity, and explore the print files and CAD model for the V2 console.",
+    "See how Entity operates the Alfonsito iPhone robot, study the illustrated assembly guide and explore the V1 parts list.",
+    "Explore the FT412 V2 in 3D and download the nine-plate Bambu project, reinforced rear shell and original shell repair.",
   ],
   es: [
-    "Conocé a Alfonsito, el robot FT412 que usa un iPhone, y explorá el diseño de la consola impresa V2.",
-    "Consultá las piezas de Alfonsito, el prototipo CoreXY de la V1, su manual ilustrado y el costo aproximado de construcción.",
-    "Explorá la consola FT412 en 3D, consultá qué comprar para una segunda máquina y cuánto cuesta tenerla en Costa Rica.",
+    "Conocé a Alfonsito, el robot FT412 que usa un iPhone con Entity, y explorá los archivos de impresión y el modelo CAD de la consola V2.",
+    "Mirá cómo Entity opera a Alfonsito y consultá el manual ilustrado y la lista de piezas de la V1.",
+    "Explorá la V2 en 3D y descargá el proyecto Bambu de nueve placas con la carcasa reforzada y la reparación para la carcasa original.",
   ],
 };
 
