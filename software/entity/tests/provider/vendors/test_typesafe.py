@@ -12,23 +12,23 @@ from uuid import UUID
 import httpx
 import pytest
 
-from physiclaw.common import config
-from physiclaw.common.config import config_path
-from physiclaw.common.provider_errors import (
+from entity.common import config
+from entity.common.config import config_path
+from entity.common.provider_errors import (
     ProviderConfigurationError,
     ProviderPermanentError,
     ProviderRequestError,
     ProviderTransientError,
 )
-from physiclaw.contract.decision import (
+from entity.contract.decision import (
     ActionCandidate,
     DecisionRequest,
     context_to_json,
 )
-from physiclaw.decision.policy import question_profile
-from physiclaw.provider import make_decision_provider
-from physiclaw.provider.decision import base as decision_base
-from physiclaw.provider.vendors.typesafe.decision import TypeSafeDecisionProvider
+from entity.decision.policy import question_profile
+from entity.provider import make_decision_provider
+from entity.provider.decision import base as decision_base
+from entity.provider.vendors.typesafe.decision import TypeSafeDecisionProvider
 from tests.timing_helpers import wait_for
 
 URL = "https://api.typesafe.ai/v1/systemone"
@@ -299,7 +299,7 @@ def test_short_image_placeholder_cannot_match_existing_payload_text(
 ):
     values = iter(("abcdef0" + "0" * 25, "1234567" + "0" * 25))
     monkeypatch.setattr(
-        "physiclaw.provider.vendors.typesafe.decision.uuid4",
+        "entity.provider.vendors.typesafe.decision.uuid4",
         lambda: UUID(next(values)),
     )
     request = replace(

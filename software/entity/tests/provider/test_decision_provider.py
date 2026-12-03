@@ -4,17 +4,17 @@ import json
 
 import pytest
 
-from physiclaw.common import config
-from physiclaw.common.provider_errors import (
+from entity.common import config
+from entity.common.provider_errors import (
     ProviderConfigurationError,
     ProviderPermanentError,
 )
-from physiclaw.contract.decision import (
+from entity.contract.decision import (
     DecisionAnswer,
     DecisionCapabilities,
     DecisionResult,
 )
-from physiclaw.provider import (
+from entity.provider import (
     chat_provider_ids,
     decision_provider_capabilities,
     make_chat_provider,
@@ -22,10 +22,10 @@ from physiclaw.provider import (
     provider_key_status,
     validate_chat_model_ref,
 )
-from physiclaw.provider.client.configuration import CredentialSpec
-from physiclaw.provider.decision import base as decision_base
-from physiclaw.provider.services import registry
-from physiclaw.provider.services.registry import (
+from entity.provider.client.configuration import CredentialSpec
+from entity.provider.decision import base as decision_base
+from entity.provider.services import registry
+from entity.provider.services.registry import (
     DecisionProviderSpec,
     register_decision_provider,
 )

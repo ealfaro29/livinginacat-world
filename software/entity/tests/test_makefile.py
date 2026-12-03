@@ -82,9 +82,6 @@ ROUTES = [
     ("hw-preflight", [], [[*DOC, "release", "preflight"]]),
     ("hw-prepare", [], [[*CAD, "release", "prepare"]]),
     ("hw-verify", [], [[*DOC, "release", "verify"]]),
-    ("hw-publish", [], [[*DOC, "release", "publish"]]),
-    ("hw-release", [], [[*CAD, "release", "deploy"]]),
-    ("_hw-package", [], [[*DOC, "release", "publish"]]),
 ]
 ROUTES.extend(
     (f"test-encoding-{mode}", [], [command])
@@ -172,7 +169,25 @@ def test_make_target_forwards_exact_arguments(make_project, target, options, exp
     assert [record["argv"] for record in records] == expected
 
 
-@pytest.mark.parametrize("target", ["hw-mark", "hw-replay", "hw-annotate", "hw-camera"])
+@pytest.mark.parametrize(
+    "target",
+    [
+        "hw-mark",
+        "hw-replay",
+        "hw-annotate",
+        "hw-camera",
+        "hw-publish",
+        "hw-release",
+        "_hw-package",
+        "publish",
+        "release",
+        "release-start",
+        "release-status",
+        "release-approve",
+        "release-watch",
+        "docs-deploy",
+    ],
+)
 def test_removed_hardware_targets_are_rejected(make_project, target):
     _, invoke = make_project
 
@@ -189,13 +204,7 @@ def test_removed_hardware_targets_are_rejected(make_project, target):
     [
         "bump",
         "build",
-        "publish",
-        "release",
         "release-check",
-        "release-start",
-        "release-status",
-        "release-approve",
-        "release-watch",
     ],
 )
 def test_make_release_uses_one_guarded_driver_and_environment_data(
@@ -226,16 +235,16 @@ def test_make_hardware_release_passes_version_as_environment_data(make_project):
     _, invoke = make_project
     version = "1.2 & literal-data"
 
-    result, records = invoke("hw-publish", f"HW_VERSION={version}")
+    result, records = invoke("hw-verify", f"HW_VERSION={version}")
 
     assert result.returncode == 0, result.stdout + result.stderr
-    assert records[0]["argv"] == [*DOC, "release", "publish"]
+    assert records[0]["argv"] == [*DOC, "release", "verify"]
     assert records[0]["env"]["HW_VERSION"] == version
 
 
 @pytest.mark.parametrize(
     "target, expected",
-    [("docs-deploy", []), ("check-site-assets", ["--check-only"])],
+    [("check-site-assets", ["--check-only"])],
 )
 @pytest.mark.parametrize("external_makefile", [False, True])
 @pytest.mark.parametrize(
@@ -286,7 +295,7 @@ def test_make_docs_commands_use_cwd_or_explicit_driver_path(
 
 @pytest.mark.parametrize(
     "target, expected",
-    [("docs-deploy", []), ("check-site-assets", ["--check-only"])],
+    [("check-site-assets", ["--check-only"])],
 )
 @pytest.mark.parametrize("source", ["multiple-files", "include"])
 def test_make_docs_commands_accept_other_makefiles_from_checkout(
@@ -314,7 +323,7 @@ def test_make_docs_commands_accept_other_makefiles_from_checkout(
     assert [record["argv"] for record in records] == [expected]
 
 
-@pytest.mark.parametrize("target", ["docs-deploy", "check-site-assets"])
+@pytest.mark.parametrize("target", ["check-site-assets"])
 def test_make_docs_commands_missing_driver_fails_without_running_worker(
     make_project, target
 ):
@@ -362,9 +371,6 @@ def test_make_missing_required_argument_fails_before_running_anything(
         "test-encoding",
         "manual",
         "lint",
-        "release",
-        "hw-release",
-        "docs-deploy",
         "check-site-assets",
     ],
 )
@@ -387,7 +393,7 @@ def test_make_help_and_default_do_not_run_a_worker(make_project, target):
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout.isascii()
-    assert "hw-build" in result.stdout and "hw-release" in result.stdout
+    assert "hw-build" in result.stdout and "hw-prepare" in result.stdout
     assert all(
         target not in result.stdout
         for target in ("hw-mark", "hw-replay", "hw-annotate", "hw-camera")
@@ -419,14 +425,7 @@ def test_every_make_target_has_a_routing_or_help_check():
     covered = {row[0] for row in ROUTES} | {
         "bump",
         "build",
-        "publish",
-        "release",
         "release-check",
-        "release-start",
-        "release-status",
-        "release-approve",
-        "release-watch",
-        "docs-deploy",
         "check-site-assets",
         "lint",
         "help",

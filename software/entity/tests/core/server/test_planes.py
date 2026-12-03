@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.server.planes` — the two-plane split.
+"""Tests for `entity.core.server.planes` — the two-plane split.
 
 The gate is a plain ASGI wrapper, so tests drive it with hand-built
 scopes around a dummy inner app — no sockets, no Starlette routing.
@@ -10,7 +10,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from physiclaw.core.server.planes import ControlGate, PhoneApp, build_bridge_app
+from entity.core.server.planes import ControlGate, PhoneApp, build_bridge_app
 
 
 async def _inner_ok(scope, receive, send):
@@ -267,7 +267,7 @@ def test_build_control_app_hands_the_bind_host_to_the_sdk() -> None:
     the ControlGate in front of it stood down."""
     from unittest.mock import MagicMock
 
-    from physiclaw.core.server.planes import build_control_app
+    from entity.core.server.planes import build_control_app
 
     mcp = MagicMock()
     gate = build_control_app(mcp, host="0.0.0.0")

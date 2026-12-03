@@ -1,7 +1,7 @@
-"""Tests for `physiclaw.agent.engine.curate` — the post-session LLM pass that
+"""Tests for `entity.agent.engine.curate` — the post-session LLM pass that
 consolidates the learned-pitfalls list.
 
-The autouse `physiclaw_home` fixture isolates `paths.pitfalls_dir()`.
+The autouse `entity_home` fixture isolates `paths.pitfalls_dir()`.
 """
 
 from __future__ import annotations
@@ -10,11 +10,11 @@ import json
 
 import pytest
 
-from physiclaw.agent.engine import curate, pitfalls
-from physiclaw.agent.trace import RawLog, Trace, viewer
-from physiclaw.agent.trace.store import Images
-from physiclaw.common import paths
-from physiclaw.contract.dto import AssistantMessage, FinishReason
+from entity.agent.engine import curate, pitfalls
+from entity.agent.trace import RawLog, Trace, viewer
+from entity.agent.trace.store import Images
+from entity.common import paths
+from entity.contract.dto import AssistantMessage, FinishReason
 
 
 class _FakeProvider:

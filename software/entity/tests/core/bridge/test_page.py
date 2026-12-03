@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.bridge.page` — phone-page mode coordinator.
+"""Tests for `entity.core.bridge.page` — phone-page mode coordinator.
 
 PageState wraps a BridgeState + CalibrationState pair behind a lock.
 Tests use mock objects for both deps so we can assert delegation
@@ -12,7 +12,7 @@ import threading
 
 import pytest
 
-from physiclaw.core.bridge.page import PageState
+from entity.core.bridge.page import PageState
 
 
 def _bridge_stub(text: str = "default text", copied: bool = False) -> object:
@@ -70,7 +70,7 @@ def test_set_mode_transitions_to_calibrate_and_logs(
 ) -> None:
     p = PageState(_bridge_stub(), _cal_stub())
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.core.bridge.page"):
+    with caplog.at_level(logging.INFO, logger="entity.core.bridge.page"):
         p.set_mode("calibrate")
 
     assert p.mode == "calibrate"
@@ -82,7 +82,7 @@ def test_set_mode_no_op_when_already_in_target_mode_does_not_log(
 ) -> None:
     p = PageState(_bridge_stub(), _cal_stub())  # starts in "bridge"
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.core.bridge.page"):
+    with caplog.at_level(logging.INFO, logger="entity.core.bridge.page"):
         p.set_mode("bridge")
 
     assert all("Phone mode →" not in r.getMessage() for r in caplog.records)
@@ -109,7 +109,7 @@ def test_set_mode_calibrate_without_phase_does_not_call_set_phase() -> None:
 def test_set_mode_calibrate_arms_upload_window() -> None:
     # The user may tap before pressing the step's button — entering
     # calibrate mode must open the upload window right away.
-    from physiclaw.core.bridge.state import CAL_UPLOAD_WINDOW_SECONDS
+    from entity.core.bridge.state import CAL_UPLOAD_WINDOW_SECONDS
 
     bridge = _bridge_stub()
     p = PageState(bridge, _cal_stub())
@@ -196,7 +196,7 @@ def test_get_state_in_calibrate_mode_merges_cal_state() -> None:
 
 
 def test_regression_clipboard_poll_cannot_mix_two_queue_items(mocker):
-    from physiclaw.core.bridge import BridgeState, CalibrationState
+    from entity.core.bridge import BridgeState, CalibrationState
 
     bridge = BridgeState()
     bridge.send_text("old")
@@ -215,3 +215,43 @@ def test_regression_clipboard_poll_cannot_mix_two_queue_items(mocker):
 
     assert state["text"] == "old"
     assert state["copied"] is False
+
+
+def test_mounted_iphone_ack_expires_and_requires_the_matching_view_phase_and_process(
+    monkeypatch,
+):
+    from entity.core.bridge import BridgeState, CalibrationState
+    from entity.core.bridge import page as page_module
+
+    now = [100.0]
+    monkeypatch.setattr(page_module.time, "monotonic", lambda: now[0])
+    phone = PageState(BridgeState(), CalibrationState())
+    phone_id, other_id = "a" * 24, "b" * 24
+    assert not phone.displayed("bridge")
+    assert "view_challenge" not in phone.poll_view("", "", "")
+    bridge = phone.poll_view(phone_id, "", "")["view_challenge"]
+    phone.poll_view(other_id, bridge, "")
+    assert not phone.displayed("bridge")
+    phone.poll_view(phone_id, bridge, "")
+    assert phone.displayed("bridge")
+    now[0] += 2.1
+    phone.poll_view(phone_id, bridge, "")
+    assert not phone.displayed("bridge")
+    phone.set_mode("calibrate", "dot", require_visible=True)
+    first = phone.poll_view(phone_id, "", "")
+    assert not phone.displayed("calibrate", first["phase_id"])
+    phone.set_mode("calibrate", "dot", require_visible=True)
+    current = phone.poll_view(phone_id, first["view_challenge"], "")
+    assert not phone.displayed("calibrate", current["phase_id"])
+    latest = phone.poll_view(phone_id, current["view_challenge"], "")
+    assert phone.displayed("calibrate", current["phase_id"], viewer=phone_id)
+    assert not phone.displayed("calibrate", first["phase_id"])
+    assert not phone.displayed("calibrate", current["phase_id"], viewer=other_id)
+    phone.poll_view("", "", phone_id)
+    assert not phone.displayed("calibrate", current["phase_id"])
+    assert "view_challenge" not in phone.poll_view(
+        phone_id, latest["view_challenge"], ""
+    )
+    restarted = PageState(BridgeState(), CalibrationState())
+    restarted.poll_view(other_id, bridge, "")
+    assert not restarted.displayed("bridge")

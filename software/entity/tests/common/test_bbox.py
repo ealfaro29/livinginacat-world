@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.common.bbox` — the shared core/agent bbox contract.
+"""Tests for `entity.common.bbox` — the shared core/agent bbox contract.
 
 Accepted mutation survivor: decoration of parse_within's invalid-band error.
 The rejection and accepted band coordinates are checked without pinning prose.
@@ -13,7 +13,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.common.bbox import (
+from entity.common.bbox import (
     center_of,
     inside,
     near,
@@ -139,7 +139,7 @@ def test_inside_includes_all_expanded_edges(point, expected):
 
 
 def test_core_reexport_is_the_same_object() -> None:
-    from physiclaw.core.vision import util
+    from entity.core.vision import util
 
     assert util.validate_bbox is validate_bbox
 
@@ -149,7 +149,7 @@ def test_core_reexport_is_the_same_object() -> None:
     [[0.9, 0.2, 0.1, 1.0], [float("nan"), 0.2, 0.9, 1.0], [False, 0.2, 0.9, 1.0]],
 )
 def test_engine_validator_wraps_the_same_message(bad) -> None:
-    from physiclaw.agent.engine.validator import ValidationError, validate_arguments
+    from entity.agent.engine.validator import ValidationError, validate_arguments
 
     with pytest.raises(ValueError, match="bbox:") as common_err:
         validate_bbox(bad)

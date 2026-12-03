@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from physiclaw.cli import runtime_process
+from entity.cli import runtime_process
 from tests.timing_helpers import wait_for
 
 

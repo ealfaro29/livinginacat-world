@@ -13,9 +13,9 @@ import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from physiclaw.common import paths
-from physiclaw.common.listing import LISTING_HEADER
-from physiclaw.conductor.bench import corpus
+from entity.common import paths
+from entity.common.listing import LISTING_HEADER
+from entity.conductor.bench import corpus
 
 LISTING_A = f'{LISTING_HEADER}\n0 [text] "综合" [0.100,0.100,0.200,0.120] 0.90'
 LISTING_B = f'{LISTING_HEADER}\n0 [text] "结算" [0.500,0.900,0.600,0.940] 0.90'

@@ -33,7 +33,6 @@ need engineering review for physical fit, tolerances and assembly safety.
 
 ## Prepare a release locally
 
-For a release intended for publication, commit and push `main` before preparing.
 Replace `X.Y` with the hardware version. Chrome or Chromium is required:
 
 ```sh
@@ -50,27 +49,7 @@ An existing bundle can be reused only after verification against the current
 commit and sources. If sources change, inspect and move the old bundle aside,
 then prepare again. Do the same for damaged bundles. Do not edit manifests by hand.
 
-## Publish only when the user requests it
+## Distribution in this project
 
-- Publish a prepared bundle with `make hw-publish HW_VERSION=X.Y`. To prepare
-  and publish together, use `make hw-release HW_VERSION=X.Y`.
-- Publishing requires a clean `main` checkout matching live `origin/main` and an
-  authenticated GitHub CLI (`gh`).
-  Use these guarded commands; do not publish through ad hoc `gh release` calls,
-  ignore failures or remove checks to force a release through.
-- Confirm publication by reading back GitHub's latest release, matching its
-  assets to the verified draft, and resolving the actual Git tag to the bundle's
-  commit. Check again after the docs deployment hook. An exit code alone is
-  insufficient.
-- Both publish commands trigger the docs deployment hook. The site build runs
-  asynchronously; an accepted hook does not mean the updated site is live.
-
-## Recover from release failures
-
-- **Upload failed:** inspect the error, then retry the same command. A matching
-  draft resumes with missing assets only. Verify uploads using GitHub SHA-256
-  digests; download assets for verification only when those digests are absent.
-- **Draft or assets conflict:** stop and inspect them. Never overwrite conflicts,
-  published releases or existing tags. Inspect stale drafts before removing them.
-- **Docs hook failed after publication:** retry only `make docs-deploy`.
-  The release is already published; do not recreate it.
+Use the verified bundle locally. Current Entity software packaging instructions
+are in [RELEASING.md](../RELEASING.md).

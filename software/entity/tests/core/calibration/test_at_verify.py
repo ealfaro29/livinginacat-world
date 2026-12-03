@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.calibration.at_verify` — AT gesture checks.
+"""Tests for `entity.core.calibration.at_verify` — AT gesture checks.
 
 `verify_assistive_touch` is exercised over its precondition errors (AT
 position / viewport-shift unset), the screenshot-timeout and
@@ -16,10 +16,10 @@ import cv2
 import numpy as np
 import pytest
 
-from physiclaw.core.bridge import BridgeState, PageState
-from physiclaw.core.bridge.calib import CalibrationState
-from physiclaw.core.calibration import at_verify as at_verify_mod
-from physiclaw.core.calibration.transforms import ViewportShift
+from entity.core.bridge import BridgeState, PageState
+from entity.core.bridge.calib import CalibrationState
+from entity.core.calibration import at_verify as at_verify_mod
+from entity.core.calibration.transforms import ViewportShift
 
 
 def _make_cal(*, viewport_shift="identity") -> MagicMock:
@@ -73,7 +73,7 @@ def test_verify_assistive_touch_generates_nonce_when_none_is_stored(mocker) -> N
     )
 
     phone.set_mode.assert_called_once_with(
-        "calibrate", "assistive_touch", nonce_bits=nonce
+        "calibrate", "assistive_touch", nonce_bits=nonce, at_target=at.target_css
     )
 
 
@@ -119,9 +119,7 @@ def test_verify_assistive_touch_screenshot_timeout_carries_connectivity_hint(
         "the phone may be off Wi-Fi or on a different Wi-Fi network than this computer"
     )
 
-    with caplog.at_level(
-        logging.WARNING, logger="physiclaw.core.calibration.at_verify"
-    ):
+    with caplog.at_level(logging.WARNING, logger="entity.core.calibration.at_verify"):
         out = at_verify_mod.verify_assistive_touch(
             arm,
             at,
@@ -157,7 +155,7 @@ def test_verify_assistive_touch_returns_failed_dict_on_decode_error(mocker) -> N
 
 
 def test_at_rejects_oversized_metadata_before_pixel_decode(monkeypatch, mocker) -> None:
-    from physiclaw.common import image
+    from entity.common import image
 
     mocker.patch.object(at_verify_mod.time, "sleep")
     ok, encoded = cv2.imencode(".png", np.zeros((20, 20, 3), dtype=np.uint8))
@@ -233,7 +231,7 @@ def test_verify_assistive_touch_full_success_path(mocker) -> None:
     assert out["passed"] is True
     assert out["screenshot"]["passed"] is True
     assert out["clipboard"]["fetched"] is True
-    assert out["clipboard"]["text"].startswith("PhysiClaw-")
+    assert out["clipboard"]["text"].startswith("Entity-")
 
 
 def test_verify_assistive_touch_shows_clipboard_confirmation_on_phone(mocker) -> None:
@@ -274,16 +272,18 @@ def test_verify_assistive_touch_shows_clipboard_confirmation_on_phone(mocker) ->
     # /show), then flips to bridge mode for the confirmation and stays there
     # — success ends on the plain bridge page, not the grid.
     assert phone.set_mode.call_args_list == [
-        mocker.call("calibrate", "assistive_touch", nonce_bits=[1] * 64),
+        mocker.call(
+            "calibrate", "assistive_touch", nonce_bits=[1] * 64, at_target=at.target_css
+        ),
         mocker.call("bridge"),
     ]
     bridge.send_text.assert_called_once()
-    assert bridge.send_text.call_args[0][0].startswith("PhysiClaw-")
+    assert bridge.send_text.call_args[0][0].startswith("Entity-")
     bridge.clear_text.assert_called_once()
 
 
 def test_verify_assistive_touch_clipboard_timeout(mocker, caplog) -> None:
-    from physiclaw.common.log_style import ConsoleFilter, TaggedFormatter
+    from entity.common.log_style import ConsoleFilter, TaggedFormatter
 
     caplog.set_level(logging.INFO)
     mocker.patch.object(at_verify_mod.time, "sleep")
@@ -322,7 +322,7 @@ def test_verify_assistive_touch_clipboard_timeout(mocker, caplog) -> None:
     assert out["screenshot"]["passed"] is True
     assert out["clipboard"]["fetched"] is False
     normal = "\n".join(
-        TaggedFormatter("physiclaw", False, verbose=False).format(r)
+        TaggedFormatter("entity", False, verbose=False).format(r)
         for r in caplog.records
         if ConsoleFilter(verbose=False).filter(r)
     )
@@ -354,7 +354,7 @@ def _real_at_setup(mocker):
     cal.viewport_shift = ViewportShift(0, 0, 1, 400, 800)
     cal.screen_dimension = {"viewport_width": 400, "viewport_height": 800}
     phone = PageState(bridge, cal)
-    at = MagicMock(at_screen=(0.1, 0.3))
+    at = MagicMock(at_screen=(0.1, 0.3), target_css={"x": 39, "y": 253, "r": 28})
 
     def upload(*_):
         token = bridge.screenshot_upload_token()
@@ -411,7 +411,7 @@ def test_clipboard_timeout_resolves_fetch_and_retirement_atomically(
 
 @pytest.mark.parametrize("fetched", [True, False])
 def test_clipboard_diagnostics_record_gesture_wait_and_actual_outcome(mocker, fetched):
-    from physiclaw.common.logger.evidence import evidence_scope
+    from entity.common.logger.evidence import evidence_scope
 
     at, cal, bridge, phone = _real_at_setup(mocker)
     arm = MagicMock(LONG_PRESS_DURATION=0.75)

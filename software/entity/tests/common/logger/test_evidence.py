@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from physiclaw.common.logger.evidence import (
+from entity.common.logger.evidence import (
     current_evidence,
     evidence_scope,
     record_event,

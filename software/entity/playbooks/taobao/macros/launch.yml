@@ -2,7 +2,7 @@ kind: macro
 schema: 1
 name: launch
 description: bring Taobao to its feed from wherever the phone is — every route's start
-# Disabled until rehearsed on YOUR device: physiclaw macros run taobao/launch
+# Disabled until rehearsed on YOUR device: entity macros run taobao/launch
 enabled: false
 steps:
   # ── 1. raise Taobao in whatever state it kept ──────────────────────

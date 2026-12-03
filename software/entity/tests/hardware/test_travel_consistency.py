@@ -204,14 +204,14 @@ def _probe() -> None:
     assert int(by_id["bhcs-m3x8"]["qty"]) == sum(fasteners.values()) + 8
     assert int(by_id["tnut-dropin-m3"]["qty"]) == sum(fasteners.values()) + 4
     assert not any(
-        name == "src" or name.startswith("physiclaw") for name in sys.modules
+        name == "src" or name.startswith("entity") for name in sys.modules
     )
 
 
 def test_travel_keeps_documents_and_step_consistent(source_tree):
     env = dict(os.environ)
     env["PYTHONPATH"] = str(source_tree)
-    env["PHYSICLAW_HW_OUTPUT"] = str(source_tree / "artifacts")
+    env["ENTITY_HW_OUTPUT"] = str(source_tree / "artifacts")
     result = subprocess.run(
         [sys.executable, str(Path(__file__).resolve())],
         cwd=source_tree,

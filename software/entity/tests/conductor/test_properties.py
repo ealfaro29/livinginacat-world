@@ -13,9 +13,9 @@ from conductor_fakes import make_screen
 from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
-from physiclaw.conductor.spec import conventions, match, reply
-from physiclaw.conductor.steps import select
-from physiclaw.conductor.walk import money
+from entity.conductor.spec import conventions, match, reply
+from entity.conductor.steps import select
+from entity.conductor.walk import money
 
 # ---------- reply: normalization and whole-message reading ----------
 

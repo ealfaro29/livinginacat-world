@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.common.image` — the image ingress cap."""
+"""Tests for `entity.common.image` — the image ingress cap."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 import pytest
 
-from physiclaw.common import config, image
+from entity.common import config, image
 
 
 def _png_header(width: int, height: int) -> bytes:
@@ -49,7 +49,7 @@ def _jpeg_header(width: int, height: int) -> bytes:
 
 @pytest.mark.parametrize("extension", [".jpg", ".png", ".webp"])
 def test_supported_metadata_keeps_small_image_ingress_working(extension) -> None:
-    from physiclaw.core.vision.util import decode_image
+    from entity.core.vision.util import decode_image
 
     ok, encoded = cv2.imencode(extension, np.full((20, 30, 3), 128, dtype=np.uint8))
     assert ok
@@ -69,8 +69,8 @@ def test_supported_metadata_keeps_small_image_ingress_working(extension) -> None
 def test_oversized_header_is_rejected_before_opencv(
     size, header, operation, mocker
 ) -> None:
-    from physiclaw.contract.content import mcp_blocks_to_content_blocks
-    from physiclaw.core.vision.util import decode_image
+    from entity.contract.content import mcp_blocks_to_content_blocks
+    from entity.core.vision.util import decode_image
 
     raw = header(*size)
     decode = mocker.patch.object(
@@ -130,7 +130,7 @@ def test_pillow_bomb_warning_as_error_never_forwards_oversized_image(
 ) -> None:
     from PIL import Image
 
-    from physiclaw.contract.content import mcp_blocks_to_content_blocks
+    from entity.contract.content import mcp_blocks_to_content_blocks
 
     raw = _png_header(10_000, 10_000)
     decode = mocker.patch.object(cv2, "imdecode")

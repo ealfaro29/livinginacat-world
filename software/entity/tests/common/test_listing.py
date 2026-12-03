@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.common.listing` — the element-listing grammar.
+"""Tests for `entity.common.listing` — the element-listing grammar.
 
 The contract lives in one module now, so the round-trip guarantee
 (`format_row` output must parse under the matching regex and never the
@@ -17,8 +17,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-import physiclaw
-from physiclaw.common.listing import (
+import entity
+from entity.common.listing import (
     KINDS,
     LISTING_HEADER,
     ROW_RE,
@@ -28,7 +28,7 @@ from physiclaw.common.listing import (
     format_row,
     parse_row,
 )
-from physiclaw.common.text import read_text
+from entity.common.text import read_text
 
 # Per-kind full-shape pins, test-only since `compact._stub_body` moved
 # onto `parse_row`: hand-written (never derived from the module's
@@ -43,12 +43,12 @@ _ROW_PINS = {
 TEXT_ROW_RE = _ROW_PINS["text"]
 ICON_ROW_RE = _ROW_PINS["icon"]
 
-_PKG = Path(physiclaw.__file__).parent
+_PKG = Path(entity.__file__).parent
 
 # Every file that quotes LISTING_HEADER verbatim for a model to read.
 # Grammar changes must update all of them; this pin is what enforces it.
 HEADER_COPIES = [
-    _PKG / "agent" / "context" / "PHYSICLAW.md",  # doctrine + MCP instructions
+    _PKG / "agent" / "context" / "ENTITY.md",  # doctrine + MCP instructions
     _PKG / "core" / "server" / "tools.py",  # `peek` tool docstring
 ]
 
@@ -294,7 +294,7 @@ def test_core_producer_converts_to_the_canonical_element() -> None:
     both kinds. If the producer's fields drift, production and
     consumption stop agreeing here, not mid-macro."""
     # Imported here: `ui_elements` pulls the cv2-backed render module.
-    from physiclaw.core.vision.ui_elements import UIElement
+    from entity.core.vision.ui_elements import UIElement
 
     icon = UIElement(0, "icon", "", [0.0213, 0.06, 0.1149, 0.10], 0.641)
     text = UIElement(1, "text", "$29.9", [0.37, 0.5407, 0.51, 0.56], 0.912)
@@ -309,7 +309,7 @@ def test_macro_screen_consumption_agrees_with_the_codec() -> None:
     """`Screen.read` — what region-scoped macro guards match against —
     pulls the same labels and bboxes out of a composed listing that the
     codec decodes: consumer and producer share one format."""
-    from physiclaw.macros.model import Screen
+    from entity.macros.model import Screen
 
     screen = Screen.read(format_elements(_ELEMENTS))
 

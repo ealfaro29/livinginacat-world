@@ -2,28 +2,39 @@
 # requires-python = ">=3.12"
 # dependencies = ["mcp==2.3.0"]
 # ///
-"""Alfonsito's authenticated operator queue, exposed to a local MCP client."""
+"""Alfonsito's authenticated operator queue and media inbox."""
 
 import getpass
+import hashlib
 import http.client
 import json
 import os
 import re
+import stat
 import sys
 import tempfile
 from datetime import datetime
-from http.cookies import SimpleCookie
 from pathlib import Path
-from typing import Literal
-from urllib.parse import urlencode
+from typing import Annotated, Literal
+from urllib.parse import quote
 
 from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
+from pydantic import Field
 
 HOST = "entity.livinginacat.world"
 ORIGIN = "https://" + HOST
-COOKIE = "__Host-entity_session"
+SESSION = "/api/operator/session"
 TASKS = "/entity/api/tasks"
+MEDIA = "/api/media"
+MEDIA_LIMIT = 90_000_000
+MEDIA_TYPES = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".mp4": "video/mp4",
+    ".mov": "video/quicktime",
+}
 LOGIN_FILE = Path.home() / ".config" / "entity" / "alfonsito-login.txt"
 
 
@@ -72,13 +83,17 @@ class OperatorPortal:
     def __init__(self):
         self.token = None
 
-    def request(self, method, path, body=None, content_type=None):
-        headers = {"Accept": "application/json", "User-Agent": "Entity-Operator-MCP/1"}
+    def request(
+        self, method, path, body=None, content_type=None, *, extra_headers=None, timeout=25
+    ):
+        headers = {"Accept": "application/json", "User-Agent": "Entity-Operator-MCP/2"}
         if body is not None:
             headers.update({"Origin": ORIGIN, "Content-Type": content_type})
         if self.token:
-            headers["Cookie"] = f"{COOKIE}={self.token}"
-        connection = http.client.HTTPSConnection(HOST, timeout=25)
+            headers["Authorization"] = f"Bearer {self.token}"
+        if extra_headers is not None:
+            headers.update(extra_headers)
+        connection = http.client.HTTPSConnection(HOST, timeout=timeout)
         try:
             connection.request(method, path, body=body, headers=headers)
             response = connection.getresponse()
@@ -88,28 +103,24 @@ class OperatorPortal:
 
     def login(self):
         user, password = credentials()
-        body = urlencode({"username": user, "password": password}).encode("ascii")
-        status, headers, _ = self.request(
-            "POST", "/auth/login", body, "application/x-www-form-urlencoded"
-        )
-        cookie = SimpleCookie()
-        cookie.load(headers.get("Set-Cookie", ""))
-        token = cookie[COOKIE].value if COOKIE in cookie else ""
-        if status != 303 or not re.fullmatch(r"[0-9a-f]{64}", token):
+        body = json.dumps({"username": user, "password": password}).encode("utf-8")
+        status, _, raw = self.request("POST", SESSION, body, "application/json")
+        try:
+            session = json.loads(raw) if status == 200 else None
+        except (ValueError, UnicodeError):
+            session = None
+        token = session.get("token") if isinstance(session, dict) else None
+        if not isinstance(token, str) or not re.fullmatch(r"entity_app_[0-9a-f]{64}", token):
             raise RuntimeError(f"Acceso de operador / Operator sign-in: HTTP {status}")
         self.token = token
 
-    def queue(self, action=None):
-        payload = (
-            None
-            if action is None
-            else json.dumps(action, ensure_ascii=False).encode("utf-8")
-        )
-        method = "GET" if payload is None else "POST"
+    def authenticated_json(self, method, path, body=None, content_type=None, **options):
         for attempt in range(2):
             if self.token is None:
                 self.login()
-            status, _, raw = self.request(method, TASKS, payload, "application/json")
+            if hasattr(body, "seek"):
+                body.seek(0)
+            status, _, raw = self.request(method, path, body, content_type, **options)
             if status == 401 and attempt == 0:
                 self.token = None
                 continue
@@ -117,7 +128,7 @@ class OperatorPortal:
                 data = json.loads(raw)
             except (ValueError, UnicodeError):
                 data = {}
-            if status != 200 or not isinstance(data, dict) or "queue" not in data:
+            if status != 200 or not isinstance(data, dict):
                 reason = data.get("error", "") if isinstance(data, dict) else ""
                 code = (
                     reason
@@ -127,6 +138,48 @@ class OperatorPortal:
                 )
                 raise RuntimeError(f"Alfonsito HTTP {status} {code}".strip())
             return data
+
+    def queue(self, action=None):
+        data = (
+            self.authenticated_json("GET", TASKS)
+            if action is None
+            else self.authenticated_json(
+                "POST", TASKS, json.dumps(action, ensure_ascii=False).encode("utf-8"),
+                "application/json",
+            )
+        )
+        if "queue" not in data:
+            raise RuntimeError("Respuesta de cola inválida / Invalid queue response")
+        return data
+
+    def media(self, path=None, key=None):
+        if path is None:
+            data = self.authenticated_json("GET", MEDIA)
+        else:
+            if not re.fullmatch(r"[A-Za-z0-9_-]{8,80}", key):
+                raise ValueError("Identificador inválido / Invalid request ID")
+            file = Path(path).expanduser()
+            mime = MEDIA_TYPES.get(file.suffix.lower())
+            if mime is None:
+                raise ValueError("Formatos / Formats: JPEG, PNG, MP4, MOV")
+            if not file.is_file():
+                raise ValueError("Se requiere un archivo local / A local file is required")
+            with file.open("rb") as stream:
+                info = os.fstat(stream.fileno())
+                if not stat.S_ISREG(info.st_mode) or not 0 < info.st_size <= MEDIA_LIMIT:
+                    raise ValueError("Límite por archivo / File limit: 90 MB")
+                sha256 = hashlib.file_digest(stream, "sha256").hexdigest()
+                data = self.authenticated_json(
+                    "POST", MEDIA + "/" + key, stream, mime, timeout=150,
+                    extra_headers={
+                        "Content-Length": str(info.st_size),
+                        "X-Media-Name": quote(file.name, safe=""),
+                        "X-Media-Sha256": sha256,
+                    },
+                )
+        if "media" not in data:
+            raise RuntimeError("Respuesta de medios inválida / Invalid media response")
+        return data
 
 
 def scheduled_epoch(value):
@@ -144,9 +197,19 @@ server = MCPServer(
     instructions=(
         "Use alfonsito_estado first to read live readiness and the shared queue. "
         "A status request never authorizes sending or changing a task. When the operator requests "
+        "a pause, resume or stop, pass that exact current task ID to alfonsito_controlar_tarea. "
+        "If the task changes, do not retarget the request. When the operator requests "
         "work, submit it once with a stable request key, reusing that key on retries. "
-        "The Raspberry executes authorized work and updates the web dashboard and physical MKS. "
+        "The Raspberry executes authorized work and updates the Mac app and physical MKS. "
         "An accepted task is queued. Report completion from its actual state and result. "
+        "Entity verifies the return to the iPhone Home Screen as part of normal task completion. "
+        "If a result starts with @home_unconfirmed_done or @home_unconfirmed_failed, "
+        "report the original work outcome and the unconfirmed return separately. "
+        "The original work result follows the first newline. Do not repeat completed actions. "
+        "An uploaded file is waiting for the paired iPhone. Report a Photos import only when "
+        "its media state is saved. Upload files explicitly requested by the operator. "
+        "For an Instagram image post, upload the requested image, then submit the post once with its media_id. "
+        "Inspect publication_stage if interrupted: share_attempted means check Instagram, and published/cleaning/cleaned mean the post was confirmed. Never resubmit a post to retry cleanup. "
         "Respond in the operator's language."
     ),
 )
@@ -158,17 +221,30 @@ def alfonsito_estado() -> dict:
     return portal.queue()
 
 
+@server.tool(annotations=ToolAnnotations(readOnlyHint=True))
+def alfonsito_medios() -> dict:
+    """Lee los envíos y su confirmación de Fotos. Read media transfers and Photos receipts."""
+    return portal.media()
+
+
+@server.tool(annotations=ToolAnnotations(idempotentHint=True))
+def alfonsito_cargar_medio(ruta: str, solicitud_id: str) -> dict:
+    """Envía un archivo local autorizado (JPEG, PNG, MP4, MOV; 90 MB). Upload one authorized local file to the paired iPhone inbox. Reuse solicitud_id on retries."""
+    return portal.media(ruta, solicitud_id)
+
+
 @server.tool()
 def alfonsito_enviar(
-    instruccion: str, solicitud_id: str, cuando: str | None = None
+    instruccion: str, solicitud_id: str, cuando: str | None = None, medio_id: str | None = None
 ) -> dict:
-    """Agrega una tarea autorizada. Submit one requested task. Reuse solicitud_id (8–80 letters, digits, dash or underscore) on retries. Optional cuando is ISO 8601 with offset."""
+    """Agrega una tarea autorizada. Submit one requested task. Reuse solicitud_id (8–80 letters, digits, dash or underscore) on retries. Optional cuando is ISO 8601 with offset. Para publicar una imagen en Instagram, usá el medio_id de la carga. For an Instagram image post, provide the uploaded media ID."""
     return portal.queue(
         {
             "action": "add",
             "instructions": instruccion,
             "request_id": solicitud_id,
             "run_at": scheduled_epoch(cuando),
+            **({"media_id": medio_id} if medio_id is not None else {}),
         }
     )
 
@@ -179,6 +255,16 @@ def alfonsito_mover(id: int, vecino: int, direccion: Literal["up", "down"]) -> d
     return portal.queue(
         {"action": "move", "id": id, "neighbor": vecino, "direction": direccion}
     )
+
+
+@server.tool(annotations=ToolAnnotations(idempotentHint=True))
+def alfonsito_controlar_tarea(
+    id: Annotated[int, Field(strict=True, ge=1, le=2**63 - 1)],
+    accion: Literal["pausar", "reanudar", "detener"],
+) -> dict:
+    """Pausa, reanuda o detiene la tarea solicitada por su ID de alfonsito_estado. Pause, resume or stop only the specified current task. Reuse the exact ID on retries."""
+    operation = {"pausar": "pause", "reanudar": "resume", "detener": "stop"}[accion]
+    return portal.queue({"action": operation, "id": id})
 
 
 @server.tool()

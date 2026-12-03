@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.setup.camera_selection` — camera identification and previews."""
+"""Tests for `entity.core.setup.camera_selection` — camera identification and previews."""
 
 from __future__ import annotations
 
@@ -8,9 +8,9 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-from physiclaw.core.hardware.device import DeviceNotFound
-from physiclaw.core.setup import camera_selection
-from physiclaw.core.setup.camera_selection import (
+from entity.core.hardware.device import DeviceNotFound
+from entity.core.setup import camera_selection
+from entity.core.setup.camera_selection import (
     _auto_pick_camera_index,
     _capture_raw,
     camera_preview,
@@ -88,7 +88,7 @@ def test_capture_raw_returns_none_and_logs_on_oserror(
     fake_cam.raw_frame.side_effect = OSError("can't open")
     mocker.patch.object(camera_selection, "Camera", return_value=fake_cam)
 
-    with caplog.at_level(logging.DEBUG, logger="physiclaw.core.setup.camera_selection"):
+    with caplog.at_level(logging.DEBUG, logger="entity.core.setup.camera_selection"):
         out = _capture_raw(3)
 
     assert out is None
@@ -170,7 +170,7 @@ def test_auto_pick_camera_skips_when_corners_not_detected(
     mocker.patch.object(camera_selection, "_capture_raw", return_value=frame)
     mocker.patch.object(camera_selection, "detect_bridge_corners", return_value=None)
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.core.setup.camera_selection"):
+    with caplog.at_level(logging.INFO, logger="entity.core.setup.camera_selection"):
         out = _auto_pick_camera_index()
 
     assert out is None
@@ -244,8 +244,8 @@ def test_resolve_auto_index_restores_bridge_when_all_cameras_fail(mocker) -> Non
 
 
 def test_regression_auto_pick_reuses_the_camera_already_owned_by_rig(mocker):
-    from physiclaw.core.orchestration import rig as rig_module
-    from physiclaw.core.orchestration.rig import HardwareRig
+    from entity.core.orchestration import rig as rig_module
+    from entity.core.orchestration.rig import HardwareRig
 
     frame = np.zeros((20, 20, 3), np.uint8)
     camera = MagicMock(index=0)
@@ -328,7 +328,7 @@ def test_camera_preview_failure_preserves_borrowed_handle():
 
 
 def test_resolve_auto_index_requires_lock_before_changing_page():
-    from physiclaw.core.orchestration.rig import HardwareRig
+    from entity.core.orchestration.rig import HardwareRig
 
     phone = MagicMock()
     rig = HardwareRig()

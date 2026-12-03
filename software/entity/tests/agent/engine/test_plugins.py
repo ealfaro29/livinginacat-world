@@ -11,11 +11,11 @@ from types import SimpleNamespace
 import pytest
 from engine_fakes import _arbitration_run, _turn_metadata
 
-from physiclaw.agent.engine import plugins as plugins_mod
-from physiclaw.agent.engine.provenance import PluginBinding
-from physiclaw.agent.engine.session import Session
-from physiclaw.common.config import CONFIG, DEBUG_ENV_VAR
-from physiclaw.contract.plugin import (
+from entity.agent.engine import plugins as plugins_mod
+from entity.agent.engine.provenance import PluginBinding
+from entity.agent.engine.session import Session
+from entity.common.config import CONFIG, DEBUG_ENV_VAR
+from entity.contract.plugin import (
     PluginRegistration,
     PluginServices,
     TurnPlugin,
@@ -44,8 +44,8 @@ def test_empty_config_resolves_to_the_builtin_default(caplog) -> None:
     with caplog.at_level("DEBUG"):
         plugins = plugins_mod.load_plugins()
     assert [(p.name, p.id) for p in plugins] == [
-        ("Playbook", "physiclaw.playbook"),
-        ("Decision", "physiclaw.decision"),
+        ("Playbook", "entity.playbook"),
+        ("Decision", "entity.decision"),
     ]
     assert isinstance(plugins[0].plugin, TurnPlugin)
     assert isinstance(plugins[1].plugin, TurnPlugin)
@@ -113,7 +113,7 @@ def test_invalid_registration_identity_is_rejected_before_creation(
 def test_duplicate_id_is_rejected_before_creating_the_second_instance(
     monkeypatch, mocker, caplog
 ):
-    from physiclaw.decision.plugin import DecisionPlugin
+    from entity.decision.plugin import DecisionPlugin
 
     first = mocker.Mock(return_value=DecisionPlugin())
     duplicate = mocker.Mock(return_value=DecisionPlugin())
@@ -141,7 +141,7 @@ def test_duplicate_id_is_rejected_before_creating_the_second_instance(
 def test_distinct_registrations_cannot_share_a_runtime_instance(
     monkeypatch, mocker, caplog
 ):
-    from physiclaw.decision.plugin import DecisionPlugin
+    from entity.decision.plugin import DecisionPlugin
 
     shared = DecisionPlugin()
     registrations = iter(
@@ -167,7 +167,7 @@ def test_distinct_registrations_cannot_share_a_runtime_instance(
 async def test_default_stack_without_a_playbook_or_decision_uses_the_llm(mocker):
     from engine_fakes import _reply
 
-    from physiclaw.agent.engine.loop import _advance
+    from entity.agent.engine.loop import _advance
 
     bindings = plugins_mod.load_plugins()
     provider = SimpleNamespace(respond=mocker.AsyncMock())
@@ -183,7 +183,7 @@ async def test_default_stack_without_a_playbook_or_decision_uses_the_llm(mocker)
             _turn_metadata(),
         )
 
-        assert result.binding.id == "physiclaw.llm" and result.message.tool_names() == [
+        assert result.binding.id == "entity.llm" and result.message.tool_names() == [
             "note",
             "end_session",
         ]
@@ -203,10 +203,10 @@ async def test_active_decision_uses_generic_arbitration_and_private_contexts(
 
     from engine_fakes import _asst, _reply
 
-    from physiclaw.agent.engine import loop
-    from physiclaw.contract.decision import DecisionAnswer, DecisionResult
-    from physiclaw.contract.observation import OBSERVATION_META
-    from physiclaw.decision.plugin import DecisionPlugin
+    from entity.agent.engine import loop
+    from entity.contract.decision import DecisionAnswer, DecisionResult
+    from entity.contract.observation import OBSERVATION_META
+    from entity.decision.plugin import DecisionPlugin
 
     monkeypatch.setattr(CONFIG.decision, "model", "test/decision")
     monkeypatch.setattr(CONFIG.decision, "mode", "active")
@@ -263,7 +263,7 @@ async def test_active_decision_uses_generic_arbitration_and_private_contexts(
         chat,
         session=session,
         messages=[_asst(content="private LLM conversation")],
-        plugins=(PluginBinding("physiclaw.decision", plugin, "Decision"),),
+        plugins=(PluginBinding("entity.decision", plugin, "Decision"),),
     )
     run.schema_by_name = {
         "tap": {
@@ -300,7 +300,7 @@ async def test_active_decision_uses_generic_arbitration_and_private_contexts(
         validate_proposal.assert_called_once()
 
         if outcome == "accepted":
-            assert result.binding.id == "physiclaw.decision"
+            assert result.binding.id == "entity.decision"
             assert result.message.tool_names() == ["tap"]
             target = session.facts.observation.ocr[0]
             assert result.message.tool_calls[0].arguments == {"bbox": list(target.bbox)}
@@ -314,7 +314,7 @@ async def test_active_decision_uses_generic_arbitration_and_private_contexts(
             llm_advance.assert_not_awaited()
             chat.assert_not_awaited()
         else:
-            assert result.binding.id == "physiclaw.llm"
+            assert result.binding.id == "entity.llm"
             assert result.message.tool_names() == ["note", "peek"]
             llm_advance.assert_awaited_once()
             assert llm_advance.call_args.args[0] is decision_advance.call_args.args[0]
@@ -350,7 +350,7 @@ def test_bad_paths_do_not_sink_good_ones(monkeypatch) -> None:
 async def test_advance_passes_a_crashing_plugin_to_the_provider() -> None:
     from engine_fakes import _reply
 
-    from physiclaw.agent.engine.loop import _advance
+    from entity.agent.engine.loop import _advance
 
     class Crashing:
         async def advance(self, messages, *, metadata):
@@ -372,7 +372,7 @@ async def test_advance_passes_a_crashing_plugin_to_the_provider() -> None:
     )
 
     assert turn.message.tool_names() == ["note", "peek"]
-    assert turn.binding.id == "physiclaw.llm"
+    assert turn.binding.id == "entity.llm"
 
 
 @pytest.mark.parametrize("interceptor", [object(), SimpleNamespace(intercept=None)])

@@ -8,23 +8,23 @@ from dataclasses import replace
 import httpx
 import pytest
 
-from physiclaw.common import config
-from physiclaw.common.provider_errors import (
+from entity.common import config
+from entity.common.provider_errors import (
     ProviderPermanentError,
     ProviderRequestError,
     ProviderTransientError,
 )
-from physiclaw.contract.decision import DecisionCapabilities
-from physiclaw.contract.dto import UserMessage
-from physiclaw.provider import (
+from entity.contract.decision import DecisionCapabilities
+from entity.contract.dto import UserMessage
+from entity.provider import (
     decision_provider_capabilities,
     make_chat_provider,
     make_decision_provider,
     provider_capabilities,
 )
-from physiclaw.provider.decision import base as decision_base
-from physiclaw.provider.vendors.google.chat import GoogleChatProvider
-from physiclaw.provider.vendors.google.decision import GoogleDecisionProvider
+from entity.provider.decision import base as decision_base
+from entity.provider.vendors.google.chat import GoogleChatProvider
+from entity.provider.vendors.google.decision import GoogleDecisionProvider
 
 URL = "https://generativelanguage.googleapis.com/v1beta/decisions"
 CHAT_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"

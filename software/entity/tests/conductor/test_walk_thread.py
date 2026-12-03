@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.conductor.walk.thread` — the session's one
+"""Tests for `entity.conductor.walk.thread` — the session's one
 conversation with the model: append-only turns, one system prompt for
 every call, the ledger's delta between calls, the legend at the tail."""
 
@@ -6,9 +6,9 @@ from __future__ import annotations
 
 from conductor_fakes import FRAME
 
-from physiclaw.conductor.micro.calltable import SPECS
-from physiclaw.conductor.micro.compose import messages, system, user_content
-from physiclaw.conductor.micro.decision import (
+from entity.conductor.micro.calltable import SPECS
+from entity.conductor.micro.compose import messages, system, user_content
+from entity.conductor.micro.decision import (
     ASK,
     MENU,
     PARSE_TASK,
@@ -16,9 +16,9 @@ from physiclaw.conductor.micro.decision import (
     SUMMARIZE,
     MicroOutcome,
 )
-from physiclaw.conductor.walk.ledger import Ledger
-from physiclaw.conductor.walk.thread import Thread
-from physiclaw.contract.dto import ImageBlock, TextBlock
+from entity.conductor.walk.ledger import Ledger
+from entity.conductor.walk.thread import Thread
+from entity.contract.dto import ImageBlock, TextBlock
 
 
 def _ledger() -> Ledger:

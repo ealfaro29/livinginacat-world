@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.engine.memory` — read + write helpers.
+"""Tests for `entity.agent.engine.memory` — read + write helpers.
 
 Module-level paths (`MEMORY_DIR`, `MEMORY_FILE`, `USER_FILE`) are bound
 at import time from `paths.memory_dir()` — captured against the session
@@ -27,7 +27,7 @@ from freezegun import freeze_time
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.agent.engine import memory
+from entity.agent.engine import memory
 
 
 @pytest.fixture(autouse=True)
@@ -49,7 +49,7 @@ def test_memory_file_basename_is_memory_md(tmp_path: Path) -> None:
     # observable; my autouse fixture otherwise overrides MEMORY_FILE.
     import os
 
-    os.environ["PHYSICLAW_HOME"] = str(tmp_path)
+    os.environ["ENTITY_HOME"] = str(tmp_path)
     importlib.reload(memory)
 
     assert memory.MEMORY_FILE.name == "memory.md"
@@ -59,7 +59,7 @@ def test_memory_file_basename_is_memory_md(tmp_path: Path) -> None:
 def test_user_file_basename_is_USER_md(tmp_path: Path) -> None:
     import os
 
-    os.environ["PHYSICLAW_HOME"] = str(tmp_path)
+    os.environ["ENTITY_HOME"] = str(tmp_path)
     importlib.reload(memory)
 
     assert memory.USER_FILE.name == "USER.md"
@@ -69,7 +69,7 @@ def test_user_file_basename_is_USER_md(tmp_path: Path) -> None:
 def test_lookback_days_ceiling_is_365() -> None:
     # The primitive moved to the shared home (`common.daylog`) — the
     # engine delegates; the ceiling is pinned where it now lives.
-    from physiclaw.common import daylog
+    from entity.common import daylog
 
     assert daylog._LOOKBACK_DAYS_CEILING == 365
 
@@ -489,7 +489,7 @@ def test_update_fact_raises_ValueError_when_old_text_matches_exactly_two_places(
             r"narrow the string so it matches exactly once$"
         ),
     ):
-        memory.update_fact("bot", "PhysiClaw")
+        memory.update_fact("bot", "Entity")
 
 
 def test_update_fact_raises_ValueError_when_old_text_matches_three_places(
@@ -507,7 +507,7 @@ def test_update_fact_raises_ValueError_when_old_text_matches_three_places(
             r"narrow the string so it matches exactly once$"
         ),
     ):
-        memory.update_fact("bot", "PhysiClaw")
+        memory.update_fact("bot", "Entity")
 
 
 def test_update_fact_with_empty_new_only_removes_first_match_and_keeps_others(

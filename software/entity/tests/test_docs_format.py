@@ -1,7 +1,7 @@
 """Format guards for the Starlight docs under ``docs/``.
 
 The pages are rendered by Astro Starlight in a separate repo
-(``physiclaw/docs-site``): on every push touching ``docs/``, a GitHub
+(``entity/docs-site``): on every push touching ``docs/``, a GitHub
 Action mirrors this directory there and the site builds. That means
 frontmatter mistakes surface only at deploy time, in another repo, or
 never: Starlight's Zod schema *strips* unknown keys, so a misspelled
@@ -39,8 +39,8 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from physiclaw.macros.model import Macro
-from physiclaw.macros.parse import parse_macro
+from entity.macros.model import Macro
+from entity.macros.parse import parse_macro
 
 REPO = Path(__file__).resolve().parents[1]
 DOCS = REPO / "docs"
@@ -278,13 +278,13 @@ def _assert_settle_guard_matches_the_skip(spec: Macro, rel: Path) -> None:
     )
 
 
-def test_playbook_examples_are_valid_packs(physiclaw_home: Path) -> None:
+def test_playbook_examples_are_valid_packs(entity_home: Path) -> None:
     """The files on the playbooks pages, written under their `###`
     headings into a pack folder, must load through the real pack door
     and parse as one valid, disabled playbook — both translations,
     since each carries its own prose and comments. A copy-paste
     starting point that no longer loads is worse than none."""
-    from physiclaw.conductor.load.pack import load_pack, scan_playbooks
+    from entity.conductor.load.pack import load_pack, scan_playbooks
 
     for page in (DOCS / "custom/playbooks.mdx", DOCS / "custom/playbooks.zh.mdx"):
         rel = page.relative_to(REPO)
@@ -301,7 +301,7 @@ def test_playbook_examples_are_valid_packs(physiclaw_home: Path) -> None:
         # Each page demonstrates the store its own readers use, so the
         # pack name comes from the manifest rather than being hardcoded.
         app = re.search(r"^app:\s*(\S+)", files["APP.yml"], re.M).group(1)
-        root = physiclaw_home / "playbooks" / app
+        root = entity_home / "playbooks" / app
         for name, body in files.items():
             (root / name).parent.mkdir(parents=True, exist_ok=True)
             (root / name).write_text(body, encoding="utf-8")

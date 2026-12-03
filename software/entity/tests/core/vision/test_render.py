@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.vision.render` — overlay drawing.
+"""Tests for `entity.core.vision.render` — overlay drawing.
 
 Two functions; tests focus on input/output shape and structural
 properties (pixels changed in expected regions, original frame
@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from physiclaw.core.vision.render import annotate_elements, watermark_index
+from entity.core.vision.render import annotate_elements, watermark_index
 
 # ---------- watermark_index ----------
 

@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from physiclaw.contract.observation import read_observation
+from entity.contract.observation import read_observation
 
 
 @pytest.fixture

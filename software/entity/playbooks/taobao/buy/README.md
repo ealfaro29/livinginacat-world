@@ -20,5 +20,5 @@ one recorded tap, `report` tells the user.
 
 ## Rehearsal
 
-    physiclaw playbooks replay taobao/buy --session <id> -i user_said=... -o parse.keyword=...
-    physiclaw playbooks run taobao/buy -i 'user_said=帮我在淘宝买一袋五常大米，5kg装的'
+    entity playbooks replay taobao/buy --session <id> -i user_said=... -o parse.keyword=...
+    entity playbooks run taobao/buy -i 'user_said=帮我在淘宝买一袋五常大米，5kg装的'

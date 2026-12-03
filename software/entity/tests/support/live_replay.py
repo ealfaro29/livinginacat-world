@@ -9,14 +9,14 @@ import time
 from dataclasses import asdict, is_dataclass, replace
 from pathlib import Path
 
-from physiclaw.common import gesture_vocab as gv
-from physiclaw.common import paths
-from physiclaw.common.config import model_ref
-from physiclaw.common.listing import LISTING_HEADER, decode_elements
-from physiclaw.contract import wire
-from physiclaw.contract.dto import ImageBlock
-from physiclaw.contract.observation import OBSERVATION_META, view_metadata
-from physiclaw.provider import make_chat_provider
+from entity.common import gesture_vocab as gv
+from entity.common import paths
+from entity.common.config import model_ref
+from entity.common.listing import LISTING_HEADER, decode_elements
+from entity.contract import wire
+from entity.contract.dto import ImageBlock
+from entity.contract.observation import OBSERVATION_META, view_metadata
+from entity.provider import make_chat_provider
 
 
 def records(path):
@@ -190,12 +190,12 @@ async def main(args):
     paths.HOME = args.output.resolve() / "state"
     paths.LOG_DIR = paths.HOME / "log"
     paths.SOURCE_LAYER = False
-    from physiclaw.agent.engine import assemble, loop, policy
-    from physiclaw.agent.engine.provenance import PluginBinding
-    from physiclaw.agent.engine.runspec import EngineRun, Settings
-    from physiclaw.agent.engine.session import Session
-    from physiclaw.agent.llm.producer import LLMProducer
-    from physiclaw.agent.runtime.hook import Trigger
+    from entity.agent.engine import assemble, loop, policy
+    from entity.agent.engine.provenance import PluginBinding
+    from entity.agent.engine.runspec import EngineRun, Settings
+    from entity.agent.engine.session import Session
+    from entity.agent.llm.producer import LLMProducer
+    from entity.agent.runtime.hook import Trigger
 
     source = args.session.resolve()
     tools = next(
@@ -259,7 +259,7 @@ async def main(args):
         bundle.system_prompt,
     )
     producer = LLMProducer(provider, run, session, messages, catalog=bundle.catalog)
-    run.plugins = (PluginBinding("physiclaw.llm", producer, "LLM"),)
+    run.plugins = (PluginBinding("entity.llm", producer, "LLM"),)
     started = time.monotonic()
     error = None
     try:

@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.engine.scratchpad` — agent working memory.
+"""Tests for `entity.agent.engine.scratchpad` — agent working memory.
 
 Two public functions:
   - `write(session, content)` — set/clear `session.scratchpad`, status string
@@ -15,9 +15,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from physiclaw.agent.engine.scratchpad import MAX_CHARS, inject_tail, write
-from physiclaw.common.config import CONFIG
-from physiclaw.contract.dto import UserMessage
+from entity.agent.engine.scratchpad import MAX_CHARS, inject_tail, write
+from entity.common.config import CONFIG
+from entity.contract.dto import UserMessage
 
 
 def test_max_chars_tracks_config() -> None:

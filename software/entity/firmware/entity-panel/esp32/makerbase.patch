@@ -69,18 +69,21 @@ index 382f050..40456af 100644
  
  // Monitors probe pin state and records the system position when detected. Called by the
 diff --git a/Firmware/Grbl_Esp32/src/Protocol.cpp b/Firmware/Grbl_Esp32/src/Protocol.cpp
-index 57e8a8b..cdf289b 100644
+index 57e8a8b..3a67bb1 100644
 --- a/Firmware/Grbl_Esp32/src/Protocol.cpp
 +++ b/Firmware/Grbl_Esp32/src/Protocol.cpp
-@@ -23,6 +23,7 @@
+@@ -23,6 +23,10 @@
  */
  
  #include "Grbl.h"
 +#include "entity/device.h"
++#if defined(ENTITY_TS24_DOUBLE_TAP) && defined(MACHINE_TYPE_COREXY)
++Error entity_double_tap();
++#endif
  #include "mks/MKS_TS35.h"
  #include "lvgl.h"
  #include "mks/MKS_draw_print.h"
-@@ -84,6 +85,8 @@ Error execute_line(char* line, uint8_t client, WebUI::AuthenticationLevel auth_l
+@@ -84,6 +88,8 @@ Error execute_line(char* line, uint8_t client, WebUI::AuthenticationLevel auth_l
      if (line[0] == 0) {
          return Error::Ok;
      }
@@ -89,6 +92,24 @@ index 57e8a8b..cdf289b 100644
      // Grbl '$' or WebUI '[ESPxxx]' system command
      if (line[0] == '$' || line[0] == '[') {
          return system_execute_line(line, client, auth_level);
+@@ -245,7 +251,16 @@ void protocol_main_loop() {
+                         report_echo_line_received(line, client);
+ #endif
+                         // auth_level can be upgraded by supplying a password on the command line
+-                        report_status_message(execute_line(line, client, WebUI::AuthenticationLevel::LEVEL_GUEST), client);
++#if defined(ENTITY_TS24_DOUBLE_TAP) && defined(MACHINE_TYPE_COREXY)
++                        // USB only; SD jobs can inherit a serial client ID in execute_line().
++                        if (client == CLIENT_SERIAL && strcmp(line, "$EDC") == 0) {
++                            grbl_sendf(client, "[ENTITY:EDT:1]\r\n");
++                            report_status_message(Error::Ok, client);
++                        } else if (client == CLIENT_SERIAL && strcmp(line, "$EDT") == 0) {
++                            report_status_message(entity_double_tap(), client);
++                        } else
++#endif
++                            report_status_message(execute_line(line, client, WebUI::AuthenticationLevel::LEVEL_GUEST), client);
+                         empty_line(client);
+                         break;
+                     case Error::Overflow:
 diff --git a/Firmware/Grbl_Esp32/src/SettingsDefinitions.cpp b/Firmware/Grbl_Esp32/src/SettingsDefinitions.cpp
 index 6ea33d4..29aac9d 100644
 --- a/Firmware/Grbl_Esp32/src/SettingsDefinitions.cpp
@@ -121,6 +142,49 @@ index 38a2ff4..bb5fc49 100644
  extern FlagSetting* report_inches;
  extern FlagSetting* soft_limits;
  extern FlagSetting* hard_limits;
+diff --git a/Firmware/Grbl_Esp32/src/Spindles/PWMSpindle.cpp b/Firmware/Grbl_Esp32/src/Spindles/PWMSpindle.cpp
+index b4f0c68..402475a 100644
+--- a/Firmware/Grbl_Esp32/src/Spindles/PWMSpindle.cpp
++++ b/Firmware/Grbl_Esp32/src/Spindles/PWMSpindle.cpp
+@@ -292,7 +292,23 @@ namespace Spindles {
+                        _pwm_precision);
+     }
+
++#if defined(ENTITY_TS24_DOUBLE_TAP) && defined(MACHINE_TYPE_COREXY)
++    bool PWM::entity_coil_ready() const {
++        return _output_pin == SPINDLE_OUTPUT_PIN && _pwm_chan_num == 0 &&
++               _current_state == SpindleState::Disable && _current_pwm_duty == 0 &&
++               _enable_pin == UNDEFINED_PIN && !_invert_pwm && !_pwm_off_value &&
++               _max_rpm == 1000 && _pwm_period > 0;
++    }
++
++    void IRAM_ATTR PWM::entity_coil(bool enabled) {
++        // Same duty scale and LEDC channel as M3 S1000/M5. No modal changes.
++        PWM::set_output(enabled ? _pwm_period : 0);
++    }
++
++    void IRAM_ATTR PWM::set_output(uint32_t duty) {
++#else
+     void PWM::set_output(uint32_t duty) {
++#endif
+         if (_output_pin == UNDEFINED_PIN) {
+             return;
+         }
+diff --git a/Firmware/Grbl_Esp32/src/Spindles/PWMSpindle.h b/Firmware/Grbl_Esp32/src/Spindles/PWMSpindle.h
+index 3b1d0ac..d402aa5 100644
+--- a/Firmware/Grbl_Esp32/src/Spindles/PWMSpindle.h
++++ b/Firmware/Grbl_Esp32/src/Spindles/PWMSpindle.h
+@@ -40,6 +40,10 @@ namespace Spindles {
+         SpindleState     get_state() override;
+         void             stop() override;
+         void             config_message() override;
++#if defined(ENTITY_TS24_DOUBLE_TAP) && defined(MACHINE_TYPE_COREXY)
++        bool entity_coil_ready() const;
++        void IRAM_ATTR entity_coil(bool enabled);
++#endif
+         uint32_t        calc_pwm_value(uint32_t input);
+         virtual ~PWM() {}
+
 diff --git a/Firmware/Grbl_Esp32/src/mks/MKS_FREERTOS_TASK.cpp b/Firmware/Grbl_Esp32/src/mks/MKS_FREERTOS_TASK.cpp
 index a6dac87..f2eec28 100644
 --- a/Firmware/Grbl_Esp32/src/mks/MKS_FREERTOS_TASK.cpp

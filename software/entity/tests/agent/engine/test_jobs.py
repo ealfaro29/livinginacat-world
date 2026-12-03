@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.engine.jobs` — engine-side job ops.
+"""Tests for `entity.agent.engine.jobs` — engine-side job ops.
 
 The module-level `JOBS_PATH` (imported from job_store) is captured at
 session import. The autouse `_jobs_path` fixture re-points it on BOTH
@@ -17,15 +17,15 @@ from textwrap import dedent
 import pytest
 from freezegun import freeze_time
 
-from physiclaw.agent.engine import job_store, jobs
-from physiclaw.agent.engine.job_store import (
+from entity.agent.engine import job_store, jobs
+from entity.agent.engine.job_store import (
     KIND_PERIODIC,
     NEVER,
     STATUS_CANCEL,
     STATUS_DONE,
     STATUS_FAIL,
 )
-from physiclaw.agent.runtime.hook import Trigger
+from entity.agent.runtime.hook import Trigger
 
 
 @pytest.fixture(autouse=True)
@@ -122,7 +122,7 @@ def test_format_fired_returns_empty_when_load_jobs_raises(
 
     mocker.patch.object(jobs, "load_jobs", side_effect=RuntimeError("boom"))
 
-    with caplog.at_level(logging.ERROR, logger="physiclaw.agent.engine.jobs"):
+    with caplog.at_level(logging.ERROR, logger="entity.agent.engine.jobs"):
         out = jobs.format_fired([Trigger(description="x", source="cron:job-a")])
 
     assert out == ""
@@ -472,7 +472,7 @@ def test_create_job_periodic_kind_records_periodic(_jobs_path: Path) -> None:
 def test_upsert_auto_wait_creates_when_absent(_jobs_path: Path, caplog) -> None:
     import logging
 
-    from physiclaw.common.log_style import ConsoleFilter
+    from entity.common.log_style import ConsoleFilter
 
     target = dt.datetime(2026, 4, 28, 14, 30)
 

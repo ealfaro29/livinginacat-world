@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.layout` — validate/accumulate.
+"""Tests for `entity.agent.layout` — validate/accumulate.
 
 The agent measures the boxes off a screenshot and reports them; this module
 only sanity-checks and merges. No bridge fetch, no vision model.
@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from physiclaw.agent import layout
-from physiclaw.agent.engine.skill import Skill
-from physiclaw.common import paths
+from entity.agent import layout
+from entity.agent.engine.skill import Skill
+from entity.common import paths
 
 
 @pytest.fixture(autouse=True)
@@ -226,7 +226,7 @@ def test_tail_reminder_empty_when_all_captured() -> None:
 
 
 def test_inject_tail_appends_reminder_when_incomplete() -> None:
-    from physiclaw.contract.dto import UserMessage
+    from entity.contract.dto import UserMessage
 
     out = layout.inject_tail([])
 

@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.engine.validator`.
+"""Tests for `entity.agent.engine.validator`.
 
 Validates JSONSchema-shaped tool arguments coming back from an LLM.
 Coverage targets:
@@ -28,7 +28,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.agent.engine.validator import ValidationError, validate_arguments
+from entity.agent.engine.validator import ValidationError, validate_arguments
 
 # ---------- top-level shape ----------
 
@@ -767,7 +767,7 @@ def test_array_at_max_items_boundary_passes(value, limit) -> None:
     ],
 )
 def test_validate_value_enforces_root_and_union_constraints(value, schema):
-    from physiclaw.agent.engine.validator import validate_value
+    from entity.agent.engine.validator import validate_value
 
     with pytest.raises(ValidationError):
         validate_value(value, schema)

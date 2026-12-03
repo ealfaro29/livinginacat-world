@@ -6,17 +6,17 @@ import uuid
 from typing import Any
 from unittest.mock import MagicMock
 
-from physiclaw.agent.engine import policy as policy_mod
-from physiclaw.agent.engine.builtin_tool import LocalTool
-from physiclaw.agent.engine.builtin_tool import schemas as _schemas
-from physiclaw.agent.engine.output import ActionCatalog
-from physiclaw.agent.engine.provenance import PluginBinding
-from physiclaw.agent.engine.runspec import EngineRun, Settings
-from physiclaw.agent.engine.scratchpad import MAX_CHARS
-from physiclaw.agent.engine.session import Session
-from physiclaw.agent.llm.context_policy import CollapsePolicy, ContextPolicy
-from physiclaw.agent.llm.producer import LLMProducer
-from physiclaw.contract.dto import (
+from entity.agent.engine import policy as policy_mod
+from entity.agent.engine.builtin_tool import LocalTool
+from entity.agent.engine.builtin_tool import schemas as _schemas
+from entity.agent.engine.output import ActionCatalog
+from entity.agent.engine.provenance import PluginBinding
+from entity.agent.engine.runspec import EngineRun, Settings
+from entity.agent.engine.scratchpad import MAX_CHARS
+from entity.agent.engine.session import Session
+from entity.agent.llm.context_policy import CollapsePolicy, ContextPolicy
+from entity.agent.llm.producer import LLMProducer
+from entity.contract.dto import (
     AssistantMessage,
     FinishReason,
     OutputResultMessage,
@@ -24,9 +24,9 @@ from physiclaw.contract.dto import (
     ToolResultMessage,
     Usage,
 )
-from physiclaw.contract.turn import TurnMetadata
-from physiclaw.provider.chat.structured import decode_completion
-from physiclaw.provider.chat.wire import (
+from entity.contract.turn import TurnMetadata
+from entity.provider.chat.structured import decode_completion
+from entity.provider.chat.wire import (
     assistant_to_wire,
     output_result_to_message,
     tool_result_to_wire,
@@ -233,7 +233,7 @@ def _mk_run(
             context_policy=ContextPolicy(collapse=collapse),
         )
         run.plugins = (
-            PluginBinding("physiclaw.llm", source, "LLM", presentation="model"),
+            PluginBinding("entity.llm", source, "LLM", presentation="model"),
         )
     return run
 
@@ -296,8 +296,8 @@ def patch_loop_tails(mocker) -> dict:
     `_patch_session_deps`. Imports lazily: `compact` pulls cv2/numpy, and
     this module is imported at collection time by files that never drive
     the loop. Returns the mocks keyed by target so tests can spy."""
-    from physiclaw.agent import layout
-    from physiclaw.agent.engine import compact, plan, scratchpad
+    from entity.agent import layout
+    from entity.agent.engine import compact, plan, scratchpad
 
     return {
         "scratchpad": mocker.patch.object(

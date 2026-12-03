@@ -1,8 +1,7 @@
-"""Check the exact distributions promoted by CI, without importing the checkout."""
+"""Check locally built Entity distributions without importing the checkout."""
 
 import argparse
 import hashlib
-import http.client
 import json
 import os
 import random
@@ -18,6 +17,7 @@ import tomllib
 import urllib.error
 import urllib.request
 import zipfile
+from configparser import ConfigParser
 from email.parser import BytesParser
 from pathlib import Path
 
@@ -27,7 +27,6 @@ if __package__:
 else:
     import release
 
-REPOSITORY = "https://github.com/physiclaw/PhysiClaw"
 UPGRADE_FILES = (
     "config.toml",
     "calibration/bundle.json",
@@ -35,9 +34,9 @@ UPGRADE_FILES = (
     "log/sessions/upgrade-canary/events.jsonl",
 )
 UPGRADE_SEED = """\
-from physiclaw.common import config, paths
-from physiclaw.core.calibration.state import Calibration
-from physiclaw.macros.store import init_macro
+from entity.common import config, paths
+from entity.core.calibration.state import Calibration
+from entity.macros.store import init_macro
 
 config.set_dotted('server.save_tool_calls', 'true')
 Calibration(cam_size=(640, 480), cam_rotation=-1).save()
@@ -47,9 +46,9 @@ session.parent.mkdir(parents=True, exist_ok=True)
 session.write_text('{"type":"upgrade-canary","text":"café 校准"}\\n', encoding='utf-8')
 """
 UPGRADE_CHECK = """\
-from physiclaw.common import config
-from physiclaw.core.calibration.state import Calibration
-from physiclaw.macros.store import scan
+from entity.common import config
+from entity.core.calibration.state import Calibration
+from entity.macros.store import scan
 
 assert config.load().server.save_tool_calls is True
 calibration = Calibration.load()
@@ -60,7 +59,8 @@ assert macro.spec is not None and not macro.error, macro.error
 """
 RESOURCES = (
     "agent/context/AGENT.md",
-    "agent/context/PHYSICLAW.md",
+    "agent/context/ENTITY.md",
+    "static/entity/index.html",
     "static/trace/viewer.html",
     "static/studio/studio.html",
     "static/setup/setup-hardware.html",
@@ -78,94 +78,83 @@ def digest(path: Path) -> str:
 
 
 def filenames(version: str) -> set[str]:
-    return {f"physiclaw-{version}-py3-none-any.whl", f"physiclaw-{version}.tar.gz"}
-
-
-def pypi_index(*, timeout: float = 30) -> dict:
-    request = urllib.request.Request(
-        "https://pypi.org/simple/physiclaw/",
-        headers={
-            "Accept": "application/vnd.pypi.simple.v1+json",
-            "Cache-Control": "no-cache",
-        },
-    )
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        return json.load(response)
-
-
-def select_upgrade_baseline(candidate: str) -> str:
-    """Newest available stable release strictly older than this candidate."""
-    candidate_key = release.version_key(candidate)
-    index = pypi_index()
-    available = {
-        item["filename"]
-        for item in index["files"]
-        if item.get("yanked", False) is False
+    return {
+        f"sentient_entity-{version}-py3-none-any.whl",
+        f"sentient_entity-{version}.tar.gz",
     }
-    candidates = []
-    for version in index["versions"]:
-        try:
-            key = release.version_key(version)
-        except release.ReleaseError:
+
+
+def distributions(bundle: Path, version: str) -> list[Path]:
+    """Allow older Entity builds to remain beside the pair being checked."""
+    expected = filenames(version)
+    artifacts = []
+    for path in (bundle / "dist").iterdir():
+        if path.name in {".gitignore", "entity-manifest.json"}:
             continue
-        if key[3] == 3 and key < candidate_key and filenames(version) & available:
-            candidates.append(version)
-    if not candidates:
-        raise ValueError(f"No published stable upgrade baseline older than {candidate}")
-    return max(candidates, key=release.version_key)
-
-
-def distributions(bundle: Path) -> list[Path]:
-    # uv creates a .gitignore in the output directory. It is not a distribution
-    # and upload-artifact omits hidden files. Reject any other unexpected file.
-    return [path for path in (bundle / "dist").iterdir() if path.name != ".gitignore"]
+        if path.name not in expected and re.fullmatch(
+            rf"sentient_entity-(?:{release.VERSION_PATTERN})(?:-py3-none-any\.whl|\.tar\.gz)",
+            path.name,
+        ):
+            continue
+        artifacts.append(path)
+    return artifacts
 
 
 def record(bundle: Path) -> None:
     with Path("pyproject.toml").open("rb") as source:
         version = tomllib.load(source)["project"]["version"]
-    paths = distributions(bundle)
+    paths = distributions(bundle, version)
     if {p.name for p in paths} != filenames(version):
         raise ValueError("Expected only the current wheel and source archive")
     wheel = next(p for p in paths if p.suffix == ".whl")
     with zipfile.ZipFile(wheel) as archive:
-        metadata_root = f"physiclaw-{version}.dist-info"
-        required = {f"physiclaw/{name}" for name in RESOURCES}
-        required.add(f"{metadata_root}/licenses/LICENSE")
+        metadata_root = f"sentient_entity-{version}.dist-info"
+        required = {f"entity/{name}" for name in RESOURCES}
+        required.update(
+            f"{metadata_root}/licenses/{name}"
+            for name in ("LICENSE", "THIRD_PARTY_NOTICES.md")
+        )
         if not required <= set(archive.namelist()):
             raise ValueError("Wheel is missing package resources or license")
+        entries = ConfigParser()
+        entries.read_string(
+            archive.read(f"{metadata_root}/entry_points.txt").decode("utf-8")
+        )
+        if dict(entries["console_scripts"]) != {"entity": "entity.entity.cli:main"}:
+            raise ValueError("Wheel must expose only the Entity command")
+        if any(name.startswith("physiclaw/") for name in archive.namelist()):
+            raise ValueError("Unexpected legacy package in Entity wheel")
         metadata = BytesParser().parsebytes(archive.read(f"{metadata_root}/METADATA"))
-        if (metadata["Name"], metadata["Version"]) != ("physiclaw", version):
+        if (metadata["Name"], metadata["Version"]) != ("sentient-entity", version):
             raise ValueError("Wheel metadata does not match the release")
     sdist = next(p for p in paths if p.name.endswith(".tar.gz"))
     with tarfile.open(sdist) as archive:
-        member = archive.extractfile(f"physiclaw-{version}/pyproject.toml")
-        if (
-            member is None
-            or tomllib.loads(member.read().decode("utf-8"))["project"]["version"]
-            != version
+        member = archive.extractfile(f"sentient_entity-{version}/pyproject.toml")
+        project = (
+            tomllib.loads(member.read().decode("utf-8"))["project"] if member else {}
+        )
+        if (project.get("name"), project.get("version")) != (
+            "sentient-entity",
+            version,
         ):
-            raise ValueError("Source archive version does not match the release")
+            raise ValueError("Source archive metadata does not match Entity")
     manifest = {
         "version": version,
-        # Resolve once so every OS/Python cell uses the same published baseline.
-        "upgrade_from": select_upgrade_baseline(version),
         "commit": subprocess.check_output(
             ["git", "rev-parse", "HEAD"], text=True
         ).strip(),
         "files": {p.name: digest(p) for p in sorted(paths)},
     }
-    (bundle / "manifest.json").write_text(
+    (bundle / "dist" / "entity-manifest.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
     )
-    print(
-        f"Recorded upgrade baseline: {manifest['upgrade_from']} -> {version}",
-        flush=True,
-    )
+    print(f"Verified local Entity distributions for {version}", flush=True)
 
 
 def verify_local(bundle: Path) -> dict:
-    manifest = json.loads((bundle / "manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads(
+        (bundle / "dist" / "entity-manifest.json").read_text(encoding="utf-8")
+    )
     if os.environ.get("GITHUB_SHA") and manifest["commit"] != os.environ["GITHUB_SHA"]:
         raise ValueError("Artifact commit does not match this workflow run")
     if os.environ.get("GITHUB_REF_TYPE") == "tag" and os.environ.get("GITHUB_REF") != (
@@ -176,7 +165,7 @@ def verify_local(bundle: Path) -> dict:
         raise ValueError(
             "Manifest must contain exactly the release wheel and source archive"
         )
-    paths = distributions(bundle)
+    paths = distributions(bundle, manifest["version"])
     if {p.name for p in paths} != set(manifest["files"]):
         raise ValueError("Distribution files do not match the manifest")
     for path in paths:
@@ -195,12 +184,12 @@ def smoke(bundle: Path) -> None:
     }
     env["PYTHONIOENCODING"] = "utf-8"
     for name in sorted(manifest["files"]):
-        with tempfile.TemporaryDirectory(prefix="physiclaw-package-") as temporary:
+        with tempfile.TemporaryDirectory(prefix="entity-package-") as temporary:
             root = Path(temporary)
-            env["PHYSICLAW_HOME"] = str(root / "home")
+            env["ENTITY_HOME"] = str(root / "home")
             venv = root / "venv"
             python = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-            cli = python.parent / ("physiclaw.exe" if os.name == "nt" else "physiclaw")
+            cli = python.parent / ("entity.exe" if os.name == "nt" else "entity")
 
             def run(*args: str, cwd: Path = root) -> str:
                 result = subprocess.run(
@@ -233,10 +222,10 @@ def smoke(bundle: Path) -> None:
             run("uv", "--no-config", "pip", "check", "--python", str(python))
             probe = (
                 "import importlib.metadata as m, importlib.resources as r, sys; "
-                "import physiclaw, cv2, numpy, PIL, mcp; "
-                "assert m.version('physiclaw') == sys.argv[1]; "
-                "assert physiclaw.__version__ == sys.argv[1]; "
-                "assert all(r.files('physiclaw').joinpath(p).is_file() for p in sys.argv[2:]); "
+                "import entity, cv2, numpy, PIL, mcp; "
+                "assert m.version('sentient-entity') == sys.argv[1]; "
+                "assert entity.__version__ == sys.argv[1]; "
+                "assert all(r.files('entity').joinpath(p).is_file() for p in sys.argv[2:]); "
                 "assert not {'build123d', 'OCP'} & sys.modules.keys()"
             )
             run(str(python), "-I", "-c", probe, manifest["version"], *RESOURCES)
@@ -358,7 +347,7 @@ def _smoke_server_attempt(
         "--no-setup-hardware",
     ]
     log = root / f"server-{attempt}.log"
-    state_file = Path(env["PHYSICLAW_HOME"]) / "run" / "server.json"
+    state_file = Path(env["ENTITY_HOME"]) / "run" / "server.json"
     # Local probes must bypass any HTTP proxy inherited from the runner.
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     with log.open("w", encoding="utf-8") as output:
@@ -490,45 +479,47 @@ def smoke_server(
 
 
 def smoke_installer(
-    bundle: Path, *, upgrade: bool = False, log_dir: Path | None = None
+    bundle: Path, *, upgrade_from: Path | None = None, log_dir: Path | None = None
 ) -> None:
     """Check a fresh install or a state-preserving upgrade to this run's wheel."""
     manifest = verify_local(bundle)
-    baseline = manifest.get("upgrade_from")
-    if upgrade:
-        if not isinstance(baseline, str):
-            raise ValueError("Missing upgrade baseline; record the bundle again")
-        key = release.version_key(baseline)
-        if key[3] != 3 or key >= release.version_key(manifest["version"]):
-            raise ValueError(
-                "Upgrade baseline must be a stable release older than the candidate"
-            )
+    if upgrade_from is not None:
+        upgrade_from = upgrade_from.resolve(strict=True)
+        match = re.fullmatch(
+            r"sentient_entity-(.+)-py3-none-any\.whl", upgrade_from.name
+        )
+        if not match or release.version_key(match[1]) >= release.version_key(
+            manifest["version"]
+        ):
+            raise ValueError("Upgrade baseline must be a local older Entity wheel")
+        baseline = match[1]
         print(f"Checking upgrade: {baseline} -> {manifest['version']}", flush=True)
-    wheel = next(path for path in distributions(bundle) if path.suffix == ".whl")
+    wheel = next(
+        path
+        for path in distributions(bundle, manifest["version"])
+        if path.suffix == ".whl"
+    )
     wheel_url = wheel.resolve().as_uri()
     repository = Path(__file__).resolve().parents[1]
     python_version = f"{sys.version_info.major}.{sys.version_info.minor}"
-    with tempfile.TemporaryDirectory(prefix="physiclaw-installer-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="entity-installer-") as temporary:
         root = Path(temporary)
         bin_dir = root / "bin"
         tool_dir = root / "tools"
-        constraints = root / "constraints.txt"
-        constraints.write_text(f"physiclaw @ {wheel_url}\n", encoding="utf-8")
         env = {
             key: value
             for key, value in os.environ.items()
             if key not in {"PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV"}
         }
         env.update(
-            PHYSICLAW_HOME=str(root / "home"),
-            PHYSICLAW_VERSION=manifest["version"],
-            PHYSICLAW_DRY_RUN="0",
-            PHYSICLAW_DISABLE_UPDATE_CHECK="1",
+            ENTITY_HOME=str(root / "home"),
+            ENTITY_INSTALL_SOURCE=str(wheel.resolve()),
+            ENTITY_VERSION=manifest["version"],
+            ENTITY_DRY_RUN="0",
+            ENTITY_DISABLE_UPDATE_CHECK="1",
             UV_TOOL_DIR=str(tool_dir),
             UV_TOOL_BIN_DIR=str(bin_dir),
-            PHYSICLAW_PYTHON=python_version,
-            # uv splits this setting on whitespace; a URI also supports spaces.
-            UV_CONSTRAINT=constraints.as_uri(),
+            ENTITY_PYTHON=python_version,
             UV_NO_CONFIG="1",
             UV_DEFAULT_INDEX="https://pypi.org/simple",
             PATH=str(bin_dir) + os.pathsep + env.get("PATH", ""),
@@ -552,20 +543,18 @@ def smoke_installer(
             ]
         else:
             installer = ["bash", str(repository / "install.sh")]
-        venv = tool_dir / "physiclaw"
+        venv = tool_dir / "sentient-entity"
         python = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-        cli = bin_dir / ("physiclaw.exe" if os.name == "nt" else "physiclaw")
+        cli = bin_dir / ("entity.exe" if os.name == "nt" else "entity")
         saved = {}
-        if upgrade:
-            baseline_env = {k: v for k, v in env.items() if k != "UV_CONSTRAINT"}
-            baseline_env["PHYSICLAW_VERSION"] = baseline
+        if upgrade_from is not None:
             for command in (
                 [
                     "uv",
                     "--no-config",
                     "tool",
                     "install",
-                    f"physiclaw=={baseline}",
+                    str(upgrade_from),
                     "--python",
                     python_version,
                 ],
@@ -574,21 +563,19 @@ def smoke_installer(
                     "-I",
                     "-c",
                     "import importlib.metadata as m, sys; "
-                    "assert m.version('physiclaw') == sys.argv[1]",
+                    "assert m.version('sentient-entity') == sys.argv[1]",
                     baseline,
                 ],
                 [str(python), "-I", "-c", UPGRADE_SEED],
                 [str(python), "-I", "-c", UPGRADE_CHECK],
             ):
-                subprocess.run(
-                    command, cwd=root, env=baseline_env, check=True, timeout=600
-                )
+                subprocess.run(command, cwd=root, env=env, check=True, timeout=600)
             saved = {
                 name: (root / "home" / name).read_bytes() for name in UPGRADE_FILES
             }
         probe = (
             "import importlib.metadata as m, json, sys; "
-            "d = m.distribution('physiclaw'); "
+            "d = m.distribution('sentient-entity'); "
             "assert d.version == sys.argv[1]; "
             "assert json.loads(d.read_text('direct_url.json'))['url'] == sys.argv[2]; "
             "assert sys.version_info[:2] == tuple(map(int, sys.argv[3].split('.')))"
@@ -612,7 +599,7 @@ def smoke_installer(
             log_dir = log_dir.resolve()
             log_dir.mkdir(parents=True, exist_ok=True)
         smoke_server(cli, log_dir if log_dir is not None else root, env)
-        if upgrade:
+        if upgrade_from is not None:
             subprocess.run(
                 [str(python), "-I", "-c", UPGRADE_CHECK],
                 cwd=root,
@@ -629,137 +616,26 @@ def smoke_installer(
             )
 
 
-def published_files(version: str) -> dict[str, dict]:
-    try:
-        with urllib.request.urlopen(
-            f"https://pypi.org/pypi/physiclaw/{version}/json", timeout=30
-        ) as response:
-            return {item["filename"]: item for item in json.load(response)["urls"]}
-    except urllib.error.HTTPError as error:
-        if error.code == 404:
-            return {}
-        raise
-
-
-def wait_for_pypi_index(expected: dict[str, str], *, timeout: float = 300) -> None:
-    """Wait for installation metadata, without retrying conflicting release files."""
-    deadline = time.monotonic() + timeout
-    reason = "release files are missing"
-    while (remaining := deadline - time.monotonic()) > 0:
-        try:
-            index = pypi_index(timeout=min(30, remaining))
-        except urllib.error.HTTPError as error:
-            if error.code not in {404, 408, 429, 500, 502, 503, 504}:
-                raise
-            reason = f"HTTP {error.code}"
-        except (
-            urllib.error.URLError,
-            TimeoutError,
-            ConnectionError,
-            http.client.IncompleteRead,
-        ) as error:
-            reason = str(error)
-        else:
-            indexed = {item["filename"]: item for item in index["files"]}
-            for name in expected.keys() & indexed.keys():
-                item = indexed[name]
-                if (
-                    item["hashes"]["sha256"] != expected[name]
-                    or item.get("yanked", False) is not False
-                ):
-                    raise ValueError(f"PyPI index file differs or is yanked: {name}")
-            missing = expected.keys() - indexed.keys()
-            if not missing and time.monotonic() < deadline:
-                print("Verified PyPI installation index", flush=True)
-                return
-            reason = (
-                "missing " + ", ".join(sorted(missing))
-                if missing
-                else "response arrived after the deadline"
-            )
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            break
-        delay = min(10, remaining)
-        print(
-            f"Waiting for PyPI installation index ({reason}); retry in {delay:g}s",
-            flush=True,
-        )
-        time.sleep(delay)
-    raise TimeoutError(
-        f"PyPI installation index not ready after {timeout:g}s: {reason}"
-    )
-
-
-def verify_pypi(bundle: Path, *, allow_missing: bool = False) -> None:
-    """Before retries, reject different existing files; after upload verify all bytes."""
-    manifest = verify_local(bundle)
-    expected = manifest["files"]
-    for attempt in range(6 if not allow_missing else 1):
-        published = published_files(manifest["version"])
-        if set(published) - set(expected):
-            raise ValueError("PyPI has unexpected files for this version")
-        if allow_missing or set(published) == set(expected):
-            break
-        if attempt == 5:
-            raise ValueError("PyPI does not have both release files yet")
-        time.sleep(10)
-    for name, item in published.items():
-        if item["digests"]["sha256"] != expected[name] or item.get("yanked"):
-            raise ValueError(f"Existing PyPI file differs or is yanked: {name}")
-        url = item["url"]
-        if not url.startswith("https://files.pythonhosted.org/"):
-            raise ValueError("Unexpected PyPI file host")
-        with urllib.request.urlopen(url, timeout=60) as response:
-            actual = hashlib.file_digest(response, "sha256").hexdigest()
-        if actual != expected[name]:
-            raise ValueError(f"Downloaded PyPI file checksum mismatch: {name}")
-        # The verifier downloads the file and validates its Sigstore provenance.
-        # Existing files must already have provenance before skip-existing is safe.
-        subprocess.run(
-            [
-                "uvx",
-                "--from",
-                "pypi-attestations==0.0.31",
-                "pypi-attestations",
-                "verify",
-                "pypi",
-                "--repository",
-                REPOSITORY,
-                url,
-            ],
-            check=True,
-            timeout=180,
-        )
-        print(f"Verified PyPI bytes and attestations: {name}", flush=True)
-    if not allow_missing:
-        # The release JSON endpoint can be ready before installers see the files.
-        wait_for_pypi_index(expected)
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "action", choices=("record", "check", "smoke", "smoke-installer", "verify-pypi")
+        "action", choices=("record", "check", "smoke", "smoke-installer")
     )
     parser.add_argument("--bundle", type=Path, default=Path("release-bundle"))
-    parser.add_argument("--allow-missing", action="store_true")
     parser.add_argument(
-        "--upgrade",
-        action="store_true",
-        help="Start the installer check from the baseline recorded in the bundle",
+        "--upgrade-from",
+        type=Path,
+        help="Start the installer check from an older local Entity wheel",
     )
     parser.add_argument("--log-dir", type=Path, help="Keep installed-server smoke logs")
     args = parser.parse_args()
-    if args.upgrade and args.action != "smoke-installer":
-        parser.error("--upgrade requires smoke-installer")
+    if args.upgrade_from and args.action != "smoke-installer":
+        parser.error("--upgrade-from requires smoke-installer")
     try:
-        if args.action == "verify-pypi":
-            verify_pypi(args.bundle, allow_missing=args.allow_missing)
-        elif args.action == "smoke-installer":
+        if args.action == "smoke-installer":
             smoke_installer(
                 args.bundle,
-                upgrade=args.upgrade,
+                upgrade_from=args.upgrade_from,
                 log_dir=args.log_dir,
             )
         else:

@@ -2,13 +2,13 @@
 
 Two non-obvious pieces:
 
-1. **`PHYSICLAW_HOME` is read once at `physiclaw.common.paths` import time** (line:
-   `HOME = Path(os.environ.get("PHYSICLAW_HOME", "~/.physiclaw")).expanduser()`).
+1. **`ENTITY_HOME` is read once at `entity.common.paths` import time** (line:
+   `HOME = Path(os.environ.get("ENTITY_HOME", "~/.local/share/entity/active-profile")).expanduser()`).
    We set it at module load, before any test or fixture runs, so the first
-   `import physiclaw` resolves `paths.HOME` to a session-scoped tmp dir
-   instead of the real `~/.physiclaw`.
+   `import entity` resolves `paths.HOME` to a session-scoped tmp dir
+   instead of the real `~/.local/share/entity/active-profile`.
 
-2. **Per-test isolation** — the autouse `physiclaw_home` fixture re-points
+2. **Per-test isolation** — the autouse `entity_home` fixture re-points
    `paths.HOME` and `paths.LOG_DIR` to a per-test tmp dir, so tests that
    write under HOME don't bleed state across each other.
 """
@@ -27,8 +27,8 @@ from hypothesis import settings
 # These are correctness tests, not benchmarks. Inherit the active profile's
 # example count, database and health checks; only remove the implicit
 # per-example wall-clock assertion, including for tests without @settings.
-settings.register_profile("physiclaw", parent=settings(), deadline=None)
-settings.load_profile("physiclaw")
+settings.register_profile("entity", parent=settings(), deadline=None)
+settings.load_profile("entity")
 
 
 def pytest_make_parametrize_id(config, val, argname):
@@ -49,7 +49,7 @@ def mcp_schemas():
 
     from mcp.server.mcpserver import MCPServer
 
-    from physiclaw.core.server.tools import register
+    from entity.core.server.tools import register
 
     server = MCPServer("test")
     register(server, MagicMock())
@@ -64,16 +64,20 @@ def mcp_schemas():
 
 
 @pytest.fixture
-def observation_blocks():
+def observation_blocks(monkeypatch):
     """Fresh, runtime-shaped image/listing pairs with real encoded pixels."""
     import base64
 
     import cv2
     import numpy as np
 
-    from physiclaw.common.listing import Element, format_elements
-    from physiclaw.contract.observation import OBSERVATION_META, view_metadata
+    from entity.common import config
+    from entity.common.listing import Element, format_elements
+    from entity.contract.observation import OBSERVATION_META, view_metadata
 
+    # These fixtures exercise the offline navigation path with black stand-in
+    # pixels. The Decisions integration has separate photo/transport tests.
+    monkeypatch.setattr(config.CONFIG.decision, "verify_instagram_profile", False)
     ok, encoded = cv2.imencode(".jpg", np.zeros((120, 80, 3), dtype=np.uint8))
     assert ok
     jpeg = encoded.tobytes()
@@ -101,10 +105,10 @@ def observation_blocks():
     return make
 
 
-# ---- module-load isolation (must run before any `import physiclaw`) ----
+# ---- module-load isolation (must run before any `import entity`) ----
 
-_SESSION_HOME = Path(tempfile.mkdtemp(prefix="physiclaw-test-session-"))
-os.environ["PHYSICLAW_HOME"] = str(_SESSION_HOME)
+_SESSION_HOME = Path(tempfile.mkdtemp(prefix="entity-test-session-"))
+os.environ["ENTITY_HOME"] = str(_SESSION_HOME)
 
 
 # ---- per-test fixtures ----
@@ -120,7 +124,7 @@ def _restore_logging():
     finally:
         for handler in root.handlers:
             if handler not in handlers and getattr(
-                handler, "_physiclaw_managed", False
+                handler, "_entity_managed", False
             ):
                 handler.close()
         root.handlers = handlers
@@ -144,10 +148,10 @@ def _no_real_uvc(monkeypatch: pytest.MonkeyPatch) -> None:
     import sys
 
     if sys.platform == "darwin":
-        from physiclaw.port.backends import darwin
+        from entity.port.backends import darwin
 
         monkeypatch.setattr(darwin, "_uvc_terminal", False)
-    from physiclaw import port as _platform
+    from entity import port as _platform
 
     monkeypatch.setattr(_platform, "camera_size_cap", lambda: None)
     monkeypatch.setattr(_platform, "camera_reset_controls", lambda: None)
@@ -155,19 +159,19 @@ def _no_real_uvc(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
-def physiclaw_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Per-test isolated `~/.physiclaw`. Re-points `paths.HOME` / `paths.LOG_DIR`.
+def entity_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Per-test isolated `~/.local/share/entity/active-profile`. Re-points `paths.HOME` / `paths.LOG_DIR`.
 
     Yields the path so tests that need to inspect on-disk state can.
     """
-    home = tmp_path / "physiclaw_home"
+    home = tmp_path / "entity_home"
     home.mkdir(parents=True, exist_ok=True)
-    monkeypatch.setenv("PHYSICLAW_HOME", str(home))
+    monkeypatch.setenv("ENTITY_HOME", str(home))
 
     # `paths` was imported once at session start with the session tmp dir;
     # patch the live module attributes so callers in this test see the
     # per-test path.
-    from physiclaw.common import paths as _paths
+    from entity.common import paths as _paths
 
     monkeypatch.setattr(_paths, "HOME", home)
     monkeypatch.setattr(_paths, "LOG_DIR", home / "log")
@@ -192,19 +196,19 @@ def scrub_proxy_env(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def silenced_log() -> None:
-    """Suppress all `physiclaw.*` logger output for the duration of a test.
+    """Suppress all `entity.*` logger output for the duration of a test.
 
     Use when a unit test deliberately exercises an error path that emits
     `log.warning` / `log.error` and the noise drowns the test report.
     Don't apply blindly — silence by exception, not by default.
     """
-    physiclaw_logger = logging.getLogger("physiclaw")
-    prior_level = physiclaw_logger.level
-    physiclaw_logger.setLevel(logging.CRITICAL + 1)
+    entity_logger = logging.getLogger("entity")
+    prior_level = entity_logger.level
+    entity_logger.setLevel(logging.CRITICAL + 1)
     try:
         yield
     finally:
-        physiclaw_logger.setLevel(prior_level)
+        entity_logger.setLevel(prior_level)
 
 
 @pytest.fixture
@@ -213,7 +217,7 @@ def decision_clock(monkeypatch):
 
     from freezegun import freeze_time
 
-    from physiclaw.decision import plugin
+    from entity.decision import plugin
     from tests.timing_helpers import ManualTimeouts
 
     with freeze_time("2026-08-30 12:00", real_asyncio=True):

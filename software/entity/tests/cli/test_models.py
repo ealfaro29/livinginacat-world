@@ -18,9 +18,9 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from typer.testing import CliRunner
 
-from physiclaw.cli.models import models_app
-from physiclaw.common import config
-from physiclaw.provider import chat_provider_ids, discovery
+from entity.cli.models import models_app
+from entity.common import config
+from entity.provider import discovery
 
 runner = CliRunner()
 
@@ -39,11 +39,11 @@ def test_help_lists_public_commands_without_legacy_alias_or_completion(flag):
 
 
 @pytest.fixture(autouse=True)
-def isolated_models(monkeypatch, physiclaw_home):
+def isolated_models(monkeypatch, entity_home):
     monkeypatch.setattr(config, "CONFIG", config.Config())
-    monkeypatch.setattr(discovery, "_DIR", physiclaw_home / "discovered")
+    monkeypatch.setattr(discovery, "_DIR", entity_home / "discovered")
     for name in list(os.environ):
-        if name.endswith("_API_KEY") or name == "PHYSICLAW_MODEL":
+        if name.endswith("_API_KEY") or name == "ENTITY_MODEL":
             monkeypatch.delenv(name)
 
 
@@ -70,17 +70,17 @@ class DiscoveryClient:
 def client(mocker):
     instance = DiscoveryClient()
     instance.lookup = mocker.patch(
-        "physiclaw.provider.make_chat_catalog", return_value=instance
+        "entity.provider.make_chat_catalog", return_value=instance
     )
     return instance
 
 
-def test_status_without_model_shows_setup_hint():
+def test_status_shows_default_openai_chat_model():
     result = runner.invoke(models_app, [])
 
     assert result.exit_code == 0
-    assert "physiclaw models key <provider>" in result.stdout
-    assert "physiclaw models list" in result.stdout
+    assert "openai/gpt-5-mini" in result.stdout
+    assert "(unset)" in result.stdout
 
 
 @pytest.mark.parametrize(
@@ -89,7 +89,7 @@ def test_status_without_model_shows_setup_hint():
         ({}, "openai/config-model", "config.toml [provider]"),
         (
             {
-                "PHYSICLAW_MODEL": "openai/env-model",
+                "ENTITY_MODEL": "openai/env-model",
                 "OPENAI_API_KEY": "synthetic-env-key",
             },
             "openai/env-model",
@@ -125,30 +125,29 @@ def test_status_without_key_reports_unset():
     "ref", ["bare", "/model", "openai/", "unknown/model", "claude-code/model"]
 )
 def test_status_invalid_ref_explains_problem(ref):
-    result = runner.invoke(models_app, [], env={"PHYSICLAW_MODEL": ref})
+    result = runner.invoke(models_app, [], env={"ENTITY_MODEL": ref})
 
     assert result.exit_code == 0
     assert "invalid ref" in result.stdout
 
 
-@pytest.mark.parametrize("provider", ["openai", "anthropic"])
+@pytest.mark.parametrize("provider", ["openai"])
 def test_list_without_cache_prints_provider_specific_hint(provider):
     result = runner.invoke(models_app, ["list", provider])
 
     assert result.exit_code == 0
-    assert f"physiclaw models discover {provider}" in result.stdout
+    assert f"entity models discover {provider}" in result.stdout
 
 
-def test_list_all_includes_each_provider():
+def test_list_offers_only_openai_even_with_legacy_caches():
     discovery.save("openai", [{"id": "openai-model"}])
     discovery.save("anthropic", [{"id": "anthropic-model"}])
 
     result = runner.invoke(models_app, ["list"])
 
     assert result.exit_code == 0
-    assert all(provider in result.stdout for provider in chat_provider_ids())
     assert "openai/openai-model" in result.stdout
-    assert "anthropic/anthropic-model" in result.stdout
+    assert "anthropic" not in result.stdout
     assert "claude-code" not in result.stdout
 
 
@@ -177,7 +176,9 @@ def test_list_cached_ids_are_sorted_and_deduplicated(ids):
 
 
 @pytest.mark.parametrize("command", ["list", "discover", "key"])
-@pytest.mark.parametrize("provider", ["unknown-provider", "claude-code"])
+@pytest.mark.parametrize(
+    "provider", ["unknown-provider", "claude-code", "anthropic", "typesafe"]
+)
 def test_unknown_provider_fails_before_any_client_or_config_write(
     client, command, provider
 ):
@@ -215,6 +216,7 @@ def test_use_model_persists_exact_ref_and_preserves_comments(command, cached):
         ("openai/", "empty provider"),
         ("openai/ \t", "empty provider"),
         ("unknown/model", "unknown provider"),
+        ("anthropic/claude-sonnet-5-5", "unknown provider"),
         ("claude-code/model", "unknown provider"),
     ],
 )
@@ -241,7 +243,7 @@ def test_regression_config_write_failure_has_diagnostic_and_no_success(
     discovery.save("openai", [{"id": "test-model"}])
     config.write_default()
     before = config.config_path().read_bytes()
-    mocker.patch("physiclaw.common.config.write_text_atomic", side_effect=error)
+    mocker.patch("entity.common.config.write_text_atomic", side_effect=error)
 
     result = runner.invoke(models_app, arguments)
 
@@ -269,17 +271,15 @@ def test_invalid_config_is_reported_without_overwriting_it(arguments, client):
     client.lookup.assert_not_called()
 
 
-@pytest.mark.parametrize("provider", chat_provider_ids())
-def test_key_saves_provider_field_and_caches_live_models(client, provider):
-    result = runner.invoke(models_app, ["key", provider, "synthetic-key"])
+def test_key_writes_without_querying_provider(client):
+    result = runner.invoke(models_app, ["key", "openai"], input="synthetic-key\n")
 
     assert result.exit_code == 0
-    assert getattr(config.load().provider, f"{provider}_api_key") == "synthetic-key"
-    assert discovery.model_ids(provider) == {"test-model"}
+    assert config.load().provider.openai_api_key == "synthetic-key"
+    assert not discovery.model_ids("openai")
     assert "synthetic-key" not in result.output
-    assert f"physiclaw models use {provider}/" in result.stdout
-    client.lookup.assert_called_once_with(provider)
-    assert client.events == ["fetch", "close"]
+    assert "entity models keys" in result.stdout
+    client.lookup.assert_not_called()
 
 
 def test_key_hidden_prompt_does_not_echo_secret(client):
@@ -290,7 +290,7 @@ def test_key_hidden_prompt_does_not_echo_secret(client):
     assert result.exit_code == 0
     assert config.load().provider.openai_api_key == "synthetic-prompt-key"
     assert "synthetic-prompt-key" not in result.output
-    assert discovery.model_ids("openai") == {"test-model"}
+    assert not discovery.model_ids("openai")
 
 
 def test_key_aborted_prompt_does_not_write_or_connect(client):
@@ -309,23 +309,20 @@ def test_keys_show_masked_config_and_environment_sources():
     )
 
     assert result.exit_code == 0
-    assert (
-        "qwen api key: ********  [config.toml [provider] qwen_api_key]" in result.stdout
-    )
+    assert "qwen" not in result.stdout
     assert "openai api key: ********  [OPENAI_API_KEY env]" in result.stdout
-    assert "moonshot api key: (unset)" in result.stdout
     assert "synthetic-" not in result.output
-    assert result.stdout.count("api key:") == len(chat_provider_ids())
+    assert result.stdout.count("api key:") == 1
 
 
-@pytest.mark.parametrize("provider", ["openai", "anthropic"])
+@pytest.mark.parametrize("provider", ["openai"])
 def test_discover_caches_result_and_displays_provider(client, provider):
     result = runner.invoke(models_app, ["discover", provider])
 
     assert result.exit_code == 0
     assert discovery.model_ids(provider) == {"test-model"}
     assert f"{provider} — 1 model(s) live" in result.stdout
-    assert f"physiclaw models use {provider}/" in result.stdout
+    assert f"entity models use {provider}/" in result.stdout
     client.lookup.assert_called_once_with(provider)
     assert client.events == ["fetch", "close"]
 
@@ -344,7 +341,7 @@ def test_discover_empty_response_replaces_stale_cache(client):
 
 @pytest.mark.parametrize(
     ("arguments", "exit_code"),
-    [(["discover", "openai"], 1), (["key", "openai", "synthetic-key"], 0)],
+    [(["discover", "openai"], 1)],
 )
 @pytest.mark.parametrize("close_error", [None, OSError("secondary close failure")])
 def test_regression_discovery_failure_remains_visible_after_cleanup(
@@ -362,9 +359,7 @@ def test_regression_discovery_failure_remains_visible_after_cleanup(
     assert client.events == ["fetch", "close"]
 
 
-@pytest.mark.parametrize(
-    "arguments", [["discover", "openai"], ["key", "openai", "synthetic-key"]]
-)
+@pytest.mark.parametrize("arguments", [["discover", "openai"]])
 def test_regression_cleanup_failure_preserves_fetched_catalog(client, arguments):
     client.close_error = OSError("close failed")
 
@@ -425,7 +420,7 @@ def test_regression_keyboard_interrupt_survives_cleanup(client, close_error):
 
 def test_discover_missing_provider_implementation_has_clear_error(mocker):
     mocker.patch(
-        "physiclaw.provider.services.factory.registry.provider_class", return_value=None
+        "entity.provider.services.factory.registry.provider_class", return_value=None
     )
 
     result = runner.invoke(models_app, ["discover", "openai"])
@@ -442,8 +437,8 @@ def test_discover_client_construction_failure_has_clear_error():
     assert "OPENAI_API_KEY" in result.output
 
 
-def test_discover_cache_write_failure_keeps_live_list(client, physiclaw_home, caplog):
-    (physiclaw_home / "discovered").write_text("not a directory", encoding="utf-8")
+def test_discover_cache_write_failure_keeps_live_list(client, entity_home, caplog):
+    (entity_home / "discovered").write_text("not a directory", encoding="utf-8")
 
     result = runner.invoke(models_app, ["discover", "openai"])
 
@@ -461,6 +456,8 @@ def test_key_immediately_uses_new_credential_for_real_provider(respx_mock):
     result = runner.invoke(models_app, ["key", "openai", "synthetic-new-key"])
 
     assert result.exit_code == 0
+    assert not route.called
+    assert runner.invoke(models_app, ["discover", "openai"]).exit_code == 0
     assert (
         route.calls.last.request.headers["authorization"] == "Bearer synthetic-new-key"
     )

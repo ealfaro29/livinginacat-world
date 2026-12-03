@@ -1,5 +1,5 @@
-"""Tests for `physiclaw.cli.macros` — list/check/run/stats over macro dirs
-under the per-test `~/.physiclaw` (autouse `physiclaw_home`)."""
+"""Tests for `entity.cli.macros` — list/check/run/stats over macro dirs
+under the per-test `~/.local/share/entity/active-profile` (autouse `entity_home`)."""
 
 # Accepted mutation survivors: cosmetic help/advice wrappers, indentation,
 # approximate display clipping budgets, unknown-value placeholders and color;
@@ -19,12 +19,12 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from typer.testing import CliRunner
 
-from physiclaw.cli.macros import macros_app
-from physiclaw.common import paths, verdict
-from physiclaw.common.config import CONFIG
-from physiclaw.macros import runlog as macro_runlog
-from physiclaw.macros import runner as macro_runner
-from physiclaw.macros import stats as macro_stats
+from entity.cli.macros import macros_app
+from entity.common import paths, verdict
+from entity.common.config import CONFIG
+from entity.macros import runlog as macro_runlog
+from entity.macros import runner as macro_runner
+from entity.macros import stats as macro_stats
 
 app = typer.Typer()
 app.add_typer(macros_app, name="macros")
@@ -93,7 +93,7 @@ class FakeMcp:
 
 
 def _patch_mcp(mocker, client=FakeMcp) -> None:
-    mocker.patch("physiclaw.agent.engine.mcp_tool.McpClient", client)
+    mocker.patch("entity.agent.engine.mcp_tool.McpClient", client)
 
 
 # ---------- init ----------
@@ -133,7 +133,7 @@ def test_list_with_no_macros_hints_at_init() -> None:
 
     assert result.exit_code == 0
     assert "No macros found" in result.output
-    assert "physiclaw macros init" in result.output
+    assert "entity macros init" in result.output
 
 
 def test_list_writes_the_format_readme() -> None:
@@ -333,7 +333,7 @@ def test_run_unreachable_server_records_nothing(mocker) -> None:
     assert "cannot reach the MCP server" in result.output
     # `mcp`, not `server`: the latter also spawns the agent runtime, which
     # would drive the phone between the steps being rehearsed.
-    assert "Start it first: physiclaw mcp" in result.output
+    assert "Start it first: entity mcp" in result.output
     assert "Traceback" not in result.output
     assert macro_stats.load() == {}  # nothing ran, so nothing is recorded
 
@@ -348,7 +348,7 @@ def test_run_prints_the_run_id_and_lookup_hint(mocker) -> None:
     result = runner.invoke(app, ["macros", "run", "demo", "-i", "msg=hi"])
 
     assert "run: macro-run-" in result.output
-    assert "physiclaw macros runs " in result.output
+    assert "entity macros runs " in result.output
 
 
 def test_runs_with_no_history_reports_empty() -> None:
@@ -1050,7 +1050,7 @@ def test_run_lookup_hint_resolves_the_same_run(mocker):
     _patch_mcp(mocker)
 
     ran = runner.invoke(app, ["macros", "run", "demo", "-i", "msg=hi"])
-    hint = re.search(r"physiclaw macros runs (\S+)", ran.output).group(1)
+    hint = re.search(r"entity macros runs (\S+)", ran.output).group(1)
     replayed = runner.invoke(app, ["macros", "runs", hint])
 
     assert ran.exit_code == replayed.exit_code == 0

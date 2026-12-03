@@ -1,7 +1,7 @@
 """Gantry travel and derived rail, frame, and phone-bed dimensions.
 
 All dimensions are in millimetres. Gantry travel is fixed at 110 by 200 mm
-and must match ``physiclaw.core.hardware.arm``.
+and must match ``entity.core.hardware.arm``.
 CAD models and documents share the derived lengths below.
 """
 

@@ -2,20 +2,25 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
+import { taskControls } from "./site/ui/task-controls.js";
+import { readinessDisplay } from "./site/ui/readiness.js";
+const pollSource = (await readFile(new URL("./site/ui/visible-poll.js", import.meta.url), "utf8")).replaceAll("export ", "");
 
-const source = await readFile(new URL("./site/ui/portal.js", import.meta.url), "utf8");
+const source = (await readFile(new URL("./site/ui/portal.js", import.meta.url), "utf8"))
+  .replace('import { taskControls } from "./task-controls.js";', "").replace('import { readinessDisplay } from "./readiness.js";', "").replace('import { conservativePoll } from "./visible-poll.js?v=conservative-1";', "");
 async function openDashboard(hardware, failArm = false) {
   const nodes = new Map();
   const writes = [];
   function node(id) {
     if (!nodes.has(id)) nodes.set(id, {
       hidden: true, dataset: {}, handlers: {}, classList: {toggle() {}},
+      append() {}, setAttribute() {},
       addEventListener(event, handle) { this.handlers[event] = handle; },
     });
     return nodes.get(id);
   }
   const document = { documentElement: {lang:"es"}, hidden:false, getElementById:node,
-    querySelectorAll:() => [], addEventListener() {} };
+    querySelectorAll:() => [], addEventListener() {}, createElement: tag => node(Symbol(tag)) };
   async function fetch(path, options = {}) {
     if (options.method !== "POST") return Response.json({hardware: {...hardware}});
     writes.push(path);
@@ -25,9 +30,14 @@ async function openDashboard(hardware, failArm = false) {
     return Response.json({status:"ok"});
   }
   let poll;
-  vm.runInNewContext(source, { document, window:{addEventListener(){}}, fetch, setInterval(fn){poll = fn;} });
+  const events = {};
+  const window = {addEventListener(name, fn) { (events[name] ??= []).push(fn); }};
+  vm.runInNewContext(pollSource + "\n" + source, {AbortController, taskControls, readinessDisplay, document, window, fetch, clearTimeout() {}, setTimeout(fn){poll = fn;} });
   await new Promise(resolve => setImmediate(resolve));
-  return {node, writes, poll};
+  return {node, writes, poll: () => poll(), refresh: async () => {
+    for (const fn of events.pageshow) fn();
+    await new Promise(resolve => setImmediate(resolve));
+  }};
 }
 test("opening the dashboard is read-only; a user click connects the two devices once", async () => {
   const {node,writes} = await openDashboard({arm:false,camera:false,bridge:true});
@@ -68,4 +78,14 @@ test("a recovered arm clears its previous error during read-only polling", async
   assert.equal(node("feedback").hidden, true);
   assert.equal(node("arm-state").textContent, "Conectado");
   assert.deepEqual(writes, ["/api/connect-arm"]);
+});
+
+test("the training notice clears when refreshed status reports the arm connected", async () => {
+  const hardware = {arm:false,camera:true,bridge:false};
+  const {node, writes, refresh} = await openDashboard(hardware);
+  assert.equal(node("training-notice").hidden, false);
+  hardware.arm = true;
+  await refresh();
+  assert.equal(node("training-notice").hidden, true);
+  assert.deepEqual(writes, []);
 });

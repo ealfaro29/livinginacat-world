@@ -2,7 +2,7 @@
 set -eu
 
 pages_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-brand_dir="$pages_dir/../../src/physiclaw/static/entity"
+brand_dir="$pages_dir/../../src/entity/static/entity"
 stage_dir=$(mktemp -d "${TMPDIR:-/tmp}/entity-pages.XXXXXXXX")
 trap 'rm -rf -- "$stage_dir"' EXIT
 cp -R "$pages_dir/site" "$stage_dir/site"

@@ -23,7 +23,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 _HW = REPO_ROOT / "hardware"
 # Release preparation gives every subprocess a fresh, private output tree.
 # Interactive builds retain the usual location.
-OUTPUT_DIR = Path(os.environ.get("PHYSICLAW_HW_OUTPUT", _HW / "output")).resolve()
+OUTPUT_DIR = Path(os.environ.get("ENTITY_HW_OUTPUT", _HW / "output")).resolve()
 STEP_DIR = OUTPUT_DIR / "step"
 SVG_DIR = OUTPUT_DIR / "svg"
 ANNOTATION_DIR = OUTPUT_DIR / "annotations"

@@ -4,10 +4,10 @@ import httpx
 from starlette.applications import Starlette
 from starlette.routing import Route
 
-from physiclaw.cli._assistive_touch_http import QR_FILE
-from physiclaw.common.assets import QR_CODE_JS
-from physiclaw.core.server import assets
-from physiclaw.core.setup.pages import STATIC_DIR
+from entity.cli._assistive_touch_http import QR_FILE
+from entity.common.assets import QR_CODE_JS
+from entity.core.server import assets
+from entity.core.setup.pages import STATIC_DIR
 
 
 async def test_qr_asset_route_serves_the_shared_vendored_bytes(fake_mcp):

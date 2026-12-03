@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.hooks.first_run`.
+"""Tests for `entity.agent.hooks.first_run`.
 
 Accepted mutation survivors: five log/prompt decorations and initializing the
 truth-tested fired flag to None instead of False. Fresh-module tests cover
@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import pytest
 
-from physiclaw.agent.hooks import first_run
-from physiclaw.agent.runtime.hook import Trigger, check_hooks
+from entity.agent.hooks import first_run
+from entity.agent.runtime.hook import Trigger, check_hooks
 
 
 @pytest.fixture(autouse=True)

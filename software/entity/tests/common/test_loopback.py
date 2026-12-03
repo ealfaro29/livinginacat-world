@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.common.loopback` — the spellings of "this host".
+"""Tests for `entity.common.loopback` — the spellings of "this host".
 
 Exact-value pins, deliberately: two of the three forms are security
 allowlists (the control plane's Host gate, the bridge's TOFU
@@ -6,7 +6,7 @@ exemption), so a widened set must fail a test, not slip through as a
 "shared constant" cleanup.
 """
 
-from physiclaw.common.loopback import (
+from entity.common.loopback import (
     LOOPBACK_HOST_HEADERS,
     LOOPBACK_HOSTS,
     LOOPBACK_IPS,

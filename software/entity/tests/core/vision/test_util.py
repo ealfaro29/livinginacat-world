@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.vision.util` — codecs, bbox validation,
+"""Tests for `entity.core.vision.util` — codecs, bbox validation,
 numpad inference, and the phone-in-frame diagnostic.
 
 All tests use synthetic BGR `np.ndarray` images — no real photos
@@ -16,7 +16,7 @@ import cv2
 import numpy as np
 import pytest
 
-from physiclaw.core.vision.util import (
+from entity.core.vision.util import (
     bbox_on_screen,
     check_phone_in_frame,
     compact_json,
@@ -349,7 +349,7 @@ def test_find_numpad_digit_skips_two_keys_on_same_row_or_column() -> None:
 
 
 def test_encode_view_jpeg_caps_long_edge_at_compact_config(monkeypatch) -> None:
-    from physiclaw.core.vision.util import CONFIG, decode_image, encode_view_jpeg
+    from entity.core.vision.util import CONFIG, decode_image, encode_view_jpeg
 
     monkeypatch.setattr(CONFIG.compact, "max_image_edge_px", 100)
     img = np.full((300, 600, 3), 128, dtype=np.uint8)
@@ -360,7 +360,7 @@ def test_encode_view_jpeg_caps_long_edge_at_compact_config(monkeypatch) -> None:
 
 
 def test_encode_view_jpeg_leaves_small_frames_at_native_size() -> None:
-    from physiclaw.core.vision.util import decode_image, encode_view_jpeg
+    from entity.core.vision.util import decode_image, encode_view_jpeg
 
     img = np.full((300, 200, 3), 128, dtype=np.uint8)
 

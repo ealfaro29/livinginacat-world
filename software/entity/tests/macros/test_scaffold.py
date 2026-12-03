@@ -1,10 +1,10 @@
-"""Tests for `physiclaw.macros.scaffold` — the authoring texts:
+"""Tests for `entity.macros.scaffold` — the authoring texts:
 the rendered `init` template and the README, both documentation-as-
 artifact that must stay true to the live format."""
 
 from __future__ import annotations
 
-from physiclaw.macros.model import (
+from entity.macros.model import (
     ALLOWED_STEP_TOOLS,
     MAX_INPUTS,
     MAX_STEPS,
@@ -12,9 +12,9 @@ from physiclaw.macros.model import (
     Macro,
     OrClause,
 )
-from physiclaw.macros.parse import parse_macro
-from physiclaw.macros.scaffold import README_CONTENT, render_init
-from physiclaw.macros.steps import Step
+from entity.macros.parse import parse_macro
+from entity.macros.scaffold import README_CONTENT, render_init
+from entity.macros.steps import Step
 
 # The scaffold's steps by position: dock icon → settle → thread →
 # clipboard → focus → long-press → paste. Unnamed on purpose (the

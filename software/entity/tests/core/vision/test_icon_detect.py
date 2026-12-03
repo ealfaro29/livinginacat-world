@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.vision.icon_detect`."""
+"""Tests for `entity.core.vision.icon_detect`."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-from physiclaw.core.vision import icon_detect
-from physiclaw.core.vision.icon_detect import (
+from entity.core.vision import icon_detect
+from entity.core.vision.icon_detect import (
     Element,
     IconDetector,
     annotate,

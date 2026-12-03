@@ -4,11 +4,14 @@ After=network-online.target
 
 [Service]
 Type=simple
-Environment=PHYSICLAW_HOME=%h/.local/share/entity/active-profile
+Environment=ENTITY_HOME=%h/.local/share/entity/active-profile
 Environment=ENTITY_MKS_PANEL=1
+Environment=ENTITY_RESUME_CLEAN=1
+Environment=ENTITY_STARTUP_REFERENCE=1
 Environment=PYTHONUNBUFFERED=1
 ExecStart=%h/.local/share/entity/current/venv/bin/entity mcp --port 8048
-Restart=on-failure
+Restart=always
+RestartSec=5
 TimeoutStopSec=25
 
 [Install]

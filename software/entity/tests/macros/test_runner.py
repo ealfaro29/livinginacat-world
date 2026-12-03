@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.macros.runner` — replaying a spec over a
+"""Tests for `entity.macros.runner` — replaying a spec over a
 fake MCP caller: step order, args substitution, per-step guards (free
 check, step-1 peek, forbid tripwire), the `wait` step, abort semantics, the
 single-verdict result composition, and the run+record fold."""
@@ -8,11 +8,11 @@ from __future__ import annotations
 import pytest
 from jump_fakes import JUMP, pages
 
-from physiclaw.common import verdict
-from physiclaw.common.listing import format_row
-from physiclaw.macros import runner as runner_mod
-from physiclaw.macros import stats as macro_stats
-from physiclaw.macros.model import (
+from entity.common import verdict
+from entity.common.listing import format_row
+from entity.macros import runner as runner_mod
+from entity.macros import stats as macro_stats
+from entity.macros.model import (
     NO_GESTURES_NOTE,
     REASON_BAD_INPUT,
     REASON_EXPECT_FAILED,
@@ -22,8 +22,8 @@ from physiclaw.macros.model import (
     MacroError,
     Screen,
 )
-from physiclaw.macros.parse import parse_macro
-from physiclaw.macros.runner import _step_index, run, run_and_record
+from entity.macros.parse import parse_macro
+from entity.macros.runner import _step_index, run, run_and_record
 
 IMAGE = {"type": "image", "mime_type": "image/jpeg", "data": "aGk="}
 
@@ -341,7 +341,7 @@ async def test_run_step_one_guard_failure_aborts_with_no_gesture() -> None:
 
 
 async def test_zero_gesture_abort_counts_none_and_marks_retry_safe() -> None:
-    from physiclaw.macros.model import NO_GESTURES_NOTE
+    from entity.macros.model import NO_GESTURES_NOTE
 
     mcp = FakeCaller([_gesture("current", changed=None, listing="Lock screen")])
 
@@ -377,7 +377,7 @@ async def test_run_guard_checks_once_and_does_not_poll() -> None:
 
 
 async def test_wait_step_sleeps_and_calls_no_tool(mocker) -> None:
-    sleep = mocker.patch("physiclaw.macros.steps.asyncio.sleep")
+    sleep = mocker.patch("entity.macros.steps.asyncio.sleep")
     # The trailing peek is the end-of-run recovery read, not the wait: a
     # wait leaves the held frame `seconds` out of date, so it cannot be
     # shipped as "the current screen".
@@ -400,7 +400,7 @@ async def test_a_trailing_wait_does_not_ship_the_pre_wait_frame_as_current(
     # below is the current screen" would hand the agent — and, through
     # dispatch's screen supersede, its whole notion of "now" — a frame that
     # is `seconds` old.
-    mocker.patch("physiclaw.macros.steps.asyncio.sleep")
+    mocker.patch("entity.macros.steps.asyncio.sleep")
     mcp = FakeCaller(
         [
             _gesture("went home", listing="BEFORE the wait"),
@@ -419,7 +419,7 @@ async def test_a_trailing_wait_does_not_ship_the_pre_wait_frame_as_current(
 
 async def test_a_wait_whose_expect_peeked_needs_no_recovery_read(mocker) -> None:
     # The expect already paid for a fresh frame — don't buy a second one.
-    mocker.patch("physiclaw.macros.steps.asyncio.sleep")
+    mocker.patch("entity.macros.steps.asyncio.sleep")
     row = format_row(0, "text", "WeChat", [0.3, 0.03, 0.6, 0.09], 0.95)
     mcp = FakeCaller([_gesture("went home"), _gesture("peeked", listing=row)])
     spec = _spec(
@@ -438,7 +438,7 @@ async def test_wait_step_drops_held_screen_text_so_the_next_guard_re_reads(
     # The whole point of waiting is that the screen CHANGES during it.
     # Reusing the pre-wait listing would hand the next guard exactly the
     # screen the wait existed to move past.
-    mocker.patch("physiclaw.macros.steps.asyncio.sleep")
+    mocker.patch("entity.macros.steps.asyncio.sleep")
     mcp = FakeCaller(
         [
             _gesture("went home", listing="loading…"),
@@ -457,7 +457,7 @@ async def test_wait_step_drops_held_screen_text_so_the_next_guard_re_reads(
 async def test_wait_step_does_not_clobber_the_abort_view(mocker) -> None:
     # `wait` returns no blocks; `last_view` must survive it, or an abort on
     # the next step would have nothing to show.
-    mocker.patch("physiclaw.macros.steps.asyncio.sleep")
+    mocker.patch("entity.macros.steps.asyncio.sleep")
     mcp = FakeCaller(
         [
             _gesture("went home", listing="loading…"),
@@ -732,7 +732,7 @@ async def test_run_no_verdict_when_no_gesture_reported_one() -> None:
 def _logged_events() -> list[dict]:
     import json
 
-    from physiclaw.common import paths
+    from entity.common import paths
 
     (run_dir,) = list(paths.macros_log_dir().glob("macro-run-*"))
     return [
@@ -784,7 +784,7 @@ async def test_run_and_record_logs_skipped_steps() -> None:
 
 
 async def test_run_without_rlog_stays_silent() -> None:
-    from physiclaw.common import paths
+    from entity.common import paths
 
     mcp = FakeCaller([_gesture("went home"), _gesture("copied")])
 
@@ -803,7 +803,7 @@ async def test_run_and_record_success_folds_into_stats() -> None:
     result = await run_and_record(_spec(TWO_STEPS), {"msg": "x"}, mcp)
 
     assert result.ok is True
-    assert result.blocks[0]["_meta"] == {"physiclaw/macro_ok": True}
+    assert result.blocks[0]["_meta"] == {"entity/macro_ok": True}
     assert macro_stats.load()["demo"]["total_successes"] == 1
 
 
@@ -830,14 +830,14 @@ async def test_run_and_record_abort_folds_into_stats() -> None:
     result = await run_and_record(_spec(TWO_STEPS), {"msg": "x"}, mcp)
 
     assert result.ok is False
-    assert result.blocks[0]["_meta"] == {"physiclaw/macro_ok": False}
+    assert result.blocks[0]["_meta"] == {"entity/macro_ok": False}
     assert macro_stats.load()["demo"]["last_abort"]["reason"] == REASON_TOOL_ERROR
 
 
 async def test_run_and_record_keeps_stats_of_disabled_macros() -> None:
     # The prune set is the dirs on disk, not the enabled registry — an
     # engine run must not delete a temporarily-disabled macro's stats.
-    from physiclaw.common import paths
+    from entity.common import paths
 
     paths.macros_dir().mkdir(parents=True, exist_ok=True)
     for name in ("demo", "resting"):
@@ -1230,7 +1230,7 @@ async def test_run_aborts_once_the_wall_clock_budget_is_spent(mocker) -> None:
     base = 1000.0
     # Every monotonic() reading jumps 40s, so the budget runs out mid-macro.
     mocker.patch(
-        "physiclaw.macros.runner.time.monotonic",
+        "entity.macros.runner.time.monotonic",
         side_effect=[base + 40 * i for i in range(400)],
     )
     mcp = FakeCaller([_gesture("tapped", listing="l") for _ in range(10)])
@@ -1248,7 +1248,7 @@ async def test_run_aborts_once_the_wall_clock_budget_is_spent(mocker) -> None:
 
 async def test_timeout_before_first_gesture_preserves_retry_permission(mocker) -> None:
     mocker.patch(
-        "physiclaw.macros.runner.time.monotonic",
+        "entity.macros.runner.time.monotonic",
         side_effect=[1000.0] + [1400.0] * 400,
     )
     mcp = FakeCaller([_gesture("current screen", listing="Home")])
@@ -1294,10 +1294,10 @@ async def test_a_normal_run_is_untouched_by_the_budget() -> None:
 async def test_a_wait_step_counts_against_the_run_budget(mocker) -> None:
     # Guards no longer spend time, so `wait` is the one place a macro can
     # burn the budget on purpose. The check between steps must still catch it.
-    mocker.patch("physiclaw.macros.steps.asyncio.sleep")
+    mocker.patch("entity.macros.steps.asyncio.sleep")
     base = 1000.0
     mocker.patch(
-        "physiclaw.macros.runner.time.monotonic",
+        "entity.macros.runner.time.monotonic",
         side_effect=[base] + [base + 400] * 400,
     )
     mcp = FakeCaller([_gesture("went home")] * 10)
@@ -1330,7 +1330,7 @@ async def test_expect_after_a_wait_costs_exactly_one_peek(mocker) -> None:
     # The whole reason `expect` exists: the old way to assert without acting
     # was a `peek` step carrying a `guard`, which read the screen TWICE —
     # once for the guard, once for the peek that carried it.
-    mocker.patch("physiclaw.macros.steps.asyncio.sleep")
+    mocker.patch("entity.macros.steps.asyncio.sleep")
     mcp = FakeCaller(
         [_gesture("tapped", listing=_OPEN), _gesture("peeked", listing=_OPEN)]
     )
@@ -1343,7 +1343,7 @@ async def test_expect_after_a_wait_costs_exactly_one_peek(mocker) -> None:
 
 @pytest.mark.asyncio
 async def test_expect_failure_aborts_with_its_own_reason_and_hint(mocker) -> None:
-    mocker.patch("physiclaw.macros.steps.asyncio.sleep")
+    mocker.patch("entity.macros.steps.asyncio.sleep")
     mcp = FakeCaller(
         [_gesture("tapped", listing=_LOADING), _gesture("peeked", listing=_LOADING)]
     )
@@ -1360,7 +1360,7 @@ async def test_expect_failure_aborts_with_its_own_reason_and_hint(mocker) -> Non
 @pytest.mark.asyncio
 async def test_expect_failure_replaces_the_step_line_not_appends(mocker) -> None:
     # One verdict per step: a ✓ and a ✗ sharing step 2 reads as two events.
-    mocker.patch("physiclaw.macros.steps.asyncio.sleep")
+    mocker.patch("entity.macros.steps.asyncio.sleep")
     mcp = FakeCaller(
         [_gesture("tapped", listing=_LOADING), _gesture("peeked", listing=_LOADING)]
     )
@@ -1376,7 +1376,7 @@ async def test_expect_failure_replaces_the_step_line_not_appends(mocker) -> None
 async def test_expect_fails_closed_when_the_screen_cannot_be_read(mocker) -> None:
     # An empty haystack satisfies {not: ...}, so an unreadable screen must
     # never count as a confirmed postcondition.
-    mocker.patch("physiclaw.macros.steps.asyncio.sleep")
+    mocker.patch("entity.macros.steps.asyncio.sleep")
     mcp = FakeCaller(
         [
             _gesture("tapped", listing=_OPEN),
@@ -1397,7 +1397,7 @@ async def test_expect_fails_closed_when_the_screen_cannot_be_read(mocker) -> Non
 async def test_expect_adopts_the_screen_it_read_for_the_next_step(mocker) -> None:
     # The expect's peek is a real read — the next step's guard must reuse it
     # rather than buy a second camera cycle.
-    mocker.patch("physiclaw.macros.steps.asyncio.sleep")
+    mocker.patch("entity.macros.steps.asyncio.sleep")
     spec = _spec(
         'name: demo\ndescription: d\nsteps:\n  - wait: 1\n    expect: {text: "WeChat", within: [0.15, 0.0, 0.85, 0.15]}\n  - tap: t\n    at: [0.1, 0.2, 0.3, 0.4]\n    require: {text: "WeChat", within: [0.15, 0.0, 0.85, 0.15]}\n'
     )
@@ -1535,7 +1535,7 @@ async def test_the_run_log_records_the_authored_target(tmp_path) -> None:
     # label beside it — the only coordinates that ever fire.
     import json
 
-    from physiclaw.macros import runlog
+    from entity.macros import runlog
 
     listing = format_row(0, "text", "Buy now", [0.42, 0.50, 0.52, 0.54], 0.9)
     mcp = FakeCaller([_gesture("home", listing=listing), _gesture("tapped")])
@@ -1836,9 +1836,9 @@ async def test_with_fills_the_callees_inputs_from_the_callers() -> None:
 
 
 async def test_the_run_log_numbers_the_callees_steps_under_the_run_step(
-    physiclaw_home,
+    entity_home,
 ) -> None:
-    from physiclaw.macros import runlog as macro_runlog
+    from entity.macros import runlog as macro_runlog
 
     mcp = FakeCaller(
         [
@@ -1881,10 +1881,10 @@ async def test_a_callees_default_with_a_brace_is_used_verbatim() -> None:
     assert mcp.calls == [("send_to_clipboard", {"text": "a{b}"})]
 
 
-async def test_the_run_steps_event_reports_its_own_gate_reads(physiclaw_home) -> None:
+async def test_the_run_steps_event_reports_its_own_gate_reads(entity_home) -> None:
     import json
 
-    from physiclaw.macros import runlog as macro_runlog
+    from entity.macros import runlog as macro_runlog
 
     # The run step's `when` costs one peek; the callee's guard then reads
     # the tap's own view for free — the run step's event says 1, not the

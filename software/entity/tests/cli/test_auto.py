@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.cli.auto` — the hands-free setup command.
+"""Tests for `entity.cli.auto` — the hands-free setup command.
 
 `auto` prompts to bring the phone up, then starts the server with the
 internal `auto_calibrate` flag set — the server's own tested branch drives
@@ -12,14 +12,14 @@ import importlib
 import pytest
 import typer
 
-auto_mod = importlib.import_module("physiclaw.cli.auto")
+auto_mod = importlib.import_module("entity.cli.auto")
 
 
 def _patch_urls(
     mocker, primary="http://mac.local:9000", fallback="http://1.2.3.4:9000"
 ):
     return mocker.patch(
-        "physiclaw.core.bridge.bridge_base_urls",
+        "entity.core.bridge.bridge_base_urls",
         return_value=(primary, fallback),
     )
 

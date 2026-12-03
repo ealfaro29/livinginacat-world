@@ -4,10 +4,10 @@ from dataclasses import replace
 
 import pytest
 
-from physiclaw.contract.decision import DecisionContext, DecisionElement
-from physiclaw.contract.observation import read_observation
-from physiclaw.decision.guard import blocked_controls
-from physiclaw.decision.policy import question_profile
+from entity.contract.decision import DecisionContext, DecisionElement
+from entity.contract.observation import read_observation
+from entity.decision.guard import blocked_controls
+from entity.decision.policy import question_profile
 
 
 @pytest.fixture

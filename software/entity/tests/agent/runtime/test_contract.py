@@ -18,10 +18,10 @@ from dataclasses import FrozenInstanceError
 import pytest
 from freezegun import freeze_time
 
-from physiclaw.agent.runtime import contract
-from physiclaw.agent.runtime.contract import SessionOutcome
-from physiclaw.agent.runtime.hook import Trigger
-from physiclaw.agent.runtime.sentinel import DONE, IDLE, STUCK, WAIT
+from entity.agent.runtime import contract
+from entity.agent.runtime.contract import SessionOutcome
+from entity.agent.runtime.hook import Trigger
+from entity.agent.runtime.sentinel import DONE, IDLE, STUCK, WAIT
 
 _TRIGGERS = [Trigger(description="t", source="phone")]
 
@@ -67,7 +67,7 @@ def _attempts(*outcomes: SessionOutcome):
 
 def _no_upsert(mocker):
     """Stub the jobs upsert; returns the mock for call assertions."""
-    return mocker.patch("physiclaw.agent.engine.jobs.upsert_auto_wait_check")
+    return mocker.patch("entity.agent.engine.jobs.upsert_auto_wait_check")
 
 
 # ---------- retry selection ----------
@@ -257,12 +257,12 @@ async def test_wait_followup_failure_is_swallowed(
     mocker, caplog: pytest.LogCaptureFixture
 ) -> None:
     mocker.patch(
-        "physiclaw.agent.engine.jobs.upsert_auto_wait_check",
+        "entity.agent.engine.jobs.upsert_auto_wait_check",
         side_effect=OSError("disk full"),
     )
     attempt, _ = _attempts(SessionOutcome(status=WAIT))
 
-    with caplog.at_level(logging.ERROR, logger="physiclaw.agent.runtime.contract"):
+    with caplog.at_level(logging.ERROR, logger="entity.agent.runtime.contract"):
         out = await contract.drive(
             attempt,
             _TRIGGERS,

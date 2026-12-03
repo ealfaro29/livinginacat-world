@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.common.logger.logger`."""
+"""Tests for `entity.common.logger.logger`."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ from unittest.mock import MagicMock
 import pytest
 from freezegun import freeze_time
 
-from physiclaw.common.logger import logger as logger_mod
-from physiclaw.common.logger.logger import (
+from entity.common.logger import logger as logger_mod
+from entity.common.logger.logger import (
     LineLogStream,
     _colorize,
     _format_args,
@@ -66,27 +66,27 @@ def _record(msg: str = "hi", level: int = logging.INFO) -> logging.LogRecord:
 
 
 def test_formatter_plain_mode_renders_tag_and_message() -> None:
-    fmt = _TaggedFormatter(tag="physiclaw", color=False)
+    fmt = _TaggedFormatter(tag="entity", color=False)
 
     out = fmt.format(_record("hello"))
 
-    assert "[physiclaw]" in out
+    assert "[entity]" in out
     assert "hello" in out
     # No ANSI escape sequences in plain mode.
     assert "\033[" not in out
 
 
 def test_formatter_color_mode_paints_tag(mocker) -> None:
-    fmt = _TaggedFormatter(tag="physiclaw", color=True)
+    fmt = _TaggedFormatter(tag="entity", color=True)
 
     out = fmt.format(_record("hello"))
 
-    # Cyan ANSI for "physiclaw".
+    # Cyan ANSI for "entity".
     assert "\033[36m" in out
 
 
 def test_formatter_paints_warning_yellow() -> None:
-    fmt = _TaggedFormatter(tag="physiclaw", color=True)
+    fmt = _TaggedFormatter(tag="entity", color=True)
 
     out = fmt.format(_record("warn", level=logging.WARNING))
 
@@ -94,7 +94,7 @@ def test_formatter_paints_warning_yellow() -> None:
 
 
 def test_formatter_paints_error_red() -> None:
-    fmt = _TaggedFormatter(tag="physiclaw", color=True)
+    fmt = _TaggedFormatter(tag="entity", color=True)
 
     out = fmt.format(_record("oh no", level=logging.ERROR))
 
@@ -120,7 +120,7 @@ def test_formatter_includes_exception_traceback() -> None:
         raise ValueError("boom-detail")
     except ValueError:
         rec = logging.LogRecord(
-            "physiclaw.x", logging.ERROR, "f", 1, "provider failed", (), sys.exc_info()
+            "entity.x", logging.ERROR, "f", 1, "provider failed", (), sys.exc_info()
         )
 
     out = fmt.format(rec)
@@ -147,7 +147,7 @@ def test_formatter_indents_continuation_lines() -> None:
 def test_setup_logging_force_replaces_handlers(mocker) -> None:
     mocker.patch.object(logger_mod, "_colorize", return_value=False)
 
-    setup_logging("physiclaw", level=logging.WARNING)
+    setup_logging("entity", level=logging.WARNING)
 
     root = logging.getLogger()
     # Root stays permissive (DEBUG) so a later DEBUG session-capture
@@ -161,17 +161,17 @@ def test_setup_logging_force_replaces_handlers(mocker) -> None:
 
 
 def test_session_log_captures_own_debug_and_others_info(tmp_path, mocker) -> None:
-    """The session capture keeps physiclaw.* down to DEBUG, but only
+    """The session capture keeps entity.* down to DEBUG, but only
     INFO+ from other loggers — full detail for our code, no third-party
     DEBUG spew."""
     mocker.patch.object(logger_mod, "_colorize", return_value=False)
-    from physiclaw.common.logger.logger import attach_session_log, detach_session_log
+    from entity.common.logger.logger import attach_session_log, detach_session_log
 
     setup_logging("runtime", level=logging.INFO)  # console at INFO, root at DEBUG
     path = tmp_path / "runtime.log"
     handler = attach_session_log(path)
     try:
-        logging.getLogger("physiclaw.x").debug("own-debug-line")
+        logging.getLogger("entity.x").debug("own-debug-line")
         logging.getLogger("some.thirdparty").debug("tp-debug-line")
         logging.getLogger("some.thirdparty").warning("tp-warning-line")
     finally:
@@ -185,14 +185,14 @@ def test_session_log_captures_own_debug_and_others_info(tmp_path, mocker) -> Non
 
 def test_detach_session_log_closes_file_and_stops_capture(tmp_path, mocker) -> None:
     mocker.patch.object(logger_mod, "_colorize", return_value=False)
-    from physiclaw.common.logger.logger import attach_session_log, detach_session_log
+    from entity.common.logger.logger import attach_session_log, detach_session_log
 
     setup_logging("runtime", level=logging.INFO)
     path = tmp_path / "runtime.log"
     handler = attach_session_log(path)
-    logging.getLogger("physiclaw.x").info("before-detach")
+    logging.getLogger("entity.x").info("before-detach")
     detach_session_log(handler)
-    logging.getLogger("physiclaw.x").info("after-detach")
+    logging.getLogger("entity.x").info("after-detach")
 
     text = path.read_text(encoding="utf-8")
     assert "before-detach" in text
@@ -201,26 +201,26 @@ def test_detach_session_log_closes_file_and_stops_capture(tmp_path, mocker) -> N
 
 
 def test_setup_logging_file_level_debug_keeps_own_debug(tmp_path, mocker) -> None:
-    """A DEBUG service file (file_level) captures physiclaw.* DEBUG while the
+    """A DEBUG service file (file_level) captures entity.* DEBUG while the
     console stays at `level` — how the server persists tune detail."""
     from freezegun import freeze_time
 
     mocker.patch.object(logger_mod, "_colorize", return_value=False)
     with freeze_time("2026-04-28T10:00:00"):
         setup_logging(
-            "physiclaw",
+            "entity",
             level=logging.INFO,
             file_dir=tmp_path,
             file_level=logging.DEBUG,
             file_prefix="server",
         )
-        logging.getLogger("physiclaw.srv").debug("tune-debug-line")
+        logging.getLogger("entity.srv").debug("tune-debug-line")
         logging.getLogger("noisy.dep").debug("dep-debug-line")
         for h in logging.getLogger().handlers:
             h.flush()
 
     text = (tmp_path / "server.log").read_text(encoding="utf-8")
-    assert "[physiclaw]" in text  # File names do not change the console/service tag.
+    assert "[entity]" in text  # File names do not change the console/service tag.
     assert "tune-debug-line" in text  # our DEBUG persisted
     assert "dep-debug-line" not in text  # third-party DEBUG filtered out
 
@@ -229,7 +229,7 @@ def test_session_capture_drops_write_after_close(tmp_path) -> None:
     import contextlib
     import io
 
-    from physiclaw.common.logger.logger import _SessionCaptureHandler
+    from entity.common.logger.logger import _SessionCaptureHandler
 
     h = _SessionCaptureHandler(tmp_path / "runtime.log")
     lg = logging.getLogger("t.cap.afterclose")
@@ -248,7 +248,7 @@ def test_session_capture_drops_write_after_close(tmp_path) -> None:
 
 
 def test_attach_session_log_failopen_on_bad_path(tmp_path) -> None:
-    from physiclaw.common.logger.logger import attach_session_log, detach_session_log
+    from entity.common.logger.logger import attach_session_log, detach_session_log
 
     blocker = tmp_path / "blocked"
     blocker.write_text("a file where a dir must go", encoding="utf-8")
@@ -263,8 +263,8 @@ def test_attach_session_log_failopen_on_bad_path(tmp_path) -> None:
 
 
 def test_session_sidecars_publishes_and_clears_marker(tmp_path) -> None:
-    from physiclaw.common import paths
-    from physiclaw.common.logger.logger import SessionLogSidecars
+    from entity.common import paths
+    from entity.common.logger.logger import SessionLogSidecars
 
     session_dir = tmp_path / "20260101-000000-abcdef"
     session_dir.mkdir()
@@ -278,7 +278,7 @@ def test_session_sidecars_publishes_and_clears_marker(tmp_path) -> None:
 
 
 def _marker_for(sid: str):
-    from physiclaw.common import paths
+    from entity.common import paths
 
     marker = paths.active_session_marker()
     marker.parent.mkdir(parents=True, exist_ok=True)
@@ -287,18 +287,18 @@ def _marker_for(sid: str):
 
 
 def test_server_mcp_tee_writes_to_active_session(tmp_path) -> None:
-    from physiclaw.common import paths
-    from physiclaw.common.logger.logger import attach_server_mcp_tee
+    from entity.common import paths
+    from entity.common.logger.logger import attach_server_mcp_tee
 
     sid = "20260101-000000-abcdef"
     session_dir = paths.sessions_dir() / sid  # tee resolves the id → dir
     session_dir.mkdir(parents=True)
     _marker_for(sid)
 
-    setup_logging("physiclaw", level=logging.INFO)
+    setup_logging("entity", level=logging.INFO)
     tee = attach_server_mcp_tee()
     try:
-        logging.getLogger("physiclaw.core.tune").info("exposure tune: in band")
+        logging.getLogger("entity.core.tune").info("exposure tune: in band")
     finally:
         logging.getLogger().removeHandler(tee)
         tee.close()
@@ -309,21 +309,21 @@ def test_server_mcp_tee_writes_to_active_session(tmp_path) -> None:
 
 
 def test_server_mcp_tee_drops_between_sessions(tmp_path) -> None:
-    from physiclaw.common.logger.logger import attach_server_mcp_tee
+    from entity.common.logger.logger import attach_server_mcp_tee
 
     # No marker → records belong to no session and are dropped (no crash).
-    setup_logging("physiclaw", level=logging.INFO)
+    setup_logging("entity", level=logging.INFO)
     tee = attach_server_mcp_tee()
     try:
-        logging.getLogger("physiclaw.core.tune").info("orphan line")
+        logging.getLogger("entity.core.tune").info("orphan line")
     finally:
         logging.getLogger().removeHandler(tee)
         tee.close()
 
 
 def test_server_mcp_tee_repoints_on_marker_change(tmp_path) -> None:
-    from physiclaw.common import paths
-    from physiclaw.common.logger.logger import attach_server_mcp_tee
+    from entity.common import paths
+    from entity.common.logger.logger import attach_server_mcp_tee
 
     sid_a, sid_b = "20260101-000000-aaaaaa", "20260101-000001-bbbbbb"
     a = paths.sessions_dir() / sid_a
@@ -332,9 +332,9 @@ def test_server_mcp_tee_repoints_on_marker_change(tmp_path) -> None:
     b.mkdir(parents=True)
     marker = _marker_for(sid_a)
 
-    setup_logging("physiclaw", level=logging.INFO)
+    setup_logging("entity", level=logging.INFO)
     tee = attach_server_mcp_tee()
-    lg = logging.getLogger("physiclaw.core.tune")
+    lg = logging.getLogger("entity.core.tune")
     try:
         # Two publishes back-to-back (same mtime tick) — id identity repoints
         # anyway, where mtime tracking would have missed the second.
@@ -353,7 +353,7 @@ def test_server_mcp_tee_repoints_on_marker_change(tmp_path) -> None:
 
 
 def test_regression_server_tee_retries_failed_open(mocker) -> None:
-    from physiclaw.common import paths
+    from entity.common import paths
 
     session_dir = paths.sessions_dir() / "session"
     session_dir.mkdir(parents=True)
@@ -374,7 +374,7 @@ def test_regression_server_tee_retries_failed_open(mocker) -> None:
 
 
 def test_regression_server_tee_retries_when_session_directory_appears() -> None:
-    from physiclaw.common import paths
+    from entity.common import paths
 
     session_dir = paths.sessions_dir() / "session"
     _marker_for("session")
@@ -394,7 +394,7 @@ def test_regression_server_tee_retries_when_session_directory_appears() -> None:
 
 @pytest.mark.parametrize("sid", ["..", "../escape", "."])
 def test_regression_server_tee_ignores_marker_path_traversal(sid) -> None:
-    from physiclaw.common import paths
+    from entity.common import paths
 
     base = paths.sessions_dir()
     outside = base / sid
@@ -427,7 +427,7 @@ def test_regression_sidecars_detach_after_corrupt_marker(tmp_path) -> None:
 def test_regression_server_tee_invalid_path_ids_never_probe_directories(
     sid, mocker
 ) -> None:
-    from physiclaw.common import paths
+    from entity.common import paths
 
     _marker_for(sid)
     root = mocker.patch.object(paths, "sessions_dir")
@@ -463,9 +463,9 @@ def test_session_sidecars_marker_encoding_failure_is_nonfatal(tmp_path, mocker) 
 def test_make_tagged_logger_is_standalone_and_tagged(mocker) -> None:
     mocker.patch.object(logger_mod, "_colorize", return_value=False)
 
-    lg = make_tagged_logger("physiclaw.test_wizard", "setup wizard")
+    lg = make_tagged_logger("entity.test_wizard", "setup wizard")
 
-    # Standalone: won't double-print through the root [physiclaw] handler.
+    # Standalone: won't double-print through the root [entity] handler.
     assert lg.propagate is False
     assert len(lg.handlers) == 1
     fmt = lg.handlers[0].formatter
@@ -477,8 +477,8 @@ def test_make_tagged_logger_is_standalone_and_tagged(mocker) -> None:
 def test_make_tagged_logger_does_not_stack_handlers(mocker) -> None:
     mocker.patch.object(logger_mod, "_colorize", return_value=False)
 
-    first = make_tagged_logger("physiclaw.test_wizard_2", "setup wizard")
-    again = make_tagged_logger("physiclaw.test_wizard_2", "setup wizard")
+    first = make_tagged_logger("entity.test_wizard_2", "setup wizard")
+    again = make_tagged_logger("entity.test_wizard_2", "setup wizard")
 
     assert again is first
     assert len(again.handlers) == 1  # idempotent — no duplicate handler
@@ -596,7 +596,7 @@ async def test_logged_calls_wrapped_function(
     async def my_tool(bbox):
         return f"tapped {bbox}"
 
-    with caplog.at_level(logging.DEBUG, logger="physiclaw.tools"):
+    with caplog.at_level(logging.DEBUG, logger="entity.tools"):
         out = await my_tool(bbox=[0, 0, 1, 1])
 
     assert out == "tapped [0, 0, 1, 1]"
@@ -613,7 +613,7 @@ async def test_logged_announces_the_call_once_without_success_chatter(
     async def my_tool():
         return "ok"
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.tools"):
+    with caplog.at_level(logging.INFO, logger="entity.tools"):
         out = await my_tool()
 
     assert out == "ok"
@@ -631,7 +631,7 @@ async def test_logged_marks_failure_when_function_raises(
     async def my_tool():
         raise RuntimeError("boom")
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.tools"):
+    with caplog.at_level(logging.INFO, logger="entity.tools"):
         with pytest.raises(RuntimeError, match="boom"):
             await my_tool()
 
@@ -655,7 +655,7 @@ async def test_logged_success_line_has_no_failed_marker(
     async def my_tool():
         return "ok"
 
-    with caplog.at_level(logging.DEBUG, logger="physiclaw.tools"):
+    with caplog.at_level(logging.DEBUG, logger="entity.tools"):
         await my_tool()
 
     msgs = [r.getMessage() for r in caplog.records if "my_tool" in r.getMessage()]
@@ -673,7 +673,7 @@ async def test_regression_logged_sink_failure_preserves_tool_result(
 
     mocker.patch.object(logger_mod.log, "log", side_effect=OSError("disk full"))
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.tools"):
+    with caplog.at_level(logging.INFO, logger="entity.tools"):
         result = await tool()
 
     assert result == "action completed"
@@ -691,7 +691,7 @@ async def test_regression_logged_sink_failure_preserves_original_error(
 
     mocker.patch.object(logger_mod.log, "log", side_effect=OSError("disk full"))
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.tools"):
+    with caplog.at_level(logging.INFO, logger="entity.tools"):
         with pytest.raises(ValueError) as caught:  # noqa: PT011 -- original exception identity is asserted below.
             await tool()
 
@@ -706,7 +706,7 @@ async def test_regression_logged_bad_arguments_do_not_mask_tool_error(caplog) ->
     async def sequence(actions):
         raise failure
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.tools"):
+    with caplog.at_level(logging.INFO, logger="entity.tools"):
         with pytest.raises(ValueError) as caught:  # noqa: PT011 -- original exception identity is asserted below.
             await sequence(actions=[{"tool_name": None}])
 
@@ -719,7 +719,7 @@ async def test_regression_logged_bad_arguments_do_not_mask_tool_error(caplog) ->
 def _file_logger(tmp_path, name: str):
     import logging
 
-    from physiclaw.common.logger.logger import _ServiceFileHandler
+    from entity.common.logger.logger import _ServiceFileHandler
 
     handler = _ServiceFileHandler(tmp_path, "runtime", "runtime")
     logger = logging.getLogger(name)
@@ -780,7 +780,7 @@ def test_service_file_handler_purges_old_archives_at_construction(tmp_path) -> N
     import datetime as dt
     import os
 
-    from physiclaw.common.config import CONFIG
+    from entity.common.config import CONFIG
 
     archive = tmp_path / "archive"
     archive.mkdir()
@@ -804,7 +804,7 @@ def test_service_file_handler_purges_old_archives_at_construction(tmp_path) -> N
 def test_setup_logging_with_unwritable_dir_falls_back_to_stderr(tmp_path) -> None:
     import logging
 
-    from physiclaw.common.logger.logger import setup_logging
+    from entity.common.logger.logger import setup_logging
 
     blocker = tmp_path / "blocked"
     blocker.write_text("a file where a dir must go", encoding="utf-8")
@@ -816,7 +816,7 @@ def test_setup_logging_with_unwritable_dir_falls_back_to_stderr(tmp_path) -> Non
 
 
 def test_tag_accent_paints_the_tag_green_while_a_playbook_drives() -> None:
-    from physiclaw.common.logger import PLAYBOOK_ACCENT, set_tag_accent
+    from entity.common.logger import PLAYBOOK_ACCENT, set_tag_accent
 
     fmt = _TaggedFormatter(tag="runtime", color=True)
     try:

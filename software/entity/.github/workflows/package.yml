@@ -42,7 +42,7 @@ jobs:
         run: >-
           uv build --no-sources --out-dir release-bundle/dist
           --build-constraints "$RUNNER_TEMP/build-constraints.txt" --require-hashes
-      - name: Validate distributions and record upgrade baseline
+      - name: Validate distributions and record their checksums
         run: |
           uvx --from twine==7.0.0 twine check --strict release-bundle/dist/*
           uv run --no-project python scripts/check_package.py record
@@ -87,9 +87,6 @@ jobs:
       - name: Run platform installer, doctor and server interrupt smoke test
         if: *package_ready
         run: uv run --no-project python scripts/check_package.py smoke-installer --log-dir .test-results/installer
-      - name: Upgrade published release, preserve user data and test server interrupt
-        if: *package_ready
-        run: uv run --no-project python scripts/check_package.py smoke-installer --upgrade --log-dir .test-results/upgrade
       - name: Upload installed-server logs
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

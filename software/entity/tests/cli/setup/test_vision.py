@@ -21,9 +21,9 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
-from physiclaw.port.locks import exclusive_file_lock
+from entity.port.locks import exclusive_file_lock
 
-vision_mod = importlib.import_module("physiclaw.cli.setup.vision")
+vision_mod = importlib.import_module("entity.cli.setup.vision")
 runner = CliRunner()
 app = typer.Typer()
 app.command()(vision_mod.vision)
@@ -31,9 +31,7 @@ MODEL = b"verified prebuilt ONNX"
 BUILT = b"fresh converted ONNX"
 CDN_URL = "https://physiclaw.ai/downloads/local_vision_model.zip.b64.{i:02d}"
 RELEASE_URL = "https://github.com/physiclaw/PhysiClaw/releases/download/local-vision-model/local_vision_model.zip"
-WEIGHTS_URL = (
-    "https://huggingface.co/microsoft/OmniParser-v2.0/resolve/main/icon_detect/model.pt"
-)
+WEIGHTS_URL = "https://huggingface.co/microsoft/OmniParser-v2.0/resolve/f55d0750e5b94db2125ef0b45b0fa4a85ddc59b4/icon_detect/model.pt"
 
 
 class BytesResponse(io.BytesIO):
@@ -149,7 +147,7 @@ class InstallerIO:
             output.write_bytes(self.output)
         return subprocess.CompletedProcess(cmd, self.returncode)
 
-    def cache_weights(self, data=b"cached weights"):
+    def cache_weights(self, data=b"fresh weights"):
         self.scratch.mkdir(parents=True)
         (self.scratch / "model.pt").write_bytes(data)
 
@@ -159,6 +157,9 @@ def installer(tmp_path, mocker):
     io = InstallerIO(tmp_path / "models" / "icons" / "model.onnx")
     mocker.patch.object(vision_mod.paths, "omniparser_onnx", return_value=io.model)
     mocker.patch.object(vision_mod, "http_get", side_effect=io.fetch)
+    mocker.patch.object(
+        vision_mod, "_PT_SHA256", hashlib.sha256(b"fresh weights").hexdigest()
+    )
     mocker.patch.object(
         vision_mod, "_PREBUILT_ONNX_SHA256", hashlib.sha256(MODEL).hexdigest()
     )
@@ -172,7 +173,7 @@ def installer(tmp_path, mocker):
 def test_vision_cdn_installs_verified_model_without_uv(installer, mocker):
     mocker.patch.object(vision_mod.shutil, "which", return_value=None)
 
-    result = runner.invoke(app, [])
+    result = runner.invoke(app, ["--prebuilt"])
 
     assert result.exit_code == 0, result.output
     assert installer.model.read_bytes() == MODEL
@@ -198,7 +199,7 @@ def test_regression_vision_invalid_cdn_tries_release(installer, kind, mocker):
     installer.set_cdn(unusable_archive(kind))
     mocker.patch.object(vision_mod.shutil, "which", return_value=None)
 
-    result = runner.invoke(app, [])
+    result = runner.invoke(app, ["--prebuilt"])
 
     assert result.exit_code == 0, result.output
     assert installer.model.read_bytes() == MODEL
@@ -215,7 +216,7 @@ def test_vision_retries_part_without_reusing_partial_bytes(installer, bad_respon
     part = installer.cdn_urls[1]
     installer.responses[part] = [bad_response, installer.responses[part]]
 
-    result = runner.invoke(app, [])
+    result = runner.invoke(app, ["--prebuilt"])
 
     assert result.exit_code == 0, result.output
     assert installer.model.read_bytes() == MODEL
@@ -225,7 +226,7 @@ def test_vision_retries_part_without_reusing_partial_bytes(installer, bad_respon
 def test_vision_repeated_cdn_failure_uses_release(installer):
     installer.responses[installer.cdn_urls[0]] = OSError("offline")
 
-    result = runner.invoke(app, [])
+    result = runner.invoke(app, ["--prebuilt"])
 
     assert result.exit_code == 0, result.output
     assert installer.model.read_bytes() == MODEL
@@ -238,7 +239,7 @@ def test_vision_invalid_base64_uses_release(installer):
     installer.responses.update(dict.fromkeys(installer.cdn_urls, b"abcd"))
     installer.responses[installer.cdn_urls[0]] = b"abcde"
 
-    result = runner.invoke(app, [])
+    result = runner.invoke(app, ["--prebuilt"])
 
     assert result.exit_code == 0, result.output
     assert installer.model.read_bytes() == MODEL
@@ -254,7 +255,7 @@ def test_vision_all_prebuilt_mirrors_fail_then_converts(installer, failure):
     installer.responses[installer.cdn_urls[0]] = OSError("CDN offline")
     installer.responses[vision_mod._PREBUILT_ZIP_URL] = failure
 
-    result = runner.invoke(app, [])
+    result = runner.invoke(app, ["--prebuilt"])
 
     assert result.exit_code == 0, result.output
     assert installer.model.read_bytes() == BUILT
@@ -271,7 +272,7 @@ def test_vision_verifies_all_chunks_of_large_model(installer, mocker):
         vision_mod, "_PREBUILT_ONNX_SHA256", hashlib.sha256(payload).hexdigest()
     )
 
-    result = runner.invoke(app, [])
+    result = runner.invoke(app, ["--prebuilt"])
 
     assert result.exit_code == 0, result.output
     assert installer.model.read_bytes() == payload
@@ -310,7 +311,7 @@ def test_regression_vision_empty_destination_is_reinstalled(installer):
     installer.model.parent.mkdir(parents=True)
     installer.model.touch()
 
-    result = runner.invoke(app, [])
+    result = runner.invoke(app, ["--prebuilt"])
 
     assert result.exit_code == 0, result.output
     assert installer.model.read_bytes() == MODEL
@@ -327,7 +328,7 @@ def test_regression_vision_serializes_installers(installer, args):
     assert "already running" in result.stderr
     assert isinstance(result.exception, SystemExit)
     assert not installer.model.exists()
-    assert (installer.scratch / "model.pt").read_bytes() == b"cached weights"
+    assert (installer.scratch / "model.pt").read_bytes() == b"fresh weights"
     assert installer.requests == []
     assert installer.commands == []
 
@@ -335,13 +336,29 @@ def test_regression_vision_serializes_installers(installer, args):
 def test_vision_build_requires_uv_without_downloading(installer, mocker):
     mocker.patch.object(vision_mod.shutil, "which", return_value=None)
 
-    result = runner.invoke(app, ["--build"])
+    result = runner.invoke(app, [])
 
     assert result.exit_code == 1
     assert "`uv` is required" in result.output
-    assert "physiclaw setup local-vision-model" in result.output
+    assert "entity setup local-vision-model" in result.output
     assert isinstance(result.exception, SystemExit)
     assert installer.requests == []
+
+
+def test_default_reads_only_verified_microsoft_weights(installer):
+    result = runner.invoke(app, [])
+    assert result.exit_code == 0, result.output
+    assert installer.requests == [WEIGHTS_URL]
+    assert installer.model.read_bytes() == BUILT
+
+
+def test_corrupt_official_weights_do_not_reach_converter(installer):
+    installer.responses[WEIGHTS_URL] = b"wrong content"
+    result = runner.invoke(app, [])
+    assert result.exit_code != 0
+    assert "SHA-256" in result.output
+    assert installer.commands == []
+    assert not installer.model.exists()
 
 
 def test_vision_build_downloads_exports_and_cleans_scratch(installer):
@@ -376,7 +393,8 @@ def test_vision_build_downloads_exports_and_cleans_scratch(installer):
 
 
 @pytest.mark.parametrize(
-    "args,expected", [(["--force"], MODEL), (["--force", "--build"], BUILT)]
+    "args,expected",
+    [(["--force", "--prebuilt"], MODEL), (["--force", "--build"], BUILT)],
 )
 def test_vision_force_replaces_existing_model(installer, args, expected):
     installer.model.parent.mkdir(parents=True)
@@ -443,7 +461,7 @@ def test_regression_vision_does_not_publish_stale_export(installer):
     assert "Conversion finished" in result.output
     assert not installer.model.exists()
     assert not (installer.scratch / "model.onnx").exists()
-    assert (installer.scratch / "model.pt").read_bytes() == b"cached weights"
+    assert (installer.scratch / "model.pt").read_bytes() == b"fresh weights"
 
 
 @pytest.mark.parametrize(
@@ -478,7 +496,7 @@ def test_vision_interrupted_weights_are_removed_and_retried(
 ):
     installer.responses[vision_mod._PT_URL] = [
         InterruptedResponse(failure),
-        b"retry weights",
+        b"fresh weights",
     ]
 
     failed = runner.invoke(app, ["--build"])
@@ -500,7 +518,7 @@ def test_vision_failed_weights_download_explains_recovery(installer):
     assert "Couldn't download" in result.output
     assert "blocked host" in result.output
     assert vision_mod._PT_URL in result.output
-    assert "physiclaw setup local-vision-model" in result.output
+    assert "entity setup local-vision-model" in result.output
     assert isinstance(result.exception, SystemExit)
     assert list(installer.scratch.iterdir()) == []
 
@@ -550,8 +568,8 @@ def test_vision_interrupted_cdn_cleans_staging_and_releases_lock(installer):
         installer.responses[installer.cdn_urls[0]],
     ]
 
-    failed = runner.invoke(app, [])
-    succeeded = runner.invoke(app, [])
+    failed = runner.invoke(app, ["--prebuilt"])
+    succeeded = runner.invoke(app, ["--prebuilt"])
 
     assert failed.exit_code == 130
     assert succeeded.exit_code == 0, succeeded.output

@@ -17,23 +17,23 @@ from engine_fakes import (
     _turn_metadata,
 )
 
-from physiclaw.agent.engine.builtin_tool import build_registry, schemas
-from physiclaw.agent.engine.dispatch import dispatch
-from physiclaw.agent.engine.loop import _advance, drive
-from physiclaw.agent.engine.plan import Plan
-from physiclaw.agent.engine.provenance import PluginBinding
-from physiclaw.agent.engine.session import Session
-from physiclaw.agent.runtime.sentinel import DONE
-from physiclaw.common.config import CONFIG
-from physiclaw.contract.decision import (
+from entity.agent.engine.builtin_tool import build_registry, schemas
+from entity.agent.engine.dispatch import dispatch
+from entity.agent.engine.loop import _advance, drive
+from entity.agent.engine.plan import Plan
+from entity.agent.engine.provenance import PluginBinding
+from entity.agent.engine.session import Session
+from entity.agent.runtime.sentinel import DONE
+from entity.common.config import CONFIG
+from entity.contract.decision import (
     DecisionAnswer,
     DecisionCapabilities,
     DecisionResult,
 )
-from physiclaw.contract.dto import UserMessage
-from physiclaw.contract.observation import OBSERVATION_META
-from physiclaw.contract.plugin import PluginServices
-from physiclaw.decision.plugin import DecisionPlugin
+from entity.contract.dto import UserMessage
+from entity.contract.observation import OBSERVATION_META
+from entity.contract.plugin import PluginServices
+from entity.decision.plugin import DecisionPlugin
 from tests.timing_helpers import wait_for
 
 
@@ -273,7 +273,7 @@ async def test_real_workflow_and_requests_match_with_decision_off_and_shadow(
                 )
             )
             run.plugins = (
-                PluginBinding("physiclaw.decision", plugin, "Decision"),
+                PluginBinding("entity.decision", plugin, "Decision"),
                 *run.plugins,
             )
         try:

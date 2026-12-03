@@ -39,7 +39,7 @@ Object.defineProperties(prototype, {
 
 async function createSetup({saved = true, language = 'en', initial = {}, responses = {}, noRuntime = false,
   origin = 'http://127.0.0.1:8048'} = {}) {
-  const filename = path.join(__dirname, '../../src/physiclaw/static/setup/setup-hardware.html');
+  const filename = path.join(__dirname, '../../src/entity/static/setup/setup-hardware.html');
   const html = fs.readFileSync(filename, 'utf8').replace('__NO_RUNTIME__', String(noRuntime));
   const document = documentFrom(html);
   document.body = document.querySelector('body');
@@ -54,7 +54,8 @@ async function createSetup({saved = true, language = 'en', initial = {}, respons
     },
   };
   const requests = [], overrides = new Map(Object.entries(responses)), timers = new Map();
-  const status = {bridge: true, arm: false, camera: false, steps: {}, ready: false, ...initial};
+  const status = {bridge: true, arm: !!initial.ready, camera: !!initial.ready,
+    calibrated: !!initial.ready, origin_pinned: !!initial.ready, steps: {}, ready: false, ...initial};
   const routes = new Map([
     ['/api/status', () => structuredClone(status)],
     ['/api/bridge/switch', () => ({ok: true})],
@@ -68,10 +69,13 @@ async function createSetup({saved = true, language = 'en', initial = {}, respons
     }],
     ['/api/calibrate/camera', () => ({status: 'ok', rotation_name: 'none', coverage: 0.9})],
     ['/api/calibrate/camera-mapping', () => { status.steps.mapping_b = 'OK'; return {status: 'ok', dots: 15}; }],
-    ['/api/calibrate/validate', () => { status.steps.validated = true; return {status: 'ok', calibrated: true, passed: 5, total: 5}; }],
+    ['/api/calibrate/validate', () => { status.steps.validated = true; status.calibrated = true; status.origin_pinned = true; return {status: 'ok', calibrated: true, passed: 5, total: 5}; }],
     ['/api/calibrate/assistive-touch/show', () => ({status: 'ok'})],
     ['/api/calibrate/assistive-touch/verify', () => { status.steps.assistive_touch = 'OK'; return {status: 'ok', passed: true, clipboard: {}}; }],
-    ['/api/phone/home', () => ({status: 'ok'})],
+    ['/api/phone/home', request => {
+      if (request.body?.finish_setup === true) { status.ready = true; return {ok:true,finish_setup:true}; }
+      return {ok:true};
+    }],
     ['/api/ready', () => { status.ready = true; return {ok: true}; }],
   ]);
   let now = Date.parse("2026-08-30T12:00:00Z");
@@ -80,6 +84,7 @@ async function createSetup({saved = true, language = 'en', initial = {}, respons
     document, window: {location}, location, URL, URLSearchParams,
     history: {replaceState(_state, _title, url) { location.href = url; }},
     navigator: {language}, console, AbortController,
+    crypto: require('node:crypto').webcrypto,
     localStorage: {getItem: () => null, setItem() {}},
     Date: class extends Date {static now() { return now; }},
     setTimeout: (callback, delay = 0) => {

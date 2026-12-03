@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.server.watch` — phone watchdog routes.
+"""Tests for `entity.core.server.watch` — phone watchdog routes.
 
 `fake_mcp` and `async_request` fixtures live in `conftest.py`.
 """
@@ -10,11 +10,11 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from physiclaw.core.server import watch as watch_reg
+from entity.core.server import watch as watch_reg
 
 
 def test_watch_register_wires_all_routes(fake_mcp) -> None:
-    watch_reg.register(fake_mcp, physiclaw=MagicMock())
+    watch_reg.register(fake_mcp, controller=MagicMock())
 
     by_path = {(p, ms[0]) for p, ms, _ in fake_mcp.routes}
     assert by_path == {

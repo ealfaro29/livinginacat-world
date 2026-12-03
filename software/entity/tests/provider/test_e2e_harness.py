@@ -4,8 +4,8 @@ from copy import deepcopy
 
 import pytest
 
-from physiclaw.agent.engine.output import ActionCatalog
-from physiclaw.contract.dto import Usage, UserMessage
+from entity.agent.engine.output import ActionCatalog
+from entity.contract.dto import Usage, UserMessage
 from scripts import provider_e2e as harness
 
 

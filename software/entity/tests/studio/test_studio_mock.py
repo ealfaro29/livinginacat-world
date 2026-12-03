@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.studio.mock` — frames paired off a session's
+"""Tests for `entity.studio.mock` — frames paired off a session's
 wire log, and the mock session's act door."""
 
 from __future__ import annotations
@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 from symlink_helpers import symlink_to
 
-from physiclaw.common.listing import LISTING_HEADER
-from physiclaw.studio import mock
+from entity.common.listing import LISTING_HEADER
+from entity.studio import mock
 from tests.timing_helpers import ObservedAsyncLock, wait_for
 
 JPEG = b"\xff\xd8\xff\xd9"

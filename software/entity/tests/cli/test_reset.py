@@ -11,9 +11,9 @@ import typer
 from symlink_helpers import symlink_to
 from typer.testing import CliRunner
 
-from physiclaw.common import paths
+from entity.common import paths
 
-reset_mod = importlib.import_module("physiclaw.cli.reset")
+reset_mod = importlib.import_module("entity.cli.reset")
 app = typer.Typer()
 app.command()(reset_mod.reset)
 runner = CliRunner()

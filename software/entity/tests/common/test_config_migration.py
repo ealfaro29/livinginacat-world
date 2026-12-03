@@ -13,8 +13,21 @@ import pytest
 from freezegun import freeze_time
 from symlink_helpers import symlink_to
 
-from physiclaw.common import config
+from entity.common import config
 from tests.timing_helpers import PROCESS_TIMEOUT
+
+
+def assert_settings_backup(path: Path, original: bytes):
+    expected = tomllib.loads(original.decode("utf-8"))
+    for key in expected.get("provider", {}):
+        if key.endswith("_api_key"):
+            expected["provider"][key] = ""
+    custom = expected.get("providers", {}).get("custom", {})
+    if "api_key" in custom:
+        custom["api_key"] = ""
+    if "Authorization" in custom.get("headers", {}):
+        custom["headers"]["Authorization"] = ""
+    assert tomllib.loads(path.read_text(encoding="utf-8")) == expected
 
 
 @pytest.fixture(autouse=True)
@@ -56,7 +69,8 @@ def test_cli_writes_only_explicit_overrides(tmp_path):
         "update": {"check": False},
     }
     backups = list((tmp_path / "backups").glob("*.bak"))
-    assert [backup.read_bytes() for backup in backups] == [first]
+    assert len(backups) == 1
+    assert_settings_backup(backups[0], first)
     config.load(path)
     assert list((tmp_path / "backups").glob("*.bak")) == backups
     assert not list(tmp_path.rglob("*.sha256"))
@@ -75,7 +89,7 @@ def test_old_full_file_becomes_only_nondefault_overrides(tmp_path, caplog):
         "server": {"port": 9123},
         "agent": {"model": "moonshot/my-model"},
     }
-    assert next((tmp_path / "backups").glob("*.bak")).read_bytes() == original
+    assert_settings_backup(next((tmp_path / "backups").glob("*.bak")), original)
     assert not list(tmp_path.rglob("*.sha256"))
     assert not caplog.text
 
@@ -89,7 +103,7 @@ def test_legacy_header_is_retired_even_without_default_values(tmp_path, settings
     expected = config.load(path, auto_migrate=False)
     assert config.load(path) == expected
     assert path.read_text(encoding="utf-8").startswith(config._OVERRIDES_HEADER)
-    assert [p.read_bytes() for p in (tmp_path / "backups").glob("*.bak")] == [original]
+    assert_settings_backup(next((tmp_path / "backups").glob("*.bak")), original)
 
     # A later manual choice equal to a default must remain explicit.
     updated = path.read_bytes() + b"\n[update]\ncheck = true\n"
@@ -130,7 +144,7 @@ def test_legacy_upgrade_is_silent_preserves_settings_and_is_idempotent(
     assert tomllib.loads(text)["providers"]["custom"]["extra"] == "preserve me"
     assert "claude" not in tomllib.loads(text)
     backup = next((legacy_config.parent / "backups").glob("*.bak"))
-    assert backup.read_bytes() == original
+    assert_settings_backup(backup, original)
     if os.name != "nt":
         assert backup.stat().st_mode & 0o777 == 0o600
     assert not caplog.text
@@ -155,12 +169,12 @@ def test_current_spelling_wins_even_when_empty_or_false(tmp_path, caplog):
 
 
 @pytest.mark.parametrize("legacy_model", [None, "custom-qwen-model"])
-def test_legacy_qwen_selection_and_key_reach_runtime(
-    physiclaw_home, monkeypatch, mocker, caplog, legacy_model
+def test_legacy_qwen_selection_is_readable_but_inactive(
+    entity_home, monkeypatch, mocker, caplog, legacy_model
 ):
-    from physiclaw.agent.runtime.launcher import resolve
-    from physiclaw.provider.services.factory import make_chat_provider
-    from physiclaw.provider.vendors.qwen.chat import QwenChatProvider
+    from entity.agent.runtime.launcher import resolve
+    from entity.provider.services.factory import make_chat_provider
+    from entity.provider.vendors.qwen.chat import QwenChatProvider
 
     path = config.config_path()
     original = (
@@ -179,10 +193,14 @@ def test_legacy_qwen_selection_and_key_reach_runtime(
 
     # Startup resolves settings during imports, before it can persist upgrades.
     config.CONFIG = config.load(path, auto_migrate=False)
-    assert resolve()[0] == ref
+    assert config.CONFIG.agent.model == ref
+    with pytest.raises(RuntimeError, match="unknown provider"):
+        resolve()
     assert path.read_bytes() == original
     config.CONFIG = config.load(path)
-    assert resolve()[0] == ref
+    assert config.CONFIG.agent.model == ref
+    with pytest.raises(RuntimeError, match="unknown provider"):
+        resolve()
     client = mocker.patch.object(QwenChatProvider, "_build_client")
     provider = make_chat_provider("qwen", model)
     assert client.call_args.args[0] == "synthetic-legacy-key"
@@ -192,7 +210,7 @@ def test_legacy_qwen_selection_and_key_reach_runtime(
         "provider": {"qwen_api_key": "synthetic-legacy-key"},
         "providers": {"qwen": {"base_url": "https://proxy.example.test/v1"}},
     }
-    assert next((physiclaw_home / "backups").glob("*.bak")).read_bytes() == original
+    assert_settings_backup(next((entity_home / "backups").glob("*.bak")), original)
     assert not caplog.text
 
 
@@ -212,9 +230,9 @@ def test_legacy_provider_does_not_replace_explicit_model(tmp_path, model):
 @pytest.mark.parametrize("key_field", [f.name for f in fields(config.ProviderConfig)])
 @pytest.mark.parametrize("env_override", [False, True])
 def test_full_file_preserves_all_credentials_and_custom_providers(
-    physiclaw_home, monkeypatch, caplog, key_field, env_override
+    entity_home, monkeypatch, caplog, key_field, env_override
 ):
-    from physiclaw.provider.services import registry
+    from entity.provider.services import registry
 
     provider_id = key_field.removesuffix("_api_key")
     vendor = registry._VENDORS[provider_id]
@@ -263,13 +281,12 @@ def test_full_file_preserves_all_credentials_and_custom_providers(
         "openai/env-model" if env_override else cfg.agent.model
     )
     assert "synthetic-env-key" not in path.read_text(encoding="utf-8")
-    assert (
-        next((physiclaw_home / "backups").glob("*.bak")).read_text(encoding="utf-8")
-        == original
+    assert_settings_backup(
+        next((entity_home / "backups").glob("*.bak")), original.encode()
     )
     assert not caplog.text
     assert config.load(path) == cfg
-    assert len(list((physiclaw_home / "backups").glob("*.bak"))) == 1
+    assert len(list((entity_home / "backups").glob("*.bak"))) == 1
 
 
 def test_read_only_import_loading_never_changes_files(legacy_config):
@@ -332,7 +349,7 @@ def test_write_failure_keeps_original_and_runtime_settings_then_retries(
     assert config.load(legacy_config) == cfg
     assert legacy_config.read_bytes() != original
     for backup in backups:
-        assert backup.read_bytes() == original
+        assert_settings_backup(backup, original)
 
 
 def test_migration_does_not_overwrite_concurrent_edit(legacy_config, mocker):
@@ -379,7 +396,7 @@ def test_manual_edits_are_backed_up_before_the_next_write(tmp_path):
     assert not list((tmp_path / "backups").glob("*.bak"))
 
     config.set_dotted("server.port", "9123", path)
-    assert [p.read_bytes() for p in (tmp_path / "backups").glob("*.bak")] == [original]
+    assert_settings_backup(next((tmp_path / "backups").glob("*.bak")), original)
     cfg = config.load(path)
     assert cfg.provider.openai_api_key == "manual-secret"
     assert cfg.agent.model == "openai/custom-model"
@@ -403,8 +420,8 @@ def test_upgrade_preserves_symlink(legacy_config):
     config.load(link)
     assert link.is_symlink()
     assert link.read_bytes() == legacy_config.read_bytes() != original
-    assert (
-        next((legacy_config.parent / "backups").glob("*.bak")).read_bytes() == original
+    assert_settings_backup(
+        next((legacy_config.parent / "backups").glob("*.bak")), original
     )
 
 
@@ -424,16 +441,66 @@ def test_old_backups_move_without_rewriting_config(tmp_path):
     original = b"[server]\nport = 9000\n"
     path.write_bytes(original)
     old_backup = tmp_path / "config.toml.20260101T120000.abcdefgh.bak"
-    old_backup.write_bytes(b"original secret settings")
+    old_backup.write_bytes(
+        b'[provider]\nopenai_api_key = "legacy-fixture"\n[server]\nport = 8900\n'
+    )
     mtime = path.stat().st_mtime_ns
 
     config.load(path)
 
     state = tmp_path / "backups"
     assert not old_backup.exists()
-    assert (state / old_backup.name).read_bytes() == b"original secret settings"
+    assert tomllib.loads((state / old_backup.name).read_text(encoding="utf-8")) == {
+        "provider": {"openai_api_key": ""},
+        "server": {"port": 8900},
+    }
     assert path.read_bytes() == original
     assert path.stat().st_mtime_ns == mtime
+
+
+def test_key_rotation_and_unrelated_edit_never_archive_a_credential(tmp_path):
+    path = tmp_path / "config.toml"
+    path.write_text(
+        "# old commented credential: synthetic-retired\n"
+        '[provider]\nopenai_api_key = "synthetic-one"\n'
+        'anthropic_api_key = "synthetic-legacy"\n'
+        "[server]\nport = 9000\n",
+        encoding="utf-8",
+    )
+    config.set_dotted("provider.openai_api_key", "synthetic-two", path)
+    config.set_dotted("provider.openai_api_key", "synthetic-three", path)
+    config.set_dotted("server.port", "9123", path)
+    snapshots = list((tmp_path / "backups").glob("*.bak"))
+    assert len(snapshots) == 3
+    for backup in snapshots:
+        assert b"synthetic-" not in backup.read_bytes()
+        assert tomllib.loads(backup.read_text(encoding="utf-8")) == {
+            "provider": {"openai_api_key": "", "anthropic_api_key": ""},
+            "server": {"port": 9000},
+        }
+    assert config.load(path).provider.openai_api_key == "synthetic-three"
+
+
+def test_invalid_source_neither_creates_backup_nor_replaces_live_file(tmp_path):
+    path = tmp_path / "config.toml"
+    original = b'[provider]\nopenai_api_key="synthetic-retired"\n[invalid'
+    path.write_bytes(original)
+    with pytest.raises(config.ConfigError):
+        config.set_dotted("server.port", "9001", path)
+    with pytest.raises(config.ConfigError):
+        config._backup_config(path, original)
+    assert path.read_bytes() == original
+    assert not list(tmp_path.rglob("*.bak"))
+
+
+def test_unreadable_legacy_backup_stays_in_place_without_a_new_copy(tmp_path):
+    path = tmp_path / "config.toml"
+    path.write_text("[server]\nport=9000\n", encoding="utf-8")
+    source = tmp_path / "config.toml.legacy.bak"
+    source.write_bytes(b"[invalid")
+    config.load(path)
+    assert source.read_bytes() == b"[invalid"
+    assert not (tmp_path / "backups" / source.name).exists()
 
 
 def test_timestamped_history_keeps_five_backups_and_noop_writes_are_idle(tmp_path):
@@ -442,14 +509,14 @@ def test_timestamped_history_keeps_five_backups_and_noop_writes_are_idle(tmp_pat
     state = tmp_path / "backups"
     other = state / "other.toml.20260101T120000.abcdefgh.bak"
     other.write_text("keep unrelated history", encoding="utf-8")
-    originals = []
     with freeze_time("2026-10-26 15:30:45"):
         for port in range(9001, 9008):
-            originals.append(path.read_bytes())
             config.set_dotted("server.port", str(port), path)
     backups = list(state.glob("config.toml.*.bak"))
     assert len(backups) == 5
-    assert {p.read_bytes() for p in backups} == set(originals[-5:])
+    assert {tomllib.loads(p.read_text(encoding="utf-8"))["server"]["port"] for p in backups} == set(
+        range(9002, 9007)
+    )
     assert all(
         re.fullmatch(r"config\.toml\.20261026T153045\.[a-z0-9_]+\.bak", p.name)
         for p in backups
@@ -468,7 +535,6 @@ def test_timestamped_history_keeps_five_backups_and_noop_writes_are_idle(tmp_pat
 def test_rotation_keeps_new_backup_when_older_backups_have_future_times(tmp_path):
     path = tmp_path / "config.toml"
     config.set_dotted("server.port", "9000", path)
-    original = path.read_bytes()
     directory = tmp_path / "backups"
     future = path.stat().st_mtime_ns + 10**15
     for index in range(5):
@@ -480,7 +546,7 @@ def test_rotation_keeps_new_backup_when_older_backups_have_future_times(tmp_path
 
     backups = list(directory.glob("*.bak"))
     assert len(backups) == 5
-    assert original in [backup.read_bytes() for backup in backups]
+    assert any(b"port = 9000" in backup.read_bytes() for backup in backups)
 
 
 def test_failed_write_preserves_config_and_history(tmp_path, mocker):
@@ -513,15 +579,15 @@ def test_cli_edit_detects_external_change_during_backup(tmp_path, mocker):
     with pytest.raises(config.ConfigError, match="changed during update"):
         config.set_dotted("server.port", "9999", path)
     assert path.read_bytes() == concurrent
-    assert next((tmp_path / "backups").glob("*.bak")).read_bytes() == original
+    assert_settings_backup(next((tmp_path / "backups").glob("*.bak")), original)
 
 
-def test_concurrent_process_writers_preserve_both_edits(physiclaw_home):
+def test_concurrent_process_writers_preserve_both_edits(entity_home):
     # Hold the first writer just after its read. The second must report lock
     # contention before it can read, then include the first writer's update.
     config.set_dotted("provider.openai_api_key", "synthetic-secret")
     first_script = """
-from physiclaw.common import config
+from entity.common import config
 read_document = config._config_document
 def paused_read(original, path):
     print('read', flush=True)
@@ -532,8 +598,8 @@ config.set_dotted('server.port', '9123')
 """
     second_script = """
 from contextlib import contextmanager
-from physiclaw.common import config
-from physiclaw.port import locks as file_lock
+from entity.common import config
+from entity.port import locks as file_lock
 try_lock = file_lock._try_lock
 reported = False
 @contextmanager

@@ -82,7 +82,7 @@ def repo(tmp_path, monkeypatch):
     monkeypatch.setattr(cache, "figure_names", expected_figures)
     project = tmp_path / "pyproject.toml"
     project.write_text(
-        '[project]\nname = "physiclaw"\nversion = "1.0"\n'
+        '[project]\nname = "entity"\nversion = "1.0"\n'
         'dependencies = ["anthropic>=1"]\n'
         '[dependency-groups]\ncad = ["build123d>=0.11"]\ndev = ["pytest"]\n',
         encoding="utf-8",
@@ -473,7 +473,7 @@ def test_warm_build_obeys_cancellation_before_restoring(repo, warm_build, monkey
     _, _, plan = warm_build._cached_plan()
     marker = repo.STEP_DIR.parent / "cancel"
     marker.touch()
-    monkeypatch.setenv("PHYSICLAW_HW_CANCEL_FILE", str(marker))
+    monkeypatch.setenv("ENTITY_HW_CANCEL_FILE", str(marker))
 
     with pytest.raises(KeyboardInterrupt):
         warm_build._restore(plan)
@@ -1093,7 +1093,7 @@ def test_package_initialization_changes_invalidate_source_cache(repo):
 
 
 def test_runtime_travel_changes_preserve_source_cache(repo, tmp_path):
-    runtime = tmp_path / "src" / "physiclaw" / "core" / "hardware" / "arm.py"
+    runtime = tmp_path / "src" / "entity" / "core" / "hardware" / "arm.py"
     runtime.parent.mkdir(parents=True)
     runtime.write_text("X_TRAVEL = 110\n", encoding="utf-8")
     before = cache.source_key(STEM)
@@ -1108,14 +1108,14 @@ def lazy_package(repo, tmp_path):
     shared = package / "arm_geometry.py"
     shared.write_text("X_TRAVEL = 110\n", encoding="utf-8")
     runtime = package / "runtime.py"
-    runtime.write_text("PhysiClaw = 1\n", encoding="utf-8")
+    runtime.write_text("Entity = 1\n", encoding="utf-8")
     eager = package / "eager.py"
     eager.write_text("SIZE = 1\n", encoding="utf-8")
     (package / "__init__.py").write_text(
         "from .eager import SIZE\n"
         "def __getattr__(name):\n"
-        "    from .runtime import PhysiClaw\n"
-        "    return PhysiClaw\n",
+        "    from .runtime import Entity\n"
+        "    return Entity\n",
         encoding="utf-8",
     )
     repo.helper.write_text(
@@ -1130,7 +1130,7 @@ def test_unused_lazy_export_preserves_geometry_cache(repo, lazy_package):
     cache.store_source(STEM)
     before = cache.source_key(STEM)
 
-    lazy_package.runtime.write_text("PhysiClaw = 2\n", encoding="utf-8")
+    lazy_package.runtime.write_text("Entity = 2\n", encoding="utf-8")
 
     assert cache.source_key(STEM) == before
     assert cache.source_cached(STEM, want_bom=True)
@@ -1148,14 +1148,14 @@ def test_implicit_initializer_eager_imports_remain_dependencies(repo, lazy_packa
 @pytest.mark.parametrize(
     "imports",
     [
-        "from hardware.lazy import PhysiClaw\n",
+        "from hardware.lazy import Entity\n",
         "import hardware.lazy\n",
     ],
 )
 def test_explicit_package_import_tracks_lazy_exports(repo, lazy_package, imports):
     repo.helper.write_text(imports, encoding="utf-8")
     before = cache.source_key(STEM)
-    lazy_package.runtime.write_text("PhysiClaw = 2\n", encoding="utf-8")
+    lazy_package.runtime.write_text("Entity = 2\n", encoding="utf-8")
     assert cache.source_key(STEM) != before
 
 

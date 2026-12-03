@@ -2,7 +2,7 @@ kind: macro
 schema: 1
 name: search
 description: type a keyword into the home-feed search bar and run the search
-# Disabled until rehearsed on YOUR device: physiclaw macros run taobao/search
+# Disabled until rehearsed on YOUR device: entity macros run taobao/search
 enabled: false
 inputs:
   keyword:

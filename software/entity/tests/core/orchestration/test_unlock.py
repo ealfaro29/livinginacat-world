@@ -1,4 +1,4 @@
-"""Tests for physiclaw.core.orchestration.unlock — the stateful
+"""Tests for entity.core.orchestration.unlock — the stateful
 mechanical passcode entry, driven with a recording ``execute`` fake and a
 stub perception (no rig / lock / observation bracket needed)."""
 
@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-from physiclaw.core.orchestration import gestures, unlock
+from entity.core.orchestration import gestures, unlock
 
 
 class _Perception:

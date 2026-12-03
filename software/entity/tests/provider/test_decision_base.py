@@ -4,22 +4,22 @@ from dataclasses import replace
 
 import pytest
 
-from physiclaw.common.provider_errors import (
+from entity.common.provider_errors import (
     ProviderConfigurationError,
     ProviderRequestError,
     ProviderTransientError,
 )
-from physiclaw.contract.decision import (
+from entity.contract.decision import (
     ActionCandidate,
     DecisionAnswer,
     DecisionCapabilities,
     DecisionResult,
 )
-from physiclaw.provider.chat.base import BaseChatProvider
-from physiclaw.provider.client.base import BaseAPIProvider
-from physiclaw.provider.decision import base as decision_base
-from physiclaw.provider.decision.base import BaseDecisionProvider
-from physiclaw.provider.vendors.typesafe.decision import TypeSafeDecisionProvider
+from entity.provider.chat.base import BaseChatProvider
+from entity.provider.client.base import BaseAPIProvider
+from entity.provider.decision import base as decision_base
+from entity.provider.decision.base import BaseDecisionProvider
+from entity.provider.vendors.typesafe.decision import TypeSafeDecisionProvider
 
 
 class StubDecisionProvider(BaseDecisionProvider):

@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from physiclaw.core.setup import pages
-from physiclaw.core.setup.pages import (
+from entity.core.setup import pages
+from entity.core.setup.pages import (
     handle_setup_page,
     serve_bridge_page,
     serve_qr_page,

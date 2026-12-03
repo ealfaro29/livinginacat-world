@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.engine.skill` — discovery + dispatch.
+"""Tests for `entity.agent.engine.skill` — discovery + dispatch.
 
 Discovery scans three roots: the built-in package root (`BUILTIN_SKILLS_DIR`,
 flat `.md`), the official pack root (`OFFICIAL_SKILLS_DIR` =
@@ -23,8 +23,8 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from symlink_helpers import symlink_to
 
-from physiclaw.agent.engine import skill as skill_mod
-from physiclaw.agent.engine.skill import (
+from entity.agent.engine import skill as skill_mod
+from entity.agent.engine.skill import (
     Skill,
     _load_reference,
     discover_builtin_skills,

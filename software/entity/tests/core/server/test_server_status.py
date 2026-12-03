@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from physiclaw.core.server import status
-from physiclaw.core.setup.run_log import SetupRecorder
+from entity.core.server import status
+from entity.core.setup.run_log import SetupRecorder
 
 
 async def test_status_preserves_hardware_payload(async_request):
@@ -20,7 +20,7 @@ async def test_status_preserves_hardware_payload(async_request):
 
 @pytest.mark.parametrize("calibrated", [False, True])
 async def test_readiness_polling_never_starts_setup(
-    async_request, calibrated, physiclaw_home, caplog
+    async_request, calibrated, entity_home, caplog
 ):
     recorder = SetupRecorder(dict)
     payload = {"ready": False, "calibrated": calibrated}
@@ -36,7 +36,7 @@ async def test_readiness_polling_never_starts_setup(
     finally:
         recorder.close()
 
-    assert not (physiclaw_home / "log" / "setup").exists()
+    assert not (entity_home / "log" / "setup").exists()
     assert "Setup evidence:" not in caplog.text
 
 

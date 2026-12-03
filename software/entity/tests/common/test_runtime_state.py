@@ -1,6 +1,6 @@
-"""Tests for `physiclaw.common.runtime_state` — server pid/host/port file.
+"""Tests for `entity.common.runtime_state` — server pid/host/port file.
 
-The autouse `physiclaw_home` fixture handles per-test home isolation,
+The autouse `entity_home` fixture handles per-test home isolation,
 so `paths.runtime_state_file()` lands under tmp_path automatically.
 
 `_pid_alive` is private but its branches (ProcessLookupError,
@@ -17,14 +17,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from physiclaw.common import paths, runtime_state
-from physiclaw.port import processes
-from physiclaw.port.backends import posix, windows
+from entity.common import paths, runtime_state
+from entity.port import processes
+from entity.port.backends import posix, windows
 
 # ---------- write ----------
 
 
-def test_write_creates_file_with_required_fields(physiclaw_home: Path) -> None:
+def test_write_creates_file_with_required_fields(entity_home: Path) -> None:
     runtime_state.write("127.0.0.1", 8048)
 
     path = paths.runtime_state_file()
@@ -39,7 +39,7 @@ def test_write_creates_file_with_required_fields(physiclaw_home: Path) -> None:
     assert isinstance(state["started_at"], float)
 
 
-def test_write_records_started_at_from_clock(physiclaw_home: Path, monkeypatch) -> None:
+def test_write_records_started_at_from_clock(entity_home: Path, monkeypatch) -> None:
     monkeypatch.setattr(runtime_state, "time", SimpleNamespace(time=lambda: 1234.5))
     runtime_state.write("h", 1)
 
@@ -57,7 +57,7 @@ def test_standalone_service_identity_is_removed_on_main_server_start():
 
 
 def test_write_records_model_ref_and_source_when_supplied(
-    physiclaw_home: Path,
+    entity_home: Path,
 ) -> None:
     runtime_state.write(
         "h", 1, model_ref="anthropic/claude-opus-4-7", model_source="config"
@@ -69,7 +69,7 @@ def test_write_records_model_ref_and_source_when_supplied(
 
 
 def test_write_creates_parent_directory_when_missing(
-    physiclaw_home: Path,
+    entity_home: Path,
 ) -> None:
     # Per-test home doesn't have the `run/` subdir yet.
     assert not paths.runtime_state_file().parent.exists()
@@ -80,7 +80,7 @@ def test_write_creates_parent_directory_when_missing(
 
 
 def test_write_creates_intermediate_parents_when_deep(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, physiclaw_home: Path
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, entity_home: Path
 ) -> None:
     # `parents=True` is required because the deep parent chain doesn't
     # exist yet — `parents=False` would FileNotFoundError on the first
@@ -93,7 +93,7 @@ def test_write_creates_intermediate_parents_when_deep(
     assert deep.is_file()
 
 
-def test_write_overwrites_prior_file(physiclaw_home: Path) -> None:
+def test_write_overwrites_prior_file(entity_home: Path) -> None:
     runtime_state.write("first", 1111)
 
     runtime_state.write("second", 2222)
@@ -107,7 +107,7 @@ def test_write_overwrites_prior_file(physiclaw_home: Path) -> None:
 
 
 def test_clear_removes_file_when_pid_matches_current_process(
-    physiclaw_home: Path,
+    entity_home: Path,
 ) -> None:
     runtime_state.write("h", 1)
 
@@ -117,7 +117,7 @@ def test_clear_removes_file_when_pid_matches_current_process(
 
 
 def test_clear_refuses_to_remove_file_owned_by_other_pid(
-    physiclaw_home: Path,
+    entity_home: Path,
 ) -> None:
     # Stand-in for a stale file from a different process.
     path = paths.runtime_state_file()
@@ -131,12 +131,12 @@ def test_clear_refuses_to_remove_file_owned_by_other_pid(
     assert path.exists()
 
 
-def test_clear_silently_passes_when_file_missing(physiclaw_home: Path) -> None:
+def test_clear_silently_passes_when_file_missing(entity_home: Path) -> None:
     # No file at all — `read_text` raises FileNotFoundError, swallowed.
     runtime_state.clear()  # must not raise
 
 
-def test_clear_silently_passes_on_malformed_json(physiclaw_home: Path) -> None:
+def test_clear_silently_passes_on_malformed_json(entity_home: Path) -> None:
     path = paths.runtime_state_file()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("{not json", encoding="utf-8")
@@ -148,7 +148,7 @@ def test_clear_silently_passes_on_malformed_json(physiclaw_home: Path) -> None:
 
 
 def test_clear_silently_passes_when_file_disappears_before_unlink(
-    physiclaw_home: Path, mocker
+    entity_home: Path, mocker
 ) -> None:
     # Race: file exists when read_text runs, gone by the time unlink does.
     path = paths.runtime_state_file()
@@ -165,7 +165,7 @@ def test_clear_silently_passes_when_file_disappears_before_unlink(
 # ---------- read_live ----------
 
 
-def test_pid_alive_calls_os_kill_with_signal_zero(physiclaw_home: Path, mocker) -> None:
+def test_pid_alive_calls_os_kill_with_signal_zero(entity_home: Path, mocker) -> None:
     # Run BEFORE any test that calls real `os.kill` — the mutated form
     # `os.kill(pid, 1)` would deliver SIGHUP to the pytest process and
     # crash the test runner before this assertion gets a chance to fail.
@@ -182,7 +182,7 @@ def test_pid_alive_calls_os_kill_with_signal_zero(physiclaw_home: Path, mocker) 
 
 
 def test_read_live_returns_state_dict_when_pid_is_alive(
-    physiclaw_home: Path,
+    entity_home: Path,
 ) -> None:
     runtime_state.write("h", 8048, model_ref="x/y")
 
@@ -194,11 +194,59 @@ def test_read_live_returns_state_dict_when_pid_is_alive(
     assert state["model_ref"] == "x/y"
 
 
-def test_read_live_returns_none_when_file_missing(physiclaw_home: Path) -> None:
+def test_linux_reboot_reusing_the_server_pid_is_not_live_or_signalled(mocker):
+    boot = mocker.patch.object(processes, "linux_boot_id", return_value="first-boot")
+    runtime_state.write("127.0.0.1", 8048)
+    path = paths.runtime_state_file()
+    assert json.loads(path.read_bytes())["boot_id"] == "first-boot"
+    boot.return_value = "second-boot"
+    probe = mocker.patch.object(processes, "pid_alive", return_value=True)
+    signal = mocker.patch.object(processes, "request_shutdown")
+
+    assert runtime_state.read_live() is None
+    assert not runtime_state.request_shutdown()
+    runtime_state.clear()
+    assert path.exists()
+    signal.assert_not_called()
+    probe.assert_not_called()
+
+    runtime_state.write("127.0.0.1", 8048)
+    assert runtime_state.read_live()["boot_id"] == "second-boot"
+    runtime_state.clear()
+    assert not path.exists()
+
+
+@pytest.mark.parametrize(
+    ("start", "live"), [(999.9, False), (1000, True), (1001, True)]
+)
+def test_legacy_runtime_state_is_compared_to_the_kernel_boot_epoch(
+    tmp_path, mocker, start, live
+):
+    record = {"host": "127.0.0.1", "port": 8048, "pid": 1286, "started_at": start}
+    path = paths.runtime_state_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(record), encoding="utf-8")
+    stat = tmp_path / "stat"
+    stat.write_text("cpu  1 2 3\nintr 0\nbtime 1000\nprocesses 20\n", encoding="ascii")
+    mocker.patch.object(processes, "Path", return_value=stat)
+    mocker.patch.object(processes, "pid_alive", return_value=True)
+    assert runtime_state.read_live() == (record if live else None)
+
+
+def test_boot_uuid_takes_precedence_over_a_wall_clock_adjustment(mocker):
+    mocker.patch.object(processes, "linux_boot_id", return_value="same-boot")
+    mocker.patch.object(processes, "pid_alive", return_value=True)
+    epoch = mocker.patch.object(processes, "predates_linux_boot", return_value=True)
+    runtime_state.write("localhost", 8048)
+    assert runtime_state.read_live() is not None
+    epoch.assert_not_called()
+
+
+def test_read_live_returns_none_when_file_missing(entity_home: Path) -> None:
     assert runtime_state.read_live() is None
 
 
-def test_read_live_returns_none_on_malformed_json(physiclaw_home: Path) -> None:
+def test_read_live_returns_none_on_malformed_json(entity_home: Path) -> None:
     path = paths.runtime_state_file()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("{not json", encoding="utf-8")
@@ -207,7 +255,7 @@ def test_read_live_returns_none_on_malformed_json(physiclaw_home: Path) -> None:
 
 
 def test_read_live_returns_none_when_read_text_raises_oserror(
-    physiclaw_home: Path, mocker
+    entity_home: Path, mocker
 ) -> None:
     runtime_state.write("h", 1)
 
@@ -218,7 +266,7 @@ def test_read_live_returns_none_when_read_text_raises_oserror(
 
 @pytest.mark.parametrize("bad_pid", ["string", None, 1.5, [42]])
 def test_read_live_returns_none_when_pid_field_is_not_int(
-    physiclaw_home: Path, bad_pid: object
+    entity_home: Path, bad_pid: object
 ) -> None:
     path = paths.runtime_state_file()
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -230,7 +278,7 @@ def test_read_live_returns_none_when_pid_field_is_not_int(
 
 
 def test_read_live_returns_none_when_pid_lookup_raises_process_lookup_error(
-    physiclaw_home: Path, mocker
+    entity_home: Path, mocker
 ) -> None:
     mocker.patch.object(processes, "_native", posix)
     runtime_state.write("h", 1)
@@ -241,7 +289,7 @@ def test_read_live_returns_none_when_pid_lookup_raises_process_lookup_error(
 
 
 def test_read_live_returns_state_when_pid_owned_by_other_user(
-    physiclaw_home: Path, mocker
+    entity_home: Path, mocker
 ) -> None:
     # _pid_alive treats PermissionError as "exists, owned by another user"
     # — the process is alive, just not visible-as-killable to us.
@@ -255,7 +303,7 @@ def test_read_live_returns_state_when_pid_owned_by_other_user(
 
 
 def test_read_live_returns_none_when_pid_lookup_raises_oserror(
-    physiclaw_home: Path, mocker
+    entity_home: Path, mocker
 ) -> None:
     # Generic OSError (e.g. EINVAL) — falls through to "not alive".
     mocker.patch.object(processes, "_native", posix)
@@ -463,7 +511,7 @@ def test_write_external_mode_survives_live_state_read(mocker):
 
 def test_write_startup_model_error_survives_live_state_read(mocker):
     mocker.patch("os.kill")
-    failure = "unknown provider 'unsupported' (from PHYSICLAW_MODEL env)"
+    failure = "unknown provider 'unsupported' (from ENTITY_MODEL env)"
 
     runtime_state.write("127.0.0.1", 8048, model_error=failure)
     state = runtime_state.read_live()

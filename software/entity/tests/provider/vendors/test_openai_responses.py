@@ -6,11 +6,11 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.common.provider_errors import ProviderTransientError
-from physiclaw.contract.dto import AssistantMessage, FinishReason, ToolCall
-from physiclaw.contract.structured import OutputSpec
-from physiclaw.provider.chat.structured import decode_completion
-from physiclaw.provider.vendors.openai.responses import encode_message, parse_response
+from entity.common.provider_errors import ProviderTransientError
+from entity.contract.dto import AssistantMessage, FinishReason, ToolCall
+from entity.contract.structured import OutputSpec
+from entity.provider.chat.structured import decode_completion
+from entity.provider.vendors.openai.responses import encode_message, parse_response
 
 
 def function_call(**overrides):

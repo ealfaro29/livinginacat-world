@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.conductor.walk.money` — the declared total, the
+"""Tests for `entity.conductor.walk.money` — the declared total, the
 fire-time predicates, and the one payment guard, pure arithmetic over a
 screen."""
 
@@ -7,8 +7,8 @@ from __future__ import annotations
 import pytest
 from conductor_fakes import make_screen
 
-from physiclaw.conductor.spec.match import Reading, Verdict
-from physiclaw.conductor.walk import money
+from entity.conductor.spec.match import Reading, Verdict
+from entity.conductor.walk import money
 
 _ON_SHEET = Verdict(Reading.MATCH, "shop.sheet", 0.0, "3/3 anchors")
 

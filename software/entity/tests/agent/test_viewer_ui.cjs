@@ -49,7 +49,7 @@ test('test_host_bound_plugin_is_not_presented_as_a_playbook', () => {
 });
 
 test('test_llm_response_is_presented_as_the_main_model', () => {
-  const rec = {kind: 'response', producer: {plugin_id: 'physiclaw.llm'}, presentation: 'model', raw: {}};
+  const rec = {kind: 'response', producer: {plugin_id: 'entity.llm'}, presentation: 'model', raw: {}};
   const ui = createViewer([row(rec, 'wire')]);
   ui.select('wire-1');
   assert.match(ui.detail, /The model replied/);

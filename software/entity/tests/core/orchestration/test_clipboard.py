@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.orchestration.clipboard` — ClipboardSyncState.
+"""Tests for `entity.core.orchestration.clipboard` — ClipboardSyncState.
 
 The state machine takes an injectable clock, so the decay rules are
 tested with a plain fake instead of mocking `time.monotonic`.
@@ -6,7 +6,7 @@ tested with a plain fake instead of mocking `time.monotonic`.
 
 from __future__ import annotations
 
-from physiclaw.core.orchestration.clipboard import ClipboardSyncState
+from entity.core.orchestration.clipboard import ClipboardSyncState
 
 
 class _Clock:

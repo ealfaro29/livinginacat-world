@@ -17,15 +17,15 @@ from engine_fakes import (
     patch_loop_tails,
 )
 
-from physiclaw.agent.engine import dispatch as dispatch_module
-from physiclaw.agent.engine import loop, mcp_tool
-from physiclaw.agent.engine.builtin_tool import LocalTool
-from physiclaw.agent.engine.policy import Policies
-from physiclaw.agent.engine.provenance import PluginBinding
-from physiclaw.agent.engine.session import Session
-from physiclaw.agent.runtime.sentinel import DONE
-from physiclaw.contract.dto import UserMessage
-from physiclaw.contract.plugin import ProposedTurn
+from entity.agent.engine import dispatch as dispatch_module
+from entity.agent.engine import loop, mcp_tool
+from entity.agent.engine.builtin_tool import LocalTool
+from entity.agent.engine.policy import Policies
+from entity.agent.engine.provenance import PluginBinding
+from entity.agent.engine.session import Session
+from entity.agent.runtime.sentinel import DONE
+from entity.contract.dto import UserMessage
+from entity.contract.plugin import ProposedTurn
 
 
 @pytest.fixture

@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.hooks.poll` — phone watchdog hook.
+"""Tests for `entity.agent.hooks.poll` — phone watchdog hook.
 
 HTTP responses are mocked so tests don't hit the real server.
 
@@ -20,10 +20,10 @@ import respx
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.agent.hooks import poll
-from physiclaw.agent.hooks.poll import phone_watch
-from physiclaw.agent.runtime.hook import Trigger, check_hooks
-from physiclaw.common.log_style import FailureState
+from entity.agent.hooks import poll
+from entity.agent.hooks.poll import phone_watch
+from entity.agent.runtime.hook import Trigger, check_hooks
+from entity.common.log_style import FailureState
 
 
 @pytest.fixture(autouse=True)
@@ -35,7 +35,7 @@ def _reset_state(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture(autouse=True)
 def _stub_server_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("PHYSICLAW_SERVER", "http://test.host:8048")
+    monkeypatch.setenv("ENTITY_SERVER", "http://test.host:8048")
 
 
 @pytest.mark.asyncio
@@ -100,7 +100,7 @@ async def test_phone_watch_logs_warning_only_on_first_failure(
         side_effect=httpx.ConnectError("boom")
     )
 
-    with caplog.at_level(logging.WARNING, logger="physiclaw.agent.hooks.poll"):
+    with caplog.at_level(logging.WARNING, logger="entity.agent.hooks.poll"):
         await phone_watch()
         await phone_watch()
         await phone_watch()
@@ -126,7 +126,7 @@ async def test_phone_watch_resets_blip_state_on_recovery(
         ]
     )
 
-    with caplog.at_level(logging.WARNING, logger="physiclaw.agent.hooks.poll"):
+    with caplog.at_level(logging.WARNING, logger="entity.agent.hooks.poll"):
         await phone_watch()
         await phone_watch()
         await phone_watch()
@@ -157,7 +157,7 @@ async def test_phone_watch_non_json_200_is_a_blip_not_a_crash(
         content=b"<html>Service restarting</html>", content_type="text/html"
     )
 
-    with caplog.at_level(logging.WARNING, logger="physiclaw.agent.hooks.poll"):
+    with caplog.at_level(logging.WARNING, logger="entity.agent.hooks.poll"):
         assert await phone_watch() is None
         assert await phone_watch() is None
 

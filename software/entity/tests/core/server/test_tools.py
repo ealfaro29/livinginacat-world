@@ -1,7 +1,7 @@
-"""Tests for `physiclaw.core.server.tools` — MCP tool registrations.
+"""Tests for `entity.core.server.tools` — MCP tool registrations.
 
 Each tool is registered via `@mcp.tool()` and delegates to a method on
-the PhysiClaw orchestrator via `asyncio.to_thread`. We feed register a
+the Entity orchestrator via `asyncio.to_thread`. We feed register a
 fake mcp that records and exposes each registered tool, then invoke
 each one and verify it dispatches with the right args, returns the
 right shape, and ends with the right hint constant.
@@ -21,9 +21,9 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
 from mcp.types import ImageContent, TextContent
 
-from physiclaw.contract.observation import OBSERVATION_META, read_observation
-from physiclaw.core.orchestration import ViewResult
-from physiclaw.core.server import tools as tools_mod
+from entity.contract.observation import OBSERVATION_META, read_observation
+from entity.core.orchestration import ViewResult
+from entity.core.server import tools as tools_mod
 
 # ---------- Fake MCP ----------
 
@@ -49,7 +49,7 @@ class FakeMcp:
 
 @pytest.fixture
 def registered(mocker):
-    """Build a registered mcp + a bare-mock physiclaw.
+    """Build a registered mcp + a bare-mock entity.
 
     Each test stubs only the orchestrator methods it touches. The
     fixture itself sets nothing — fewer cross-test couplings, easier
@@ -63,7 +63,7 @@ def registered(mocker):
 
 def _gr(text: str, *, with_view: bool = True):
     """Fake GestureResult for orchestrator mocks."""
-    from physiclaw.core.orchestration import GestureResult
+    from entity.core.orchestration import GestureResult
 
     if with_view:
         return GestureResult(text=text, jpeg=b"VIEW", listing="LISTING")
@@ -187,7 +187,7 @@ async def test_observation_age_is_bound_to_selected_frame(
     registered, observation_blocks, name
 ) -> None:
     """Core time before capture does not age the returned frame; detection still does."""
-    from physiclaw.core.orchestration import GestureResult
+    from entity.core.orchestration import GestureResult
 
     mcp, pl = registered
     blocks = observation_blocks()
@@ -294,6 +294,15 @@ async def test_swipe_dispatches_with_all_args(registered) -> None:
 
 
 @pytest.mark.asyncio
+async def test_swipe_passes_explicit_home_page(registered):
+    mcp, pl = registered
+    pl.swipe.return_value = _gr("ok")
+    box = [0.845, 0.213, 0.875, 0.237]
+    await mcp.tools["swipe"](box, "left", "xl", "fast", home_page=True)
+    pl.swipe.assert_called_once_with(box, "left", "xl", "fast", home_page=True)
+
+
+@pytest.mark.asyncio
 async def test_swipe_default_size_when_only_speed_given(registered) -> None:
     """size defaults to 'm'."""
     mcp, pl = registered
@@ -377,7 +386,7 @@ def test_unlock_docstring_quotes_the_current_passcode(registered) -> None:
     # tells the agent (and the STUCK message tells the user) the literal
     # passcode, so a UNLOCK_PASSCODE change that skips the docstring
     # keeps steering everyone to the old code.
-    from physiclaw.core.orchestration.gestures import UNLOCK_PASSCODE
+    from entity.core.orchestration.gestures import UNLOCK_PASSCODE
 
     mcp, _ = registered
     doc = mcp.tools["unlock_phone"].__doc__ or ""
@@ -586,3 +595,29 @@ async def test_regression_mcp_rejects_non_numeric_bbox_before_gesture(real, coor
         await mcp.call_tool("tap", {"bbox": [coordinate, 0.1, 0.2, 0.2]})
 
     pl.tap.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_profile_replay_mcp_receipt_precedes_the_final_camera_view(tmp_path, mocker):
+    from types import SimpleNamespace
+
+    from entity.entity.safari_navigation import tool_payload
+    from entity.entity.tasks import Tasks
+
+    tasks = Tasks(tmp_path / "tasks.sqlite3")
+    job = tasks.enqueue("Abrí @tbnalfaro en Instagram", "profile-memory-mcp")
+    await tasks.start(job["id"])
+    controller = MagicMock()
+    report = {"status": "submitted", "moved": True, "revision": "learned"}
+    view = SimpleNamespace(jpeg=b"VIEW", listing="LISTING", observed_after=1.0, warning=None)
+    controller.entity_replay_profilegram.return_value = (report, view)
+    mocker.patch.object(tools_mod, "save_tool_call")
+    server = MCPServer("profile-replay")
+    tools_mod.register(server, controller, tasks)
+    response = await server.call_tool("entity_replay_profilegram", {"username": "tbnalfaro"})
+    # The server-side low-level result omits a client-side is_error field.
+    adapter = SimpleNamespace(is_error=False, content=response.content)
+    assert tool_payload(adapter) == report
+    assert isinstance(response.content[1], ImageContent)
+    assert response.content[2].text == "LISTING"
+    assert tasks.home_status(job["id"]) != "unsafe"

@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.cli.sync_official_skills` — the `skills sync official`
+"""Tests for `entity.cli.sync_official_skills` — the `skills sync official`
 client.
 
 The network is mocked at the module's `http_get` seam: a routing fake maps
@@ -38,12 +38,12 @@ from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 from typer.testing import CliRunner
 
-from physiclaw.port import locks as file_lock
-from physiclaw.port.backends import windows
+from entity.port import locks as file_lock
+from entity.port.backends import windows
 from tests.timing_helpers import WAIT_TIMEOUT
 
-osk = importlib.import_module("physiclaw.cli.sync_official_skills")
-skills_mod = importlib.import_module("physiclaw.cli.skills")
+osk = importlib.import_module("entity.cli.sync_official_skills")
+skills_mod = importlib.import_module("entity.cli.skills")
 
 BASE = "https://site.test/downloads/official-skills"
 LATEST_URL = f"{BASE}/latest.json"
@@ -139,7 +139,7 @@ def _build_pack(
         ]
     src = {
         "schemaVersion": 1,
-        "package": "physiclaw-official-skills",
+        "package": "entity-official-skills",
         "commit": commit,
         "repo": "physiclaw/PhysiClaw",
         "subdir": "skills",
@@ -555,17 +555,28 @@ def auto_env(mocker, monkeypatch):
     mocker.patch.object(
         osk,
         "_load_config",
-        return_value=SimpleNamespace(skills=SimpleNamespace(sync_auto=True)),
+        return_value=SimpleNamespace(
+            skills=SimpleNamespace(sync_auto=True, official_base_url=BASE)
+        ),
     )
-    mocker.patch("physiclaw.common.runtime_state.read_live", return_value=None)
+    mocker.patch("entity.common.runtime_state.read_live", return_value=None)
     return mocker.patch.object(osk.threading, "Thread")
+
+
+@pytest.mark.parametrize(
+    "source", ["", "https://physiclaw.ai/downloads/official-skills"]
+)
+def test_empty_or_inherited_pack_stays_offline_at_startup(auto_env, source):
+    osk._load_config.return_value.skills.official_base_url = source
+    osk.maybe_auto_sync()
+    auto_env.assert_not_called()
 
 
 def test_auto_sync_spawns_background_daemon_thread(auto_env) -> None:
     osk.maybe_auto_sync()
     # The sync runs off the startup critical path, in a daemon thread.
     auto_env.assert_called_once_with(
-        target=osk._run_sync_quiet, name="physiclaw-auto-sync", daemon=True
+        target=osk._run_sync_quiet, name="entity-auto-sync", daemon=True
     )
     auto_env.return_value.start.assert_called_once_with()
 
@@ -594,7 +605,7 @@ def test_auto_sync_skipped_under_ci(auto_env, monkeypatch, value) -> None:
 
 
 def test_auto_sync_skipped_when_server_live(auto_env, mocker) -> None:
-    mocker.patch("physiclaw.common.runtime_state.read_live", return_value={"pid": 123})
+    mocker.patch("entity.common.runtime_state.read_live", return_value={"pid": 123})
 
     osk.maybe_auto_sync()
 
@@ -1106,7 +1117,7 @@ def test_transport_failure_cleans_download_and_preserves_install(
         osk.sync()
 
     assert _snapshot(official_home) == installed
-    assert not list(tmp_path.glob("physiclaw-official-*.zip"))
+    assert not list(tmp_path.glob("entity-official-*.zip"))
 
 
 @pytest.mark.parametrize("body", [b"", b"G" * 64, b"0" * 63, b"\xff"])
@@ -1320,7 +1331,7 @@ def test_download_cleanup_failure_preserves_checksum_diagnostic(
     unlink = Path.unlink
 
     def fail_download_unlink(path, **kwargs):
-        if path.name.startswith("physiclaw-official-"):
+        if path.name.startswith("entity-official-"):
             raise PermissionError("cleanup blocked")
         return unlink(path, **kwargs)
 

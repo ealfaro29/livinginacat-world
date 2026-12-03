@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.common.placeholders` — the `<<TOKEN>>` grammar
+"""Tests for `entity.common.placeholders` — the `<<TOKEN>>` grammar
 and the local `playbooks/placeholders.yml` values file it fills from."""
 
 from __future__ import annotations
@@ -7,8 +7,8 @@ import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from physiclaw.common import paths
-from physiclaw.common.placeholders import (
+from entity.common import paths
+from entity.common.placeholders import (
     PLACEHOLDER_VALUES_FILENAME,
     find_placeholders,
     placeholder_values,
@@ -49,8 +49,8 @@ def test_resolve_placeholders_wraps_a_broken_values_file() -> None:
     # A malformed values file must fail loudly in the caller's error
     # class — silence would resurface as a baffling "unpopulated
     # placeholder" at every pack parse.
-    from physiclaw.common import paths
-    from physiclaw.common.text import write_text
+    from entity.common import paths
+    from entity.common.text import write_text
 
     class Boom(Exception):
         pass

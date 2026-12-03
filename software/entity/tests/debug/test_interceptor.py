@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.debug.interceptor` — the fake-channel result
+"""Tests for `entity.debug.interceptor` — the fake-channel result
 transformer: which real results are rewritten to the virtual thread,
 which pass through, and how the on-thread state moves. Provenance is
 the host-selected producer ID, passed by dispatch.
@@ -13,12 +13,12 @@ from __future__ import annotations
 import pytest
 from debug_fakes import write_channel_pages
 
-from physiclaw.common.verdict import SCREEN_CHANGED
-from physiclaw.contract.dto import ToolCall
-from physiclaw.debug import thread as vthread
-from physiclaw.debug.interceptor import build
-from physiclaw.macros.parse import parse_macro
-from physiclaw.macros.runner import run_and_record
+from entity.common.verdict import SCREEN_CHANGED
+from entity.contract.dto import ToolCall
+from entity.debug import thread as vthread
+from entity.debug.interceptor import build
+from entity.macros.parse import parse_macro
+from entity.macros.runner import run_and_record
 
 # What the REAL dispatch produced — the transformer receives it and
 # (for channel actions) discards it for the virtual observation.
@@ -26,7 +26,7 @@ REAL_BLOCKS = [
     {
         "type": "text",
         "text": "real action | screen: changed",
-        "_meta": {"physiclaw/macro_ok": True},
+        "_meta": {"entity/macro_ok": True},
     },
     {"type": "image", "data": "", "mimeType": "image/jpeg"},
     {"type": "text", "text": 'id [kind] "real row" [0.1,0.1,0.2,0.2] 0.9'},
@@ -46,7 +46,7 @@ def _send(message: str | None = "Total is $4.50 — reply ok to confirm") -> Too
 
 
 def _listing_of(blocks):
-    from physiclaw.common.listing import Screen
+    from entity.common.listing import Screen
 
     return Screen.read(blocks[-1]["text"])
 
@@ -56,7 +56,7 @@ def test_channel_send_observation_is_rewritten_as_a_gesture_reply() -> None:
     fc = build()
 
     blocks = fc.intercept(
-        _send("Total is $4.50 — reply ok to confirm"), "physiclaw.playbook", REAL_BLOCKS
+        _send("Total is $4.50 — reply ok to confirm"), "entity.playbook", REAL_BLOCKS
     )
 
     assert blocks is not None and blocks is not REAL_BLOCKS
@@ -69,7 +69,7 @@ def test_channel_send_observation_is_rewritten_as_a_gesture_reply() -> None:
 
 def test_channel_send_persists_the_agent_bubble() -> None:
     write_channel_pages()
-    build().intercept(_send("ask text"), "physiclaw.playbook", REAL_BLOCKS)
+    build().intercept(_send("ask text"), "entity.playbook", REAL_BLOCKS)
 
     assert vthread.load().bubbles == [
         vthread.Bubble(sender=vthread.AGENT, text="ask text")
@@ -80,9 +80,9 @@ def test_peek_after_channel_open_is_rewritten_as_a_view_reply() -> None:
     write_channel_pages()
     vthread.seed("buy milk", [])
     fc = build()
-    fc.intercept(_open(), "physiclaw.playbook", REAL_BLOCKS)
+    fc.intercept(_open(), "entity.playbook", REAL_BLOCKS)
 
-    blocks = fc.intercept(_call("peek"), "physiclaw.playbook", REAL_BLOCKS)
+    blocks = fc.intercept(_call("peek"), "entity.playbook", REAL_BLOCKS)
 
     assert blocks is not None
     assert blocks[0]["type"] == "image"  # view shape: no action text block
@@ -95,15 +95,15 @@ def test_gate_peek_carries_the_released_staged_reply() -> None:
     write_channel_pages()
     vthread.seed("buy milk", ["ok"])
     fc = build()
-    fc.intercept(_send("reply ok to confirm"), "physiclaw.playbook", REAL_BLOCKS)
+    fc.intercept(_send("reply ok to confirm"), "entity.playbook", REAL_BLOCKS)
 
-    blocks = fc.intercept(_call("peek"), "physiclaw.playbook", REAL_BLOCKS)
+    blocks = fc.intercept(_call("peek"), "entity.playbook", REAL_BLOCKS)
 
     assert "ok" in [r.label for r in _listing_of(blocks).rows]
 
 
 def test_peek_before_any_channel_action_keeps_the_real_result() -> None:
-    assert build().intercept(_call("peek"), "physiclaw.playbook", REAL_BLOCKS) is None
+    assert build().intercept(_call("peek"), "entity.playbook", REAL_BLOCKS) is None
 
 
 def test_peek_that_shows_the_real_thread_is_virtualized() -> None:
@@ -124,29 +124,29 @@ def test_peek_that_shows_the_real_thread_is_virtualized() -> None:
     ]
     fc = build()
 
-    blocks = fc.intercept(_call("peek"), "physiclaw.playbook", on_thread)
+    blocks = fc.intercept(_call("peek"), "entity.playbook", on_thread)
 
     assert blocks is not None
     labels = [r.label for r in _listing_of(blocks).rows]
     assert "buy soy sauce" in labels and "rice purchase done" not in labels
     # And the state is now on-thread: the next peek stays virtual.
-    assert fc.intercept(_call("peek"), "physiclaw.playbook", REAL_BLOCKS) is not None
+    assert fc.intercept(_call("peek"), "entity.playbook", REAL_BLOCKS) is not None
 
 
 def test_an_app_macro_passes_through_and_leaves_the_thread() -> None:
     write_channel_pages()
     fc = build()
-    fc.intercept(_open(), "physiclaw.playbook", REAL_BLOCKS)
+    fc.intercept(_open(), "entity.playbook", REAL_BLOCKS)
 
     leg = fc.intercept(
         _call("run_macro", {"name": "taobao/open-app"}),
-        "physiclaw.playbook",
+        "entity.playbook",
         REAL_BLOCKS,
     )
 
     assert leg is None
     assert (
-        fc.intercept(_call("peek"), "physiclaw.playbook", REAL_BLOCKS) is None
+        fc.intercept(_call("peek"), "entity.playbook", REAL_BLOCKS) is None
     )  # off-thread again
 
 
@@ -155,19 +155,19 @@ def test_wait_keeps_the_thread_state() -> None:
     # not drop the conductor off the virtual thread.
     write_channel_pages()
     fc = build()
-    fc.intercept(_send(), "physiclaw.playbook", REAL_BLOCKS)
+    fc.intercept(_send(), "entity.playbook", REAL_BLOCKS)
 
     assert (
-        fc.intercept(_call("wait", {"seconds": 45}), "physiclaw.playbook", REAL_BLOCKS)
+        fc.intercept(_call("wait", {"seconds": 45}), "entity.playbook", REAL_BLOCKS)
         is None
     )
-    assert fc.intercept(_call("peek"), "physiclaw.playbook", REAL_BLOCKS) is not None
+    assert fc.intercept(_call("peek"), "entity.playbook", REAL_BLOCKS) is not None
 
 
 def test_model_turns_are_never_rewritten() -> None:
     write_channel_pages()
 
-    blocks = build().intercept(_send(), "physiclaw.llm", REAL_BLOCKS)
+    blocks = build().intercept(_send(), "entity.llm", REAL_BLOCKS)
 
     assert blocks is None
 
@@ -175,13 +175,13 @@ def test_model_turns_are_never_rewritten() -> None:
 def test_a_harness_crash_fails_open_to_the_real_result(monkeypatch) -> None:
     write_channel_pages()
     fc = build()
-    fc.intercept(_open(), "physiclaw.playbook", REAL_BLOCKS)
+    fc.intercept(_open(), "entity.playbook", REAL_BLOCKS)
     monkeypatch.setattr(
         vthread, "record_send", lambda message: (_ for _ in ()).throw(RuntimeError())
     )
 
-    assert fc.intercept(_send(), "physiclaw.playbook", REAL_BLOCKS) is None
-    assert fc.intercept(_call("peek"), "physiclaw.playbook", REAL_BLOCKS) is None
+    assert fc.intercept(_send(), "entity.playbook", REAL_BLOCKS) is None
+    assert fc.intercept(_call("peek"), "entity.playbook", REAL_BLOCKS) is None
 
 
 class MacroPhone:
@@ -210,13 +210,13 @@ async def test_regression_aborted_send_keeps_real_result_and_staged_reply():
     write_channel_pages()
     vthread.seed("buy milk", ["ok"])
     fc = build()
-    fc.intercept(_open(), "physiclaw.playbook", REAL_BLOCKS)
+    fc.intercept(_open(), "entity.playbook", REAL_BLOCKS)
     result = await run_and_record(
         channel_send_spec(), {"message": "Confirm now"}, MacroPhone(failed=True)
     )
 
     replacement = fc.intercept(
-        _send("Confirm now"), "physiclaw.playbook", result.blocks
+        _send("Confirm now"), "entity.playbook", result.blocks
     )
 
     assert result.ok is False
@@ -224,7 +224,7 @@ async def test_regression_aborted_send_keeps_real_result_and_staged_reply():
     assert vthread.load() == vthread.Thread(
         bubbles=[vthread.Bubble(vthread.USER, "buy milk")], staged=["ok"]
     )
-    assert fc.intercept(_call("peek"), "physiclaw.playbook", REAL_BLOCKS) is None
+    assert fc.intercept(_call("peek"), "entity.playbook", REAL_BLOCKS) is None
 
 
 @pytest.mark.parametrize(
@@ -234,31 +234,31 @@ async def test_regression_aborted_send_keeps_real_result_and_staged_reply():
         {},
         True,
         [True],
-        {"physiclaw/macro_ok": "false"},
-        {"physiclaw/macro_ok": 1},
+        {"entity/macro_ok": "false"},
+        {"entity/macro_ok": 1},
     ],
 )
 def test_regression_unconfirmed_send_never_adds_a_virtual_bubble(metadata):
     write_channel_pages()
     vthread.seed("buy milk", [])
     fc = build()
-    fc.intercept(_open(), "physiclaw.playbook", REAL_BLOCKS)
+    fc.intercept(_open(), "entity.playbook", REAL_BLOCKS)
     blocks = [{**REAL_BLOCKS[0], "_meta": metadata}, *REAL_BLOCKS[1:]]
 
-    replacement = fc.intercept(_send(), "physiclaw.playbook", blocks)
+    replacement = fc.intercept(_send(), "entity.playbook", blocks)
 
     assert replacement is None
     assert vthread.load().bubbles == [vthread.Bubble(vthread.USER, "buy milk")]
-    assert fc.intercept(_call("peek"), "physiclaw.playbook", REAL_BLOCKS) is None
+    assert fc.intercept(_call("peek"), "entity.playbook", REAL_BLOCKS) is None
 
 
 def test_unconfirmed_open_with_empty_result_cannot_enter_virtual_thread():
     fc = build()
 
-    replacement = fc.intercept(_open(), "physiclaw.playbook", [])
+    replacement = fc.intercept(_open(), "entity.playbook", [])
 
     assert replacement is None
-    assert fc.intercept(_call("peek"), "physiclaw.playbook", REAL_BLOCKS) is None
+    assert fc.intercept(_call("peek"), "entity.playbook", REAL_BLOCKS) is None
 
 
 async def test_completed_send_uses_outcome_even_when_text_mentions_abort():
@@ -268,7 +268,7 @@ async def test_completed_send_uses_outcome_even_when_text_mentions_abort():
     )
 
     replacement = build().intercept(
-        _send("ABORTED at step 1"), "physiclaw.playbook", result.blocks
+        _send("ABORTED at step 1"), "entity.playbook", result.blocks
     )
 
     assert result.ok is True
@@ -279,7 +279,7 @@ async def test_completed_send_uses_outcome_even_when_text_mentions_abort():
 
 
 async def test_regression_rehearsal_preserves_aborted_channel_send():
-    from physiclaw.conductor.drive import rehearsal
+    from entity.conductor.drive import rehearsal
 
     write_channel_pages()
     vthread.seed("buy milk", ["ok"])
@@ -290,7 +290,7 @@ async def test_regression_rehearsal_preserves_aborted_channel_send():
         phone,
         _send("Confirm now"),
         {"channel/send": channel_send_spec()},
-        transform=lambda call, blocks: fc.intercept(call, "physiclaw.playbook", blocks),
+        transform=lambda call, blocks: fc.intercept(call, "entity.playbook", blocks),
     )
 
     assert is_error is False  # A substantive abort retains its recovery view.
@@ -306,7 +306,7 @@ async def test_regression_rehearsal_preserves_aborted_channel_send():
 def test_empty_send_does_not_invent_message_text(message):
     write_channel_pages()
 
-    blocks = build().intercept(_send(message), "physiclaw.playbook", REAL_BLOCKS)
+    blocks = build().intercept(_send(message), "entity.playbook", REAL_BLOCKS)
 
     assert blocks is not None
     assert vthread.load().bubbles == [vthread.Bubble(vthread.AGENT, "")]
@@ -315,12 +315,12 @@ def test_empty_send_does_not_invent_message_text(message):
 def test_session_caches_fingerprint_but_reads_current_thread():
     write_channel_pages()
     fc = build()
-    fc.intercept(_open(), "physiclaw.playbook", REAL_BLOCKS)
+    fc.intercept(_open(), "entity.playbook", REAL_BLOCKS)
     write_channel_pages(("NewChat",))
     vthread.seed("new task", [])
 
-    blocks = fc.intercept(_call("peek"), "physiclaw.playbook", REAL_BLOCKS)
-    fresh = build().intercept(_open(), "physiclaw.playbook", REAL_BLOCKS)
+    blocks = fc.intercept(_call("peek"), "entity.playbook", REAL_BLOCKS)
+    fresh = build().intercept(_open(), "entity.playbook", REAL_BLOCKS)
 
     assert [row.label for row in _listing_of(blocks).rows] == ["MyChat", "new task"]
     assert [row.label for row in _listing_of(fresh).rows] == ["NewChat", "new task"]

@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from freezegun import freeze_time
 
-from physiclaw.common.logger import retention
+from entity.common.logger import retention
 
 
 def _old_file(path: Path) -> Path:

@@ -14,11 +14,11 @@ import sys
 import zipfile
 from pathlib import Path
 
-from physiclaw.agent.trace import RawLog, Trace
-from physiclaw.agent.trace.store import Images
-from physiclaw.common import config, paths
-from physiclaw.common.logger import bind_log_context, reset_log_context, setup_logging
-from physiclaw.contract.dto import ImageBlock, TextBlock
+from entity.agent.trace import RawLog, Trace
+from entity.agent.trace.store import Images
+from entity.common import config, paths
+from entity.common.logger import bind_log_context, reset_log_context, setup_logging
+from entity.contract.dto import ImageBlock, TextBlock
 
 ROOT = Path(__file__).resolve().parents[2]
 PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/n1sAAAAASUVORK5CYII="
@@ -38,8 +38,8 @@ def test_logs_reads_and_exports_complete_session_after_service_rotation(
         f"assert sys.flags.utf8_mode == {sys.flags.utf8_mode}\n"
         f"assert sys.flags.warn_default_encoding == {sys.flags.warn_default_encoding}\n"
     )
-    monkeypatch.setenv("PHYSICLAW_LOG_FORMAT", "pretty")
-    monkeypatch.setenv("PHYSICLAW_LOG_COMPONENTS", "engine.dispatch")
+    monkeypatch.setenv("ENTITY_LOG_FORMAT", "pretty")
+    monkeypatch.setenv("ENTITY_LOG_COMPONENTS", "engine.dispatch")
     monkeypatch.setattr(config.CONFIG.retention, "log_max_bytes", 256)
     monkeypatch.setattr(config.CONFIG.retention, "log_backup_count", 1)
     console = io.StringIO()
@@ -58,7 +58,7 @@ def test_logs_reads_and_exports_complete_session_after_service_rotation(
     listing = "Full screen listing: " + "label bbox confidence 中文\n" * 300
     prompt = "Full system prompt and task context " * 100
     try:
-        log = logging.getLogger("physiclaw.agent.engine.dispatch")
+        log = logging.getLogger("entity.agent.engine.dispatch")
         log.debug("Runtime detail before rotation")
         trace.write(
             {"event": "wake", "session": sid, "model_ref": "test/model", "triggers": []}
@@ -155,7 +155,7 @@ def test_logs_reads_and_exports_complete_session_after_service_rotation(
             "PYTHONPATH": str(ROOT / "src"),
             # Match the parent's decoder even when Windows defaults to GBK.
             "PYTHONIOENCODING": "utf-8",
-            "PHYSICLAW_HOME": str(paths.HOME),
+            "ENTITY_HOME": str(paths.HOME),
         }
         server = subprocess.run(
             [
@@ -165,14 +165,14 @@ def test_logs_reads_and_exports_complete_session_after_service_rotation(
                 check_flags
                 + """
 import logging
-from physiclaw.common import paths
-from physiclaw.common.config import CONFIG
-from physiclaw.common.logger import attach_server_mcp_tee, setup_logging
+from entity.common import paths
+from entity.common.config import CONFIG
+from entity.common.logger import attach_server_mcp_tee, setup_logging
 CONFIG.retention.log_max_bytes = 256
 CONFIG.retention.log_backup_count = 1
-setup_logging('physiclaw', file_dir=paths.LOG_DIR, file_level=logging.DEBUG, file_prefix='server')
+setup_logging('entity', file_dir=paths.LOG_DIR, file_level=logging.DEBUG, file_prefix='server')
 attach_server_mcp_tee()
-log = logging.getLogger('physiclaw.core.hardware.camera')
+log = logging.getLogger('entity.core.hardware.camera')
 log.debug('Camera diagnostic before rotation')
 try:
     raise OSError('simulated camera failure detail')
@@ -255,7 +255,7 @@ for i in range(15):
             [
                 *python,
                 "-c",
-                check_flags + "from physiclaw.cli import app; app()",
+                check_flags + "from entity.cli import app; app()",
                 "logs",
                 *args,
             ],

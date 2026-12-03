@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.cli.skills` — install/list/uninstall CLI.
+"""Tests for `entity.cli.skills` — install/list/uninstall CLI.
 
 Mutation review accepts help/example text, completion toggles, diagnostic
 wording, revision abbreviation lengths, JSON indentation, and private names
@@ -25,7 +25,7 @@ from hypothesis import strategies as st
 from symlink_helpers import symlink_to
 from typer.testing import CliRunner
 
-skills_mod = importlib.import_module("physiclaw.cli.skills")
+skills_mod = importlib.import_module("entity.cli.skills")
 skills_app = skills_mod.skills_app
 
 runner = CliRunner()
@@ -197,7 +197,7 @@ def test_resolve_source_exits_1_when_unconfigured(mocker) -> None:
         skills_mod._resolve_source(None)
 
 
-def test_resolve_source_rejects_path_inside_physiclaw_home(
+def test_resolve_source_rejects_path_inside_entity_home(
     tmp_path: Path,
     mocker,
 ) -> None:
@@ -591,7 +591,7 @@ def test_clone_no_branch_when_ref_omitted(mocker, tmp_path: Path) -> None:
 def test_sync_official_converts_sync_error_to_exit_1(mocker) -> None:
     """The interactive command surfaces a SyncError as a clean stderr
     message + exit 1, never a traceback."""
-    from physiclaw.cli import sync_official_skills as osk
+    from entity.cli import sync_official_skills as osk
 
     mocker.patch.object(osk, "sync", side_effect=osk.SyncError("checksum mismatch"))
 
@@ -758,7 +758,7 @@ def test_regression_source_symlink_cannot_copy_outside_clone(
 def test_regression_installed_frontmatter_name_matches_runtime(
     fake_home, source_repo, mocker, header
 ):
-    from physiclaw.agent.engine import skill
+    from entity.agent.engine import skill
 
     (source_repo / "skills/myskill/SKILL.md").write_text(
         f"---\n{header}\n---\nbody\n", encoding="utf-8"
@@ -850,7 +850,7 @@ def test_local_file_uri_inside_state_directory_is_refused(fake_home, authority):
     [["install", "myskill", "--from", "o/r"], ["uninstall", "myskill", "--force"]],
 )
 def test_overlapping_mutation_is_refused_before_changing_skill(previous_skill, command):
-    from physiclaw.port.locks import exclusive_file_lock
+    from entity.port.locks import exclusive_file_lock
 
     with exclusive_file_lock(previous_skill.parent / ".install.lock"):
         result = runner.invoke(skills_app, command)
@@ -1166,7 +1166,7 @@ def test_staging_is_hidden_from_installed_skill_listing(fake_home, source_repo, 
     ],
 )
 def test_sync_cli_passes_selected_flags(flags, dry_run, force, mocker):
-    from physiclaw.cli import sync_official_skills
+    from entity.cli import sync_official_skills
 
     sync = mocker.patch.object(sync_official_skills, "sync")
 

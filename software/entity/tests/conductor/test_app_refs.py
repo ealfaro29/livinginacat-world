@@ -8,8 +8,8 @@ from __future__ import annotations
 import pytest
 from conductor_fakes import PAGES, write_pack
 
-from physiclaw.conductor.load import pack as pb
-from physiclaw.conductor.spec.model import PlaybookError
+from entity.conductor.load import pack as pb
+from entity.conductor.spec.model import PlaybookError
 
 ROUTE = """\
 description: one move

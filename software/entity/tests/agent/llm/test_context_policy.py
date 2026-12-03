@@ -6,7 +6,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.agent.llm.context_policy import (
+from entity.agent.llm.context_policy import (
     DEFAULT_COLLAPSE,
     CollapsePolicy,
     context_policy_for,

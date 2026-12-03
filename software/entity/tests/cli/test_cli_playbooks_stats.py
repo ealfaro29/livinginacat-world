@@ -1,13 +1,13 @@
-"""Tests for `physiclaw playbooks stats` — the runs.jsonl aggregate view
-(the escalation-rate KPI surface), over the per-test `~/.physiclaw`."""
+"""Tests for `entity playbooks stats` — the runs.jsonl aggregate view
+(the escalation-rate KPI surface), over the per-test `~/.local/share/entity/active-profile`."""
 
 from __future__ import annotations
 
 import typer
 from typer.testing import CliRunner
 
-from physiclaw.cli.playbooks import playbooks_app
-from physiclaw.conductor.walk import walklog
+from entity.cli.playbooks import playbooks_app
+from entity.conductor.walk import walklog
 
 app = typer.Typer()
 app.add_typer(playbooks_app, name="playbooks")

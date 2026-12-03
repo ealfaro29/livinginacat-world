@@ -5,8 +5,8 @@ import logging
 
 import pytest
 
-from physiclaw.contract.content import mcp_blocks_to_content_blocks
-from physiclaw.contract.dto import ImageBlock, TextBlock
+from entity.contract.content import mcp_blocks_to_content_blocks
+from entity.contract.dto import ImageBlock, TextBlock
 
 
 @pytest.mark.parametrize(
@@ -18,7 +18,7 @@ def test_regression_mcp_image_codec_failure_preserves_original_mime(
     import cv2
     import numpy as np
 
-    from physiclaw.common import config
+    from entity.common import config
 
     _, encoded = cv2.imencode(extension, np.full((20, 20, 3), 128, dtype=np.uint8))
     data = base64.b64encode(encoded).decode()
@@ -34,7 +34,7 @@ def test_regression_mcp_image_codec_failure_preserves_original_mime(
 
 def test_mcp_image_soft_scale_failure_defaults_missing_mime_to_jpeg(mocker) -> None:
     mocker.patch(
-        "physiclaw.common.image.scale_image_bytes",
+        "entity.common.image.scale_image_bytes",
         return_value=(b"hi", "application/octet-stream"),
     )
 
@@ -44,10 +44,10 @@ def test_mcp_image_soft_scale_failure_defaults_missing_mime_to_jpeg(mocker) -> N
 
 
 def test_rejected_image_preserves_other_text_and_images(mocker) -> None:
-    from physiclaw.common.image import ImageSizeError
+    from entity.common.image import ImageSizeError
 
     mocker.patch(
-        "physiclaw.common.image.scale_image_bytes",
+        "entity.common.image.scale_image_bytes",
         side_effect=[ImageSizeError("decode limit"), (b"scaled", "image/jpeg")],
     )
 
@@ -105,7 +105,7 @@ def test_mcp_blocks_single_image_block_returns_list_with_one_image(
     import base64 as _b64
 
     scaler = mocker.patch(
-        "physiclaw.common.image.scale_image_bytes",
+        "entity.common.image.scale_image_bytes",
         return_value=(b"scaled", "image/png"),
     )
 
@@ -130,7 +130,7 @@ def test_mcp_blocks_text_then_image_returns_list_with_textblock_first(
     mocker,
 ) -> None:
     mocker.patch(
-        "physiclaw.common.image.scale_image_bytes",
+        "entity.common.image.scale_image_bytes",
         return_value=(b"scaled", "image/jpeg"),
     )
 
@@ -153,7 +153,7 @@ def test_mcp_blocks_image_with_no_mime_type_defaults_to_jpeg_on_scale_failure(
 ) -> None:
     # scaler raises → fallback path uses `b.get("mime_type") or "image/jpeg"`.
     mocker.patch(
-        "physiclaw.common.image.scale_image_bytes",
+        "entity.common.image.scale_image_bytes",
         side_effect=RuntimeError("scaler down"),
     )
 
@@ -170,11 +170,11 @@ def test_mcp_blocks_image_scale_failure_logs_exception(
     mocker, caplog: pytest.LogCaptureFixture
 ) -> None:
     mocker.patch(
-        "physiclaw.common.image.scale_image_bytes",
+        "entity.common.image.scale_image_bytes",
         side_effect=RuntimeError("scaler down"),
     )
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.contract.content"):
+    with caplog.at_level(logging.INFO, logger="entity.contract.content"):
         out = mcp_blocks_to_content_blocks([{"type": "image", "data": "aGk="}])
 
     (record,) = [
@@ -192,7 +192,7 @@ def test_mcp_blocks_image_scale_failure_preserves_explicit_mime_type(
     # In the fallback path, mime falls back to b.get("mime_type") — when
     # the block declares a mime, that wins over the "image/jpeg" default.
     mocker.patch(
-        "physiclaw.common.image.scale_image_bytes",
+        "entity.common.image.scale_image_bytes",
         side_effect=RuntimeError("scaler down"),
     )
 
@@ -207,7 +207,7 @@ def test_mcp_blocks_image_scale_failure_preserves_explicit_mime_type(
 
 def test_mcp_blocks_unknown_block_type_silently_dropped(mocker) -> None:
     mocker.patch(
-        "physiclaw.common.image.scale_image_bytes",
+        "entity.common.image.scale_image_bytes",
         return_value=(b"scaled", "image/png"),
     )
 

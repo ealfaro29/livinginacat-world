@@ -9,7 +9,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.contract.dto import (
+from entity.contract.dto import (
     AssistantMessage,
     FinishReason,
     ImageBlock,
@@ -17,7 +17,7 @@ from physiclaw.contract.dto import (
     ToolCall,
     ToolResultMessage,
 )
-from physiclaw.provider.chat.wire import (
+from entity.provider.chat.wire import (
     assistant_to_wire,
     tool_result_to_wire,
     tool_to_wire,
@@ -217,7 +217,7 @@ def test_user_content_to_openai_unknown_block_is_dropped_with_warning(
     class FakeBlock:
         pass
 
-    with caplog.at_level(logging.WARNING, logger="physiclaw.provider.chat.wire"):
+    with caplog.at_level(logging.WARNING, logger="entity.provider.chat.wire"):
         parts = user_content_to_openai([TextBlock(text="ok"), FakeBlock()])  # type: ignore[list-item]
 
     assert parts == [{"type": "text", "text": "ok"}]

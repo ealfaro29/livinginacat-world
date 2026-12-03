@@ -4,8 +4,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.contract.decision import decision_json
-from physiclaw.contract.turn import TurnOutput
+from entity.contract.decision import decision_json
+from entity.contract.turn import TurnOutput
 
 
 @pytest.mark.parametrize(

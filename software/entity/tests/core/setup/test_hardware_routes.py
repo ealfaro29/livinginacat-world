@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.setup.hardware_routes` — hardware setup route registration.
+"""Tests for `entity.core.setup.hardware_routes` — hardware setup route registration.
 
 `fake_mcp` and `async_request` fixtures live in `conftest.py`.
 """
@@ -12,9 +12,9 @@ from unittest.mock import MagicMock
 import pytest
 from starlette.responses import HTMLResponse
 
-from physiclaw.common.text import read_text
-from physiclaw.core.setup import hardware_routes as hw_reg
-from physiclaw.core.setup.run_log import SetupRecorder, run_setup_step
+from entity.common.text import read_text
+from entity.core.setup import hardware_routes as hw_reg
+from entity.core.setup.run_log import SetupRecorder, run_setup_step
 
 
 def test_hardware_register_wires_all_routes(fake_mcp) -> None:
@@ -119,7 +119,7 @@ async def test_setup_intent_records_phone_wait_and_preserves_completed_run(
     "path,method", [("/setup-hardware", "GET"), ("/api/setup/begin", "POST")]
 )
 async def test_setup_on_ready_rig_does_not_create_empty_run(
-    fake_mcp, async_request, setup_rig, physiclaw_home, path, method
+    fake_mcp, async_request, setup_rig, entity_home, path, method
 ):
     setup_rig.ready = True
 
@@ -127,4 +127,4 @@ async def test_setup_on_ready_rig_does_not_create_empty_run(
 
     assert response.status_code == 200
     assert setup_rig.setup_recording.directory is None
-    assert not (physiclaw_home / "log" / "setup").exists()
+    assert not (entity_home / "log" / "setup").exists()

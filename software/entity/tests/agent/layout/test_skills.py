@@ -11,8 +11,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.agent.engine.skill import Skill
-from physiclaw.agent.layout import fill_builtin_boxes, prune_builtin_skills
+from entity.agent.engine.skill import Skill
+from entity.agent.layout import fill_builtin_boxes, prune_builtin_skills
 
 SEND = "[0.752, 0.868, 0.990, 0.918]"
 
@@ -119,7 +119,7 @@ def test_unlearned_layout_preserves_placeholders_and_mapping():
 def test_prose_substitution_is_never_triggered_by_inline_fence_text(prose):
     from unittest.mock import patch
 
-    from physiclaw.agent.layout import store
+    from entity.agent.layout import store
 
     body = prose + " ```` ``` {{send}} ````\n```\n{{send}}\n```\n" + prose
     data = {field: [0, 0, 1, 1] for field in store.ALL_FIELDS}

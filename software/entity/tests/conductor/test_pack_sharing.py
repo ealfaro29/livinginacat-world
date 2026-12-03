@@ -8,14 +8,14 @@ from __future__ import annotations
 import pytest
 from conductor_fakes import PACK_MACRO, write_local_macro, write_playbook
 
-from physiclaw.common import paths
-from physiclaw.common.placeholders import write_placeholder_values
-from physiclaw.conductor.drive import activation, build
-from physiclaw.conductor.drive import setup as conductor_setup
-from physiclaw.conductor.load import pack as pb
-from physiclaw.conductor.load.pack import discover, load_spec, qualified_all
-from physiclaw.conductor.load.prints import prints_for_app
-from physiclaw.conductor.spec.model import PlaybookError, RecoverHand, resolve_inputs
+from entity.common import paths
+from entity.common.placeholders import write_placeholder_values
+from entity.conductor.drive import activation, build
+from entity.conductor.drive import setup as conductor_setup
+from entity.conductor.load import pack as pb
+from entity.conductor.load.pack import discover, load_spec, qualified_all
+from entity.conductor.load.prints import prints_for_app
+from entity.conductor.spec.model import PlaybookError, RecoverHand, resolve_inputs
 
 MANIFEST = """\
 kind: manifest
@@ -240,7 +240,7 @@ def test_activation_menu_is_one_line_per_playbook_and_check_flags_twins(shop) ->
     # says so — the fix is a description that names the app.
     from typer.testing import CliRunner
 
-    from physiclaw.cli import app as cli_app
+    from entity.cli import app as cli_app
 
     _write_pack(
         "mall",
@@ -404,7 +404,7 @@ def _pages_pack(pages_yaml: str):
 
 
 def test_check_warns_when_one_page_reads_whole_on_anothers_screen() -> None:
-    from physiclaw.conductor.route import lints
+    from entity.conductor.route import lints
 
     pack = _pages_pack(
         "  sheet:\n    description: the pay sheet\n"
@@ -421,7 +421,7 @@ def test_check_warns_when_one_page_reads_whole_on_anothers_screen() -> None:
 
 
 def test_ambiguity_is_judged_by_the_matcher_not_by_text_sets() -> None:
-    from physiclaw.conductor.route import lints
+    from entity.conductor.route import lints
 
     # A band tells the pages apart (the same text pinned to the bottom is
     # not the mid-screen row), and a forbid term does too.

@@ -53,7 +53,7 @@ def main():
             "mark.c",
         ):
             shutil.copy2(HERE.parent / name, target)
-        for name in ("device.cpp", "device.h"):
+        for name in ("device.cpp", "device.h", "double_tap.cpp", "double_tap.h"):
             shutil.copy2(HERE / name, target)
         shutil.copy2(HERE / "platformio.ini", firmware / "entity.ini")
         run(args.pio, "run", "-c", "entity.ini", "-e", "entity_ts24", cwd=firmware)

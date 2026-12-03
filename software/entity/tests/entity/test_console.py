@@ -4,10 +4,10 @@ import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 from starlette.testclient import TestClient
 
-from physiclaw.common import paths
-from physiclaw.core.server.app import build_server
-from physiclaw.core.server.planes import build_control_app
-from physiclaw.entity.tasks import Tasks
+from entity.common import paths
+from entity.core.server.app import build_server
+from entity.core.server.planes import build_control_app
+from entity.entity.tasks import Tasks
 
 
 @pytest.mark.asyncio
@@ -85,7 +85,15 @@ async def test_mcp_and_touchscreen_share_state_and_never_publish_on_phone_plane(
     app = build_control_app(bundle.mcp)
     with TestClient(app, base_url="http://127.0.0.1") as client:
         assert client.get("/entity/").status_code == 200
-        assert client.get("/entity/state").json()["hardware"]["arm"] is False
+        state = client.get("/entity/state").json()
+        assert state["hardware"]["arm"] is False
+        queue_view = client.get("/entity/api/tasks").json()
+        assert queue_view["ready"] is False
+        assert (
+            queue_view["readiness"]
+            == state["readiness"]
+            == {"ready": False, "reason": "arm_disconnected"}
+        )
         for asset in ["sentient.svg", "space-grotesk.ttf"]:
             assert client.get("/entity/" + asset).status_code == 200
         await bundle.mcp.call_tool(
@@ -101,7 +109,11 @@ async def test_mcp_and_touchscreen_share_state_and_never_publish_on_phone_plane(
         await bundle.mcp.call_tool(
             "entity_finish", {"task_id": task_id, "outcome": "done"}
         )
-        assert client.get("/entity/state").json()["last"]["state"] == "done"
+        assert client.get("/entity/state").json()["last"]["state"] == "failed"
+        assert (
+            client.get("/entity/api/tasks").json()["last"]["result"]
+            == "@home_unconfirmed_done\n"
+        )
         assert not client.get("/entity/state").json()["current"]
         assert client.post("/entity/state").status_code == 405
     with TestClient(bundle.phone_app.build()) as phone:

@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.conductor.spec.pages` — declaration parsing and
+"""Tests for `entity.conductor.spec.pages` — declaration parsing and
 the learned store."""
 
 from __future__ import annotations
@@ -8,12 +8,12 @@ import json
 import pytest
 from conductor_fakes import make_learned
 
-from physiclaw.common import paths
-from physiclaw.common.bbox import BANDS
-from physiclaw.common.placeholders import write_placeholder_values
-from physiclaw.conductor.load import prints
-from physiclaw.conductor.spec import conventions, pages
-from physiclaw.conductor.spec.pages import (
+from entity.common import paths
+from entity.common.bbox import BANDS
+from entity.common.placeholders import write_placeholder_values
+from entity.conductor.load import prints
+from entity.conductor.spec import conventions, pages
+from entity.conductor.spec.pages import (
     Landmark,
     LearnedPage,
     PagesError,
@@ -166,7 +166,7 @@ def test_ios_pack_is_scaffolded_then_read_from_disk() -> None:
     # `ios` used to be reserved-and-unloadable. It is now an ordinary
     # pack directory the user owns — scaffolded by the CLI, read from
     # disk like every other, never shipped in the wheel.
-    from physiclaw.conductor.load import scaffold
+    from entity.conductor.load import scaffold
 
     assert prints.scan_app_decls(conventions.IOS_APP) == {}  # nothing until scaffolded
 
@@ -178,7 +178,7 @@ def test_ios_pack_is_scaffolded_then_read_from_disk() -> None:
 
 
 def test_scaffolded_ios_pages_are_matchable_prints_without_geometry() -> None:
-    from physiclaw.conductor.load import scaffold
+    from entity.conductor.load import scaffold
 
     scaffold.init_pack(conventions.IOS_APP)
 
@@ -215,7 +215,7 @@ def test_scan_app_decls_validates_name_before_touching_paths() -> None:
 def test_parse_wraps_any_loader_error_as_pages_error(mocker) -> None:
     # The YAML loader does not confine itself to YAMLError (deep nesting
     # surfaces as RecursionError) — the contract is PagesError-only.
-    from physiclaw.conductor.spec import specfile
+    from entity.conductor.spec import specfile
 
     mocker.patch.object(
         specfile.yaml_loader, "load", side_effect=RecursionError("deep")

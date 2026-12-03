@@ -42,9 +42,9 @@ def test_first_image_completes_before_control_pipe_eof(tmp_path):
     env = {
         key: value
         for key, value in os.environ.items()
-        if key.upper() != "PHYSICLAW_PRELOAD_NUMPY"
+        if key.upper() != "ENTITY_PRELOAD_NUMPY"
     }
-    env["PHYSICLAW_HOME"] = str(tmp_path / "home")
+    env["ENTITY_HOME"] = str(tmp_path / "home")
     output = tmp_path / "runtime.log"
     kwargs = (
         {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}

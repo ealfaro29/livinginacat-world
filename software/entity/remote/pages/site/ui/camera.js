@@ -21,24 +21,25 @@ const errors = {
 };
 const endpoint = "/entity/api/camera/";
 const controls = el("controls");
-const image = el("live-image");
+const image = el("calibration-photo");
+const capture = el("calibration-capture");
+const settings = el("camera-settings");
+const grid = el("grid");
 let state = null;
 let schema = "";
 let writing = false;
 let loading = false;
 let revision = 0;
-let paused = false;
 let leaving = false;
-let timer;
+let settingsVisible = false;
 let inFlight;
 let imageUrl;
 let lastNotice = "";
-let lastFrameError = "";
 
 async function request(path, options = {}) {
   const response = await fetch(path, {cache: "no-store", ...options});
   if (response.status === 401) {
-    location.replace("/?lang=" + lang + "&next=%2Fcamara");
+    location.replace("/?lang=" + lang + "&next=" + encodeURIComponent(location.pathname));
     throw new Error("sign_in");
   }
   if (!response.ok) {
@@ -129,9 +130,14 @@ function render(data) {
   controls.disabled = writing;
 }
 
+function updateCaptureButton() {
+  if (capture) capture.disabled = loading || writing || Boolean(inFlight);
+}
+
 async function load() {
-  if (loading || writing || document.hidden || leaving) return;
+  if (!settings.open || loading || writing || document.hidden || leaving) return;
   loading = true;
+  updateCaptureButton();
   const started = revision;
   try {
     const response = await request(endpoint + "options");
@@ -153,7 +159,10 @@ async function load() {
       state = null;
     }
     notice(errors[error.message] || errors.device_offline, true);
-  } finally { loading = false; }
+  } finally {
+    loading = false;
+    updateCaptureButton();
+  }
 }
 
 async function apply(name, value) {
@@ -162,6 +171,7 @@ async function apply(name, value) {
   if (value === previous) return;
   revision++;
   writing = true;
+  updateCaptureButton();
   controls.disabled = true;
   notice(t("Aplicando…", "Applying…"));
   try {
@@ -179,66 +189,48 @@ async function apply(name, value) {
   } finally {
     writing = false;
     controls.disabled = !state;
+    updateCaptureButton();
   }
 }
 
-function frameStatus(label, message = "", live = false) {
-  const badge = el("live-state");
-  if (badge.textContent !== label) badge.textContent = label;
-  badge.classList.toggle("online", live);
-  el("frame-note").textContent = message;
-  el("frame-note").hidden = !message;
+function photoStatus(message, isError = false) {
+  const status = el("calibration-status");
+  status.textContent = message;
+  status.classList.toggle("error", isError);
 }
 
-async function nextFrame() {
-  if (paused || document.hidden || leaving || inFlight) return;
-  clearTimeout(timer);
-  if (loading || writing) {
-    timer = setTimeout(nextFrame, 200);
-    return;
-  }
+async function takeFramingPhoto() {
+  if (!settingsVisible || inFlight || loading || writing) return;
   const controller = new AbortController();
   inFlight = controller;
+  updateCaptureButton();
+  photoStatus(t("Tomando foto…", "Taking photo…"));
   const timeout = setTimeout(() => controller.abort(), 10000);
-  let delay = 700;
   try {
     const response = await request(endpoint + "preview", {signal: controller.signal});
     if (!response.headers.get("Content-Type")?.startsWith("image/jpeg")) throw new Error("frame");
     const blob = await response.blob();
-    if (controller.signal.aborted || paused || document.hidden || leaving) return;
+    if (controller.signal.aborted || !settingsVisible) return;
     const previous = imageUrl;
     imageUrl = URL.createObjectURL(blob);
     image.src = imageUrl;
     image.hidden = false;
+    el("grid-label").hidden = false;
     if (previous) URL.revokeObjectURL(previous);
-    frameStatus(t("En vivo", "Live"), "", true);
-    lastFrameError = "";
+    photoStatus(t("Foto de encuadre lista.", "Framing photo ready."));
   } catch (error) {
-    if (!paused && !document.hidden && !leaving) {
-      delay = 3500;
-      frameStatus(t("En espera", "Waiting"), errors[error.message] || t("Esperando una imagen nueva…", "Waiting for a fresh image…"));
-      if (error.message === "camera_offline" && lastFrameError !== error.message) load();
-      lastFrameError = error.message;
+    if (settingsVisible) {
+      photoStatus(errors[error.message] || t("No se pudo tomar la foto.", "Could not take the photo."), true);
     }
   } finally {
     clearTimeout(timeout);
     inFlight = null;
-    if (!paused && !document.hidden && !leaving) timer = setTimeout(nextFrame, delay);
+    updateCaptureButton();
   }
 }
 
-function stopFrames() {
-  clearTimeout(timer);
-  inFlight?.abort();
-}
-el("pause").addEventListener("click", () => {
-  paused = !paused;
-  el("pause").textContent = paused ? t("Reanudar vista", "Resume preview") : t("Pausar vista", "Pause preview");
-  stopFrames();
-  if (paused) frameStatus(t("En pausa", "Paused"));
-  else nextFrame();
-});
-el("grid").addEventListener("change", event => el("picture").classList.toggle("grid", event.target.checked));
+capture?.addEventListener("click", takeFramingPhoto);
+grid?.addEventListener("change", () => el("picture").classList.toggle("grid", grid.checked && Boolean(imageUrl)));
 el("cam-connect").addEventListener("click", async event => {
   const button = event.currentTarget;
   button.disabled = true;
@@ -248,20 +240,37 @@ el("cam-connect").addEventListener("click", async event => {
   } catch (error) { notice(errors[error.message] || errors.camera_offline, true); }
   finally { button.disabled = false; }
 });
-document.addEventListener("visibilitychange", () => {
-  stopFrames();
-  if (!document.hidden) { load(); nextFrame(); }
-});
+function syncSettings() {
+  const visible = settings.open && !document.hidden && !leaving;
+  if (visible === settingsVisible) return;
+  settingsVisible = visible;
+  if (visible) {
+    load();
+  } else if (inFlight) {
+    inFlight.abort();
+    photoStatus(imageUrl ? t("Foto de encuadre lista.", "Framing photo ready.") : "");
+  }
+}
+
+settings.addEventListener("toggle", syncSettings);
+document.addEventListener("visibilitychange", syncSettings);
 window.addEventListener("pagehide", () => {
   leaving = true;
-  stopFrames();
-  if (imageUrl) { URL.revokeObjectURL(imageUrl); imageUrl = null; image.removeAttribute("src"); image.hidden = true; }
+  syncSettings();
+  if (imageUrl) {
+    URL.revokeObjectURL(imageUrl);
+    imageUrl = null;
+    image.removeAttribute("src");
+    image.hidden = true;
+    el("grid-label").hidden = true;
+    el("picture").classList.remove("grid");
+    grid.checked = false;
+    photoStatus("");
+  }
 });
-window.addEventListener("pageshow", event => {
-  if (event.persisted) { leaving = false; load(); nextFrame(); }
+window.addEventListener("pageshow", () => {
+  leaving = false;
+  syncSettings();
 });
-setInterval(() => {
-  if (!controls.contains(document.activeElement) || controls.disabled) load();
-}, 15000);
-load();
-nextFrame();
+if (new URLSearchParams(location.search).get("calibrate") === "1") settings.open = true;
+syncSettings();

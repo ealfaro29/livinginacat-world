@@ -24,7 +24,7 @@ Con una copia del [firmware de Makerbase](https://github.com/makerbase-mks/MKS-D
 python3 firmware/entity-panel/host/render.py /path/to/MKS-DLC32-FIRMWARE /tmp/entity-frames
 ```
 
-El comando genera imágenes PPM de cada vista en el directorio indicado. The command writes PPM images of each view to the output directory. [Capturas nativas / Native renders](../../guides/pantallas-nativas.png) · [Licencia de la fuente / Font license](../../src/physiclaw/static/entity/OFL.txt).
+El comando genera imágenes PPM de cada vista en el directorio indicado. The command writes PPM images of each view to the output directory. [Capturas nativas / Native renders](../../guides/pantallas-nativas.png) · [Licencia de la fuente / Font license](../../src/entity/static/entity/OFL.txt).
 
 ## Firmware de la DLC32 / DLC32 firmware
 
@@ -33,6 +33,10 @@ Con PlatformIO Core 6.1.18 y la copia oficial de Makerbase, este comando compila
 ```sh
 python3 firmware/entity-panel/esp32/build.py /path/to/MKS-DLC32-FIRMWARE firmware/output/entity-ts24-corexy.bin
 ```
+
+**Doble toque por USB.** En la compilación Entity TS24 CoreXY, `$EDC` responde `[ENTITY:EDT:1]` y luego `ok`. Con el carro detenido, el planificador vacío, M5 y la escala de PWM en 1000, `$EDT` da dos pulsos de 80 ms separados por 100 ms y espera otros 200 ms con la punta levantada. El temporizador de la placa acciona la misma salida que M3/M5. Una alarma, pausa o fallo de temporización corta el gesto. El `ok` confirma que la placa completó la secuencia. Los dos contactos en el vidrio se comprueban en el teléfono. Si se pierde la respuesta después de enviar `$EDT`, comprobá el resultado antes de volver a tocar.
+
+**Double tap over USB.** On the Entity TS24 CoreXY build, `$EDC` replies `[ENTITY:EDT:1]` followed by `ok`. With the carriage stationary, planner empty, M5 active and PWM scale set to 1000, `$EDT` issues two 80 ms strikes separated by 100 ms, followed by a 200 ms release. The board timer drives the same output as M3/M5. An alarm, hold or timing failure cuts the gesture short. The `ok` acknowledges that the board completed the sequence. Verify both glass contacts on the phone. If the reply is lost after sending `$EDT`, check the result before touching again.
 
 **Instalación.** Para esta DLC32, la partición de aplicación empieza en `0x10000` y mide `0x300000` bytes. Antes de escribir, registrá la posición estacionada, la configuración GRBL y la calibración. Detené el servicio que ocupa el USB, guardá los 8 MiB completos de la memoria y verificá la copia y la tabla de particiones. Escribí únicamente la imagen de aplicación en su partición y verificá la lectura. La copia completa del mismo dispositivo permite recuperar su programa y sus ajustes anteriores. El servicio de Entity activa el envío de estado con `ENTITY_MKS_PANEL=1`. La ruta local `/entity/display/state` informa la última vista dibujada, los refrescos completados y los toques de navegación.
 

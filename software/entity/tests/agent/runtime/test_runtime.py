@@ -13,16 +13,16 @@ import logging
 import pytest
 import respx
 
-from physiclaw.agent.runtime import hook, runtime
-from physiclaw.agent.runtime.hook import Trigger
-from physiclaw.agent.runtime.runtime import Runtime, _check_ready, _maybe_await
+from entity.agent.runtime import hook, runtime
+from entity.agent.runtime.hook import Trigger
+from entity.agent.runtime.runtime import Runtime, _check_ready, _maybe_await
 
 
 @pytest.fixture(autouse=True)
 def _reset(monkeypatch: pytest.MonkeyPatch) -> None:
     hook.clear()
     monkeypatch.setattr(runtime, "_client", None)
-    monkeypatch.setenv("PHYSICLAW_SERVER", "http://test.host:8048")
+    monkeypatch.setenv("ENTITY_SERVER", "http://test.host:8048")
 
 
 # ---------- _maybe_await ----------
@@ -160,7 +160,7 @@ async def test_start_warns_only_once_per_blip(
     mocker.patch.object(runtime, "load_hooks")
     mocker.patch.object(runtime, "check_hooks", return_value=[])
 
-    with caplog.at_level(logging.WARNING, logger="physiclaw.agent.runtime.runtime"):
+    with caplog.at_level(logging.WARNING, logger="entity.agent.runtime.runtime"):
         await rt.start()
 
     warnings = [r for r in caplog.records if "status poll failed" in r.getMessage()]
@@ -182,10 +182,10 @@ async def test_start_logs_ready_transition(
     mocker.patch.object(runtime, "load_hooks")
     mocker.patch.object(runtime, "check_hooks", return_value=[])
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.agent.runtime.runtime"):
+    with caplog.at_level(logging.INFO, logger="entity.agent.runtime.runtime"):
         await rt.start()
 
-    assert any("physiclaw ready=True" in r.getMessage() for r in caplog.records)
+    assert any("entity ready=True" in r.getMessage() for r in caplog.records)
     assert any("[X]" in r.getMessage() for r in caplog.records)
 
 
@@ -212,7 +212,7 @@ async def test_start_exception_in_tick_logs_and_continues(
 
     mocker.patch.object(runtime, "check_hooks", side_effect=_check_hooks)
 
-    with caplog.at_level(logging.ERROR, logger="physiclaw.agent.runtime.runtime"):
+    with caplog.at_level(logging.ERROR, logger="entity.agent.runtime.runtime"):
         await rt.start()
 
     assert any(
@@ -248,7 +248,7 @@ async def test_unproductive_sessions_back_off_the_wake_cadence(mocker) -> None:
     # STUCK/no-close streaks double the post-react cooldown (capped);
     # a DONE close resets it. A dead phone costs backoff windows, not a
     # full session per watchdog blip.
-    from physiclaw.agent.runtime.contract import SessionOutcome
+    from entity.agent.runtime.contract import SessionOutcome
 
     outcomes = [
         SessionOutcome(status="STUCK"),
@@ -305,7 +305,7 @@ def _backoff_rt(mocker, react, *, stop_after: int):
 
 @pytest.mark.asyncio
 async def test_backoff_caps_at_cap_seconds(mocker) -> None:
-    from physiclaw.agent.runtime.contract import SessionOutcome
+    from entity.agent.runtime.contract import SessionOutcome
 
     outcome = SessionOutcome(status="STUCK")
     rt, sleeps = _backoff_rt(mocker, lambda _t: outcome, stop_after=3)
@@ -328,7 +328,7 @@ async def test_legacy_none_react_stays_flat(mocker) -> None:
 
 
 async def _run_failures(mocker, count, cooldown):
-    from physiclaw.agent.runtime.contract import SessionOutcome
+    from entity.agent.runtime.contract import SessionOutcome
 
     remaining = count
     sleeps = []
@@ -368,7 +368,7 @@ async def test_regression_long_failure_streak_keeps_every_cooldown(
 ):
     import logging
 
-    with caplog.at_level(logging.ERROR, logger="physiclaw.agent.runtime.runtime"):
+    with caplog.at_level(logging.ERROR, logger="entity.agent.runtime.runtime"):
         sleeps = await _run_failures(mocker, 1100, base)
 
     assert len(sleeps) == 2200
@@ -422,7 +422,7 @@ async def test_start_preserves_readiness_across_blips_and_resumes(mocker, caplog
 
     assert ready.call_count == 5
     assert received == [Trigger(description="wake", source="phone")] * 2
-    assert [r.args[0] for r in caplog.records if "physiclaw ready=" in r.msg] == [
+    assert [r.args[0] for r in caplog.records if "entity ready=" in r.msg] == [
         False,
         True,
     ]

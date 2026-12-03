@@ -1,9 +1,9 @@
-"""Tests for `physiclaw.common.proxy` — proxy env normalization.
+"""Tests for `entity.common.proxy` — proxy env normalization.
 
 The regression under guard: on Linux with a VPN on, `all_proxy=
 socks://127.0.0.1:7897` (GNOME / Clash Verge convention) made httpx
 raise `ValueError: Unknown scheme for proxy URL` inside every
-`trust_env=True` client, so `physiclaw models discover <provider>`
+`trust_env=True` client, so `entity models discover <provider>`
 died before sending a single byte.
 """
 
@@ -12,7 +12,7 @@ import os
 import httpx
 import pytest
 
-from physiclaw.common.proxy import normalize_proxy_env
+from entity.common.proxy import normalize_proxy_env
 
 
 @pytest.mark.parametrize("var", ["all_proxy", "ALL_PROXY", "http_proxy", "HTTPS_PROXY"])

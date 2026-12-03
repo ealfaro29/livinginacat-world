@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.macros.runlog` — the per-step forensic
+"""Tests for `entity.macros.runlog` — the per-step forensic
 log: run ids, the per-run dir layout (events.jsonl + images/), event
 shapes, and the fail-open posture."""
 
@@ -7,8 +7,8 @@ from __future__ import annotations
 import json
 import re
 
-from physiclaw.common import paths
-from physiclaw.macros import runlog
+from entity.common import paths
+from entity.macros import runlog
 
 IMAGE = {"type": "image", "mime_type": "image/jpeg", "data": "aGk="}
 

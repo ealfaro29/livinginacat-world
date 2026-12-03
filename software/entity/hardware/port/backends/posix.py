@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, TextIO
 
 CANCELLATION_MARKER_REQUIRED = False
-_LOCK_FD_ENV = "PHYSICLAW_HW_LOCK_FD"
+_LOCK_FD_ENV = "ENTITY_HW_LOCK_FD"
 
 
 @cache

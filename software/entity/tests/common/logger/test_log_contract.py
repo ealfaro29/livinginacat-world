@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from physiclaw.common import log_style
-from physiclaw.common.logger import setup_logging
+from entity.common import log_style
+from entity.common.logger import setup_logging
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -22,8 +22,8 @@ def isolated_logs(monkeypatch):
     root = logging.getLogger()
     monkeypatch.setattr(root, "handlers", [])
     monkeypatch.setattr(root, "level", root.level)
-    monkeypatch.delenv("PHYSICLAW_LOG_COMPONENTS", raising=False)
-    monkeypatch.delenv("PHYSICLAW_LOG_FORMAT", raising=False)
+    monkeypatch.delenv("ENTITY_LOG_COMPONENTS", raising=False)
+    monkeypatch.delenv("ENTITY_LOG_FORMAT", raising=False)
     yield root
     for handler in root.handlers:
         handler.close()
@@ -31,9 +31,9 @@ def isolated_logs(monkeypatch):
 
 @pytest.mark.parametrize("tag", ["cli", "runtime", "studio", "diagnostic", "vision"])
 def test_every_surface_uses_one_json_envelope(isolated_logs, monkeypatch, capsys, tag):
-    monkeypatch.setenv("PHYSICLAW_LOG_FORMAT", "json")
+    monkeypatch.setenv("ENTITY_LOG_FORMAT", "json")
     log_style.configure_console(tag)
-    logging.getLogger("physiclaw.example").info("Ready\nfor work")
+    logging.getLogger("entity.example").info("Ready\nfor work")
     captured = capsys.readouterr()
     (line,) = captured.err.splitlines()
     record = json.loads(line)
@@ -46,7 +46,7 @@ def test_every_surface_uses_one_json_envelope(isolated_logs, monkeypatch, capsys
             "event": "log.message",
             "service": tag,
             "level": "info",
-            "logger": "physiclaw.example",
+            "logger": "entity.example",
             "message": "Ready\nfor work",
         }.items()
     )
@@ -62,12 +62,12 @@ def test_reconfiguration_replaces_own_handlers_and_preserves_host_capture(
     setup_logging("cli", file_dir=tmp_path, force=False)
     prior = list(isolated_logs.handlers)
     setup_logging("studio", file_dir=tmp_path, force=False)
-    logging.getLogger("physiclaw.studio").info("Open Studio", extra={"console": True})
+    logging.getLogger("entity.studio").info("Open Studio", extra={"console": True})
     assert host_handler in isolated_logs.handlers
     assert captured.getvalue().count("Open Studio") == 1
     assert capsys.readouterr().err.count("Open Studio") == 1
     assert all(
-        not getattr(handler, "_physiclaw_managed", False)
+        not getattr(handler, "_entity_managed", False)
         or handler not in isolated_logs.handlers
         for handler in prior
     )
@@ -97,7 +97,7 @@ def test_exception_details_follow_one_console_policy(
     try:
         raise OSError("port unavailable")
     except OSError:
-        logging.getLogger("physiclaw.studio").exception("Cannot start Studio")
+        logging.getLogger("entity.studio").exception("Cannot start Studio")
     console = capsys.readouterr().err
     saved = (tmp_path / "studio.log").read_text(encoding="utf-8")
     assert "OSError: port unavailable" in console
@@ -111,7 +111,7 @@ async def test_failure_bursts_keep_every_traceback_on_disk_without_console_repea
 ):
     setup_logging("runtime", file_dir=tmp_path, file_level=logging.DEBUG, force=False)
     if source == "hook":
-        from physiclaw.agent.runtime import hook
+        from entity.agent.runtime import hook
 
         monkeypatch.setattr(hook, "_hooks", [])
         monkeypatch.setattr(hook, "_failures", {})
@@ -136,7 +136,7 @@ async def test_failure_bursts_keep_every_traceback_on_disk_without_console_repea
         failure_event, recovery_event = "hook.failed", "hook.recovered"
         failure_notice, recovery_notice = "Hook watch failed", "Hook watch recovered"
     else:
-        from physiclaw.core.hardware.frame_reader import FrameReader
+        from entity.core.hardware.frame_reader import FrameReader
 
         def read_frame():
             raise RuntimeError("offline")
@@ -173,8 +173,8 @@ async def test_poll_failures_keep_changed_causes_and_repeated_tracebacks(
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
 
-    from physiclaw.agent.hooks import poll
-    from physiclaw.agent.runtime import runtime
+    from entity.agent.hooks import poll
+    from entity.agent.runtime import runtime
 
     setup_logging("runtime", file_dir=tmp_path, file_level=logging.DEBUG, force=False)
     outcomes = [
@@ -243,15 +243,15 @@ async def test_model_failures_save_the_full_exception_chain(
     from types import SimpleNamespace
     from unittest.mock import AsyncMock, MagicMock
 
-    from physiclaw.agent.engine.loop import _call_producer
-    from physiclaw.agent.engine.output import ActionCatalog
-    from physiclaw.agent.engine.policy import default_policies
-    from physiclaw.agent.engine.provenance import PluginBinding
-    from physiclaw.agent.engine.session import Session
-    from physiclaw.agent.llm.producer import LLMProducer
-    from physiclaw.common.provider_errors import ProviderTransientError
-    from physiclaw.conductor.micro.channel import MicroCaller
-    from physiclaw.conductor.micro.decision import AGENT_FIELDS, MicroRequest
+    from entity.agent.engine.loop import _call_producer
+    from entity.agent.engine.output import ActionCatalog
+    from entity.agent.engine.policy import default_policies
+    from entity.agent.engine.provenance import PluginBinding
+    from entity.agent.engine.session import Session
+    from entity.agent.llm.producer import LLMProducer
+    from entity.common.provider_errors import ProviderTransientError
+    from entity.conductor.micro.channel import MicroCaller
+    from entity.conductor.micro.decision import AGENT_FIELDS, MicroRequest
 
     setup_logging("runtime", file_dir=tmp_path, file_level=logging.DEBUG, force=False)
 
@@ -288,7 +288,7 @@ async def test_model_failures_save_the_full_exception_chain(
         )
         run.plugins = (
             PluginBinding(
-                "physiclaw.llm",
+                "entity.llm",
                 LLMProducer(
                     provider,
                     run,
@@ -336,21 +336,21 @@ def test_color_disabled_consistently(monkeypatch, env):
 
 
 def test_real_cli_keeps_payload_stdout_and_records_errors(
-    isolated_logs, monkeypatch, physiclaw_home
+    isolated_logs, monkeypatch, entity_home
 ):
-    from physiclaw.cli import app
+    from entity.cli import app
 
-    monkeypatch.setenv("PHYSICLAW_LOG_FORMAT", "json")
+    monkeypatch.setenv("ENTITY_LOG_FORMAT", "json")
     runner = CliRunner()
     result = runner.invoke(app, ["config", "path"])
     assert result.exit_code == 0
-    assert result.stdout.strip() == str(physiclaw_home / "config.toml")
+    assert result.stdout.strip() == str(entity_home / "config.toml")
     assert result.stderr == ""
     result = runner.invoke(app, ["config", "get", "missing.value"])
     assert result.exit_code != 0 and result.stdout == ""
     (record,) = [json.loads(line) for line in result.stderr.splitlines()]
     assert record["event"] == "process.error" and record["service"] == "cli"
-    saved = (physiclaw_home / "log" / "cli.log").read_text(encoding="utf-8")
+    saved = (entity_home / "log" / "cli.log").read_text(encoding="utf-8")
     assert saved.count(record["message"]) == 1
 
 
@@ -387,7 +387,7 @@ def test_serial_diagnostics_use_shared_output_without_touching_hardware(
 def test_processes_do_not_install_competing_log_formats():
     """A new entry point must reuse the shared renderer instead of drifting."""
     offenders = []
-    for path in (ROOT / "src" / "physiclaw").rglob("*.py"):
+    for path in (ROOT / "src" / "entity").rglob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call) or not isinstance(

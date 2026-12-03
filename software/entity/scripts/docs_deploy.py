@@ -231,6 +231,10 @@ def main(argv=None):
         help="parent directory for per-run reports (default: %(default)s)",
     )
     args = parser.parse_args(argv)
+    if not args.check_only:
+        parser.error(
+            "This Entity checkout supports --check-only for historical upstream site assets."
+        )
     if args.hardware_tag and not re.fullmatch(
         re.escape(PREFIX) + r"\d+(?:\.\d+)*", args.hardware_tag
     ):

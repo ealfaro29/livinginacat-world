@@ -29,7 +29,7 @@ from hardware.log_style import (
     EventFileHandler,
 )
 
-CRASH_LOG_ENV = "PHYSICLAW_HW_CRASH_LOG"
+CRASH_LOG_ENV = "ENTITY_HW_CRASH_LOG"
 
 
 class BuildLog:

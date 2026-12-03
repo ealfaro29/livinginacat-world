@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from physiclaw.agent.layout import KeyboardTracker
-from physiclaw.common import paths
+from entity.agent.layout import KeyboardTracker
+from entity.common import paths
 
 
 @pytest.mark.parametrize("before", ["up", "down", "unknown"])

@@ -18,18 +18,18 @@ from conductor_fakes import (
     write_pack,
 )
 
-from physiclaw.common import paths
-from physiclaw.common.log_style import FailureState
-from physiclaw.common.logger import setup_logging
-from physiclaw.conductor.drive import setup
-from physiclaw.conductor.load import channel
-from physiclaw.conductor.load.pack import (
+from entity.common import paths
+from entity.common.log_style import FailureState
+from entity.common.logger import setup_logging
+from entity.conductor.drive import setup
+from entity.conductor.load import channel
+from entity.conductor.load.pack import (
     discover,
     load_pack,
     playbook_gap,
     scan_playbooks,
 )
-from physiclaw.conductor.walk import suspension
+from entity.conductor.walk import suspension
 
 DISABLED_MACRO = "enabled: false\n" + PACK_MACRO.format(name="open-app")
 
@@ -38,7 +38,7 @@ DISABLED_MACRO = "enabled: false\n" + PACK_MACRO.format(name="open-app")
 def wake_log(caplog: pytest.LogCaptureFixture, monkeypatch) -> pytest.LogCaptureFixture:
     monkeypatch.setattr(channel, "_channel_failure", FailureState())
     monkeypatch.setattr(channel, "_boot_failure", FailureState())
-    caplog.set_level(logging.DEBUG, logger="physiclaw.conductor")
+    caplog.set_level(logging.DEBUG, logger="entity.conductor")
     return caplog
 
 
@@ -235,9 +235,9 @@ def test_live_playbooks_warn_once_with_fallback_and_action(
     assert "WARN" in notice
     assert "Playbook" in notice and "using the task model" in notice
     action = (
-        "physiclaw playbooks init channel/<im>"
+        "entity playbooks init channel/<im>"
         if channel_gap == "no pack 'channel' on disk"
-        else "physiclaw playbooks check"
+        else "entity playbooks check"
     )
     assert action in notice
     assert "Phone messaging" not in notice

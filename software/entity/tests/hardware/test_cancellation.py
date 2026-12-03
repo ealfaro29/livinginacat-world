@@ -126,9 +126,9 @@ cli._DELEGATED['build'] = ['-u', '-c', {dispatcher!r}]
 raise SystemExit(cli.main(['build']))
 """
     expected_workers = 2 if mode == "dispatch" else 1
-    env = {**os.environ, "PHYSICLAW_HW_OUTPUT": str(output)}
+    env = {**os.environ, "ENTITY_HW_OUTPUT": str(output)}
     # Release preparation may have its own cancellation scope.
-    env.pop("PHYSICLAW_HW_CANCEL_FILE", None)
+    env.pop("ENTITY_HW_CANCEL_FILE", None)
     with owned_process(
         [sys.executable, "-u", "-c", wrapper],
         env=env,
@@ -274,7 +274,7 @@ raise SystemExit(rc)
 """
     result = subprocess.run(
         [sys.executable, "-c", script],
-        env={**os.environ, "PHYSICLAW_HW_OUTPUT": str(tmp_path)},
+        env={**os.environ, "ENTITY_HW_OUTPUT": str(tmp_path)},
         capture_output=True,
         text=True,
         timeout=PROCESS_TIMEOUT,
@@ -402,7 +402,7 @@ def test_ctrl_c_during_delegated_import_has_no_traceback(tmp_path):
     )
     env = {
         **os.environ,
-        "PHYSICLAW_HW_OUTPUT": str(tmp_path / "output"),
+        "ENTITY_HW_OUTPUT": str(tmp_path / "output"),
         "PYTHONPATH": str(tmp_path) + os.pathsep + os.environ.get("PYTHONPATH", ""),
     }
     result = subprocess.run(
@@ -443,11 +443,11 @@ raise SystemExit(cli.main([{command!r}]))
 """
     env = {
         **os.environ,
-        "PHYSICLAW_HW_OUTPUT": str(tmp_path / "output"),
+        "ENTITY_HW_OUTPUT": str(tmp_path / "output"),
         "PYTHONPATH": str(tmp_path) + os.pathsep + os.environ.get("PYTHONPATH", ""),
     }
     # Release preparation can run this suite with its own cancellation marker.
-    env.pop("PHYSICLAW_HW_CANCEL_FILE", None)
+    env.pop("ENTITY_HW_CANCEL_FILE", None)
     with owned_process(
         [sys.executable, "-c", script],
         env=env,

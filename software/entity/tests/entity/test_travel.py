@@ -4,12 +4,12 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 
-from physiclaw.core.calibration.parking import parking_positions, validate_taught_travel
-from physiclaw.core.calibration.state import Calibration
-from physiclaw.core.geometry.travel import contains
-from physiclaw.core.hardware.arm import StylusArm
-from physiclaw.core.orchestration.rig import HardwareRig
-from physiclaw.entity.travel import operate
+from entity.core.calibration.parking import parking_positions, validate_taught_travel
+from entity.core.calibration.state import Calibration
+from entity.core.geometry.travel import contains
+from entity.core.hardware.arm import StylusArm
+from entity.core.orchestration.rig import HardwareRig
+from entity.entity.travel import operate
 
 MATRIX = np.array([[66.0, 0.0, -33.0], [0.0, -142.0, 71.0]])
 POINTS = {

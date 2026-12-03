@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.runtime.hook` — hook registry.
+"""Tests for `entity.agent.runtime.hook` — hook registry.
 
 Accepted mutation variants: type-only aliases, diagnostic wording, a falsy
 loaded flag, and equivalent final-component indexing on qualified names.
@@ -12,8 +12,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from physiclaw.agent.runtime import hook
-from physiclaw.agent.runtime.hook import Trigger, check_hooks, clear, register
+from entity.agent.runtime import hook
+from entity.agent.runtime.hook import Trigger, check_hooks, clear, register
 
 
 @pytest.fixture(autouse=True)
@@ -130,7 +130,7 @@ async def test_check_hooks_logs_exception_and_continues(
     def survives() -> Trigger | None:
         return Trigger(description="survived")
 
-    with caplog.at_level(logging.ERROR, logger="physiclaw.agent.runtime.hook"):
+    with caplog.at_level(logging.ERROR, logger="entity.agent.runtime.hook"):
         out = await check_hooks()
 
     assert out == [Trigger(description="survived")]
@@ -265,7 +265,7 @@ def test_load_hooks_logs_loaded_module_name(
     info.name = f"{hook.HOOKS_PACKAGE}.cron"
     mocker.patch.object(hook.pkgutil, "iter_modules", return_value=[info])
 
-    with caplog.at_level(logging.DEBUG, logger="physiclaw.agent.runtime.hook"):
+    with caplog.at_level(logging.DEBUG, logger="entity.agent.runtime.hook"):
         hook.load_hooks()
 
     expected = f"loaded hook module: {hook.HOOKS_PACKAGE}.cron"
@@ -310,7 +310,7 @@ def test_load_hooks_logs_but_continues_on_module_import_failure(
     fake_modinfos[0].name = f"{hook.HOOKS_PACKAGE}.broken"
     mocker.patch.object(hook.pkgutil, "iter_modules", return_value=fake_modinfos)
 
-    with caplog.at_level(logging.ERROR, logger="physiclaw.agent.runtime.hook"):
+    with caplog.at_level(logging.ERROR, logger="entity.agent.runtime.hook"):
         hook.load_hooks()  # must not raise
 
     expected = f"failed to load hook module: {hook.HOOKS_PACKAGE}.broken"
@@ -370,6 +370,6 @@ def test_fresh_hook_loader_discovers_public_modules_once(
     state["load_hooks"]()
 
     assert [call.args[0] for call in imported.call_args_list] == [
-        "physiclaw.agent.hooks",
-        "physiclaw.agent.hooks.visible",
+        "entity.agent.hooks",
+        "entity.agent.hooks.visible",
     ]

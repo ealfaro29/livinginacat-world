@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.orchestration.perception` — Perception.
+"""Tests for `entity.core.orchestration.perception` — Perception.
 
 Lazy detectors, frame acquisition, the watchdog poll, and the exposure
 tune. Uses a real HardwareRig with mocked devices (conftest `wire_rig`)
@@ -13,9 +13,9 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-from physiclaw.core.orchestration import perception as perception_mod
-from physiclaw.core.orchestration.perception import Perception
-from physiclaw.core.orchestration.rig import HardwareRig
+from entity.core.orchestration import perception as perception_mod
+from entity.core.orchestration.perception import Perception
+from entity.core.orchestration.rig import HardwareRig
 from tests.timing_helpers import WAIT_TIMEOUT
 
 # ---------- Fixtures ----------
@@ -124,7 +124,7 @@ def test_camera_view_returns_frame(rig, per: Perception) -> None:
 def test_cropped_snapshot_preserves_the_selected_pixels_publication_time(
     mocker, rig, per
 ):
-    from physiclaw.core.hardware.frame_reader import PublishedFrame
+    from entity.core.hardware.frame_reader import PublishedFrame
 
     frame = np.zeros((4, 4, 3), dtype=np.uint8)
     cropped = np.zeros((2, 2, 3), dtype=np.uint8)
@@ -299,7 +299,7 @@ def test_watch_polls_watchdog_with_frame(rig, per: Perception) -> None:
 
 
 def _tune_ok() -> object:
-    from physiclaw.core.hardware.exposure import TuneResult
+    from entity.core.hardware.exposure import TuneResult
 
     return TuneResult(mode="auto", exposure=None, ok=True, detail="in band")
 
@@ -350,7 +350,7 @@ def test_tune_exposure_runs_converge_and_releases_lock(
 
     conv.assert_called_once()
     kwargs = conv.call_args.kwargs
-    from physiclaw.common.config import CONFIG
+    from entity.common.config import CONFIG
 
     assert kwargs["start"] == CONFIG.camera.exposure
     assert kwargs["prefer_auto"] == CONFIG.camera.auto_exposure
@@ -418,13 +418,13 @@ def test_tune_exposure_swallows_converge_crash(mocker, rig, per: Perception) -> 
 
 
 def _report(median: float = 120.0, clip: float = 0.0) -> object:
-    from physiclaw.core.vision.quality import QualityReport
+    from entity.core.vision.quality import QualityReport
 
     return QualityReport(sharpness=500.0, clip_pct=clip, median_luma=median)
 
 
 def _deferred() -> object:
-    from physiclaw.core.hardware.exposure import TuneResult
+    from entity.core.hardware.exposure import TuneResult
 
     return TuneResult(
         mode="auto", exposure=None, ok=False, detail="deferred", deferred=True
@@ -628,7 +628,7 @@ def test_tune_now_stalled_publications_defer_after_one_bounded_wait(rig, per):
 
 
 def _blurry_report() -> object:
-    from physiclaw.core.vision.quality import QualityReport
+    from entity.core.vision.quality import QualityReport
 
     return QualityReport(sharpness=20.0, clip_pct=0.0, median_luma=120.0)
 
@@ -695,7 +695,7 @@ def test_regression_retune_thread_failure_does_not_disable_future_retunes(
 
 
 def _keypad_ocr(mocker, rig, results):
-    from physiclaw.core.calibration import Calibration
+    from entity.core.calibration import Calibration
 
     identity = np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
     rig.calibration = Calibration(
@@ -730,7 +730,7 @@ def test_regression_keypad_poll_does_not_start_ocr_after_deadline(mocker, rig, p
 
 
 def test_regression_keypad_poll_rejects_offscreen_inferred_digit(mocker, rig, per):
-    from physiclaw.core.vision.ocr import TextResult
+    from entity.core.vision.ocr import TextResult
 
     _keypad_ocr(
         mocker,
@@ -775,7 +775,7 @@ def test_stuck_dark_scene_schedules_nothing_under_the_hold(
     # The deferral recorded the scene's darkness — an unchanged scene
     # re-proves nothing (the thrash bound for sessions staring at a
     # sleeping phone).
-    from physiclaw.core.hardware import exposure as exposure_mod
+    from entity.core.hardware import exposure as exposure_mod
 
     rig._cam.exposure_tunable = True
     per._last_tune = exposure_mod.TuneResult(
@@ -942,7 +942,7 @@ def test_regression_keypad_capture_crossing_deadline_does_not_start_ocr(
 
 
 def test_keypad_zero_timeout_still_reads_the_current_frame(mocker, rig, per):
-    from physiclaw.core.vision.ocr import TextResult
+    from entity.core.vision.ocr import TextResult
 
     reader = _keypad_ocr(
         mocker,

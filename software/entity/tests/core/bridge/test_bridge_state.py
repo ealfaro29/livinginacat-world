@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.bridge.state` — thread-safe LAN bridge.
+"""Tests for `entity.core.bridge.state` — thread-safe LAN bridge.
 
 The class wraps shared state behind a `threading.Lock` and uses two
 `threading.Event` instances for the clipboard / screenshot signals.
@@ -36,8 +36,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from physiclaw.core.bridge import state as state_mod
-from physiclaw.core.bridge.state import BridgeState
+from entity.core.bridge import state as state_mod
+from entity.core.bridge.state import BridgeState
 from tests.timing_helpers import WAIT_TIMEOUT
 
 

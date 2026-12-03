@@ -65,7 +65,7 @@ hardware/output/
 *.step
 *.stl
 
-# Cloudflare Pages deploy hook for the docs site (secret; read by make docs-deploy)
+# Credentials from historical upstream checkouts
 .docs-deploy-hook
 
 # Operator state and machine credentials

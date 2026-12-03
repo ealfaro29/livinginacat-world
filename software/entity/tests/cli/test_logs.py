@@ -1,4 +1,4 @@
-"""Tests for `physiclaw logs` — session listing and inspection.
+"""Tests for `entity logs` — session listing and inspection.
 
 Accepted mutation survivors change wording, indentation/Unicode escaping,
 missing-field placeholders, or display truncation by one character. Temporary
@@ -21,7 +21,7 @@ from hypothesis import strategies as st
 from symlink_helpers import symlink_to
 from typer.testing import CliRunner
 
-from physiclaw.cli import app
+from entity.cli import app
 
 runner = CliRunner()
 
@@ -56,8 +56,8 @@ def _summary(sid: str, sentinel: str = "DONE", recap: str = "ok") -> dict:
 
 
 @pytest.fixture
-def sessions(physiclaw_home) -> Path:
-    from physiclaw.common import paths
+def sessions(entity_home) -> Path:
+    from entity.common import paths
 
     d = paths.sessions_dir()
     d.mkdir(parents=True, exist_ok=True)
@@ -232,7 +232,7 @@ def test_save_packs_session_zip_with_privacy_notice(
     result = runner.invoke(app, ["logs", "ab12cd", "--save"])
 
     assert result.exit_code == 0
-    out = tmp_path / "physiclaw-session-20260710_090000_ab12cd.zip"
+    out = tmp_path / "entity-session-20260710_090000_ab12cd.zip"
     assert out.is_file()
     names = set(zipfile.ZipFile(out).namelist())
     assert "20260710_090000_ab12cd/summary.json" in names
@@ -268,8 +268,8 @@ def test_detail_view_hints_at_review_and_save(sessions: Path) -> None:
 
     result = runner.invoke(app, ["logs", "ab12cd"])
 
-    assert "physiclaw studio --review --session ab12cd" in result.output
-    assert "physiclaw logs ab12cd --save" in result.output
+    assert "entity studio --review --session ab12cd" in result.output
+    assert "entity logs ab12cd --save" in result.output
 
 
 def test_save_accepts_destination_dir(sessions: Path, tmp_path, monkeypatch) -> None:
@@ -281,7 +281,7 @@ def test_save_accepts_destination_dir(sessions: Path, tmp_path, monkeypatch) -> 
     result = runner.invoke(app, ["logs", "ab12cd", "--save", str(dest)])
 
     assert result.exit_code == 0
-    assert (dest / "physiclaw-session-20260710_090000_ab12cd.zip").is_file()
+    assert (dest / "entity-session-20260710_090000_ab12cd.zip").is_file()
 
 
 def test_save_accepts_explicit_zip_path(sessions: Path, tmp_path, monkeypatch) -> None:
@@ -313,7 +313,7 @@ def test_save_zip_embeds_format_readme(sessions: Path, tmp_path, monkeypatch) ->
 
     runner.invoke(app, ["logs", "ab12cd", "--save"])
 
-    z = zipfile.ZipFile(tmp_path / "physiclaw-session-20260710_090000_ab12cd.zip")
+    z = zipfile.ZipFile(tmp_path / "entity-session-20260710_090000_ab12cd.zip")
     readme = z.read("20260710_090000_ab12cd/README.md").decode("utf-8")
     assert "events.jsonl" in readme
     # arcnames are forward-slashed on every platform
@@ -327,7 +327,7 @@ def test_logs_list_orders_by_mtime_across_sid_formats(sessions: Path) -> None:
     import os
     import time as time_mod
 
-    from physiclaw.agent.trace.store import recent_sessions
+    from entity.agent.trace.store import recent_sessions
 
     old = _write_session(sessions, "20260717_090000_aaaaaa")
     new = _write_session(sessions, "20260717-100000-bbbbbb")
@@ -450,7 +450,7 @@ def test_logs_usage_includes_native_decisions_and_exposes_unknown_counts(session
 
 
 def test_usage_with_rates_reports_partial_cost_as_unknown(sessions, capsys):
-    from physiclaw.cli.logs import _show_usage
+    from entity.cli.logs import _show_usage
 
     sd = _write_session(sessions, "cost-abc123")
     events = [
@@ -635,8 +635,8 @@ def test_regression_save_inside_session_excludes_previous_archive(sessions):
         assert z.testzip() is None
     assert "save-abc123/backup.zip" not in names
     assert "save-abc123/events.jsonl" in names
-    assert not any(".physiclaw-session-" in name for name in names)
-    assert not list(directory.glob(".physiclaw-session-*"))
+    assert not any(".entity-session-" in name for name in names)
+    assert not list(directory.glob(".entity-session-*"))
 
 
 def test_regression_save_refuses_to_replace_session_source(sessions):
@@ -697,7 +697,7 @@ def test_regression_save_failure_preserves_previous_archive(
     assert result.exit_code == 1
     assert "could not save session" in result.output
     assert out.read_bytes() == original
-    assert not list(tmp_path.glob(".physiclaw-session-*"))
+    assert not list(tmp_path.glob(".entity-session-*"))
 
 
 @pytest.mark.parametrize(

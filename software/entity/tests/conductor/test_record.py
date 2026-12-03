@@ -7,9 +7,9 @@ from __future__ import annotations
 
 from conductor_fakes import Sink
 
-from physiclaw.conductor.bench import runs
-from physiclaw.conductor.walk.record import Record
-from physiclaw.conductor.walk.walklog import Outcome
+from entity.conductor.bench import runs
+from entity.conductor.walk.record import Record
+from entity.conductor.walk.walklog import Outcome
 
 
 class _Broken:
@@ -102,8 +102,8 @@ def test_a_failing_sink_never_stops_the_record() -> None:
 def test_a_reading_is_an_event_beside_its_tool_result() -> None:
     from conductor_fakes import Sink
 
-    from physiclaw.conductor.spec.match import Reading, Verdict
-    from physiclaw.conductor.walk.record import Record
+    from entity.conductor.spec.match import Reading, Verdict
+    from entity.conductor.walk.record import Record
 
     sink = Sink()
     verdict = Verdict(

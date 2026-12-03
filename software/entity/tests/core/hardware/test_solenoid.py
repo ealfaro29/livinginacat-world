@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.hardware.solenoid` — the Z-actuator driver.
+"""Tests for `entity.core.hardware.solenoid` — the Z-actuator driver.
 
 `Solenoid` depends only on two transport callables (`send` + `dwell`), so we
 exercise it with a tiny recorder that captures the exact command sequence —
@@ -14,7 +14,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.core.hardware.solenoid import Solenoid
+from entity.core.hardware.solenoid import Solenoid
 
 
 class Boom(RuntimeError):
@@ -226,14 +226,25 @@ def test_init_accepts_hold_below_hit(rec: Recorder, hold: int) -> None:
 # ---------- coil is forced off on any mid-gesture failure ----------
 
 
-def test_tap_forces_coil_off_when_dwell_raises(rec: Recorder) -> None:
+@pytest.mark.parametrize("fail_at", ["contact", "slide"])
+def test_home_page_hold_releases_if_contact_or_slide_raises(fail_at):
+    rec = Recorder(fail_on=lambda op, cmd: fail_at == "contact" and cmd == "M3 S750")
+    sol = Solenoid(send=rec.send, dwell=rec.dwell)
+    with pytest.raises(Boom):
+        with sol.held(at_hold_duty=True):
+            raise Boom("failed on slide")
+    assert rec.calls == [("send", "M3 S750", False), ("send", "M5", False), ("dwell", 0.2)]
+
+
+@pytest.mark.parametrize(("reduced", "dwell", "strike"), [(False, 0.08, "M3 S1000"), (True, 0.04, "M3 S750")])
+def test_tap_forces_coil_off_when_dwell_raises(rec: Recorder, reduced, dwell, strike) -> None:
     rec._fail_on = lambda op, _p: op == "dwell"  # GRBL stalls during the tap
     sol = Solenoid(send=rec.send, dwell=rec.dwell)
 
     with pytest.raises(Boom):
-        sol.tap(0.08)
+        sol.tap(dwell, at_hold_duty=reduced)
 
-    assert rec.sends[0] == "M3 S1000"  # coil was energized
+    assert rec.sends[0] == strike  # coil was energized
     assert rec.sends[-1] == "M5"  # ...and forced off despite the failure
 
 

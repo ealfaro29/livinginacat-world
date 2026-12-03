@@ -1,17 +1,17 @@
 """Tests for the source-tree pack layer (`paths.source_root` and the
-search paths built on it) — the dev convenience: running physiclaw from
+search paths built on it) — the dev convenience: running entity from
 a checkout makes the repo's `playbooks/` (and `macros/`, if present)
-loadable without an install step, while setting `PHYSICLAW_HOME` turns the
+loadable without an install step, while setting `ENTITY_HOME` turns the
 layer off at import (`paths.SOURCE_LAYER`) so tests and probes see
 exactly the home they built."""
 
 from __future__ import annotations
 
-from physiclaw.common import paths
+from entity.common import paths
 
 
-def test_source_layer_is_suppressed_under_physiclaw_home() -> None:
-    # The whole suite runs with PHYSICLAW_HOME set (conftest), so this
+def test_source_layer_is_suppressed_under_entity_home() -> None:
+    # The whole suite runs with ENTITY_HOME set (conftest), so this
     # is the suite's own isolation guarantee.
     assert paths.SOURCE_LAYER is False
     assert paths.source_root() is None

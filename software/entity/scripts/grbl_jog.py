@@ -27,14 +27,14 @@ from pathlib import Path
 
 # Run directly from a checkout without requiring the full application install.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from physiclaw.common.log_style import (
+from entity.common.log_style import (
     add_log_arguments,
     configure_console,
     report_error,
     run_diagnostic,
 )
 
-log = logging.getLogger("physiclaw.scripts.grbl_jog")
+log = logging.getLogger("entity.scripts.grbl_jog")
 
 try:
     import serial

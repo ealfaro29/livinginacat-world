@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.bridge.lan` — LAN address helpers.
+"""Tests for `entity.core.bridge.lan` — LAN address helpers.
 
 Network calls (`socket.socket`, `socket.gethostbyname`) and the platform
 hostname helper are mocked so tests don't hit the real network or shell.
@@ -11,7 +11,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from physiclaw.core.bridge import lan
+from entity.core.bridge import lan
 
 # ---------- get_lan_ip ----------
 

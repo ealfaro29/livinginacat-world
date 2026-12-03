@@ -353,7 +353,7 @@ def test_backend_runs_from_hardware_alone_without_site_packages(tmp_path):
             "-c",
             "import sys\n"
             "from pathlib import Path\n"
-            "sys.modules['physiclaw'] = None\n"
+            "sys.modules['entity'] = None\n"
             "sys.modules['build123d'] = None\n"
             "from hardware import buildlog\n"
             "with buildlog.session(Path('output'), log_format='json'):\n"

@@ -1,6 +1,6 @@
 # Firmware
 
-Build the FluidNC bundle used by `physiclaw flash` for the MKS DLC32 V2.1 board.
+Build the FluidNC bundle used by `entity flash` for the MKS DLC32 V2.1 board.
 `firmware.py` combines upstream release binaries with the adjacent `config.yaml`.
 For installation, see the [setup guide](../docs/set-up/firmware.mdx)
 ([中文](../docs/set-up/firmware.zh.mdx)).
@@ -17,7 +17,7 @@ make firmware ARGS="--tag v4.1.0"
 
 The default FluidNC release is **v4.1.0**, set by `DEFAULT_TAG` in `firmware.py`.
 The standalone script declares its image-building dependencies through PEP 723; uv installs
-them without requiring the PhysiClaw package. To run without Make or choose a
+them without requiring the Entity package. To run without Make or choose a
 custom destination:
 
 ```bash
@@ -92,7 +92,7 @@ fixed for reproducible packaging.
 
 Keep config comments on their own lines: FluidNC's YAML subset does not support
 inline comments. Keep flash offsets aligned with
-[`physiclaw.cli.flash.FLASH_LAYOUT`](../src/physiclaw/cli/flash.py).
+[`entity.cli.flash.FLASH_LAYOUT`](../src/entity/cli/flash.py).
 
 ```bash
 uv run pytest tests/firmware tests/cli/test_flash.py tests/test_site_contract.py
@@ -115,5 +115,5 @@ gh release upload firmware_fluidNC firmware/output/fluidnc.zip \
 
 Then redeploy `PhysiClaw-site`. Its `scripts/fetch-downloads.mjs` copies the asset
 to [the firmware download URL](https://physiclaw.ai/downloads/firmware/fluidnc.zip)
-used by `physiclaw flash`. The URL stays stable; `fluidnc_version.txt` records
+used by `entity flash`. The URL stays stable; `fluidnc_version.txt` records
 the bundled version.

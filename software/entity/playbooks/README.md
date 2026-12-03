@@ -32,7 +32,7 @@ never offered, never named from another entry or pack
 (`<app>/<entry>.<name>` to rehearse it). Every file opens with `kind:`
 then `schema:` — what it is, and which grammar it is written in — read
 before any other key, so a file in the wrong folder is told which folder
-it wants, and a pack that meets a physiclaw it was not written for is
+it wants, and a pack that meets a entity it was not written for is
 told "older" or "newer". `macros/` and `prompts/` hold leaf files and
 are never mistaken for either. `APP.yml` never
 carries a route. Every section is optional, so an empty file is a valid
@@ -55,7 +55,7 @@ pack (the file is the pack marker):
   inside it (`text: [..]`), `within:` pins it to a band or a box, a
   `forbid:` term (the same shape) showing reads the page out; no score,
   a screen reading exactly one page whole is that page — semantics
-  only; geometry is learned on-device via `physiclaw playbooks pages
+  only; geometry is learned on-device via `entity playbooks pages
   calibrate`. A page here may carry its
   `recover:` hand too — a gesture, a landmark tap, or a pack macro by
   name — which every route inherits unless it declares its own. The
@@ -224,16 +224,16 @@ edit, step, and replay like any route.
 
 ## Install
 
-    physiclaw playbooks install playbooks/taobao
-    physiclaw playbooks install playbooks/channel/wechat --set CONTACT=QiaoQian
+    entity playbooks install playbooks/taobao
+    entity playbooks install playbooks/channel/wechat --set CONTACT=QiaoQian
 
-`install` copies a pack into `~/.physiclaw/playbooks/<app>` VERBATIM —
+`install` copies a pack into `~/.local/share/entity/active-profile/playbooks/<app>` VERBATIM —
 tokens stay in the files, diffable against this template forever — and
-records their values in `~/.physiclaw/playbooks/placeholders.yml`,
+records their values in `~/.local/share/entity/active-profile/playbooks/placeholders.yml`,
 prompting (with the manifest's prose) for any token that has no value
 yet. `APP.yml` and every README install with the pack, so the docs travel with it.
 
-When physiclaw runs from a source checkout, these template packs load
+When entity runs from a source checkout, these template packs load
 directly (repo edits are live, no install step); a same-named pack
 installed at home shadows the tree's.
 
@@ -262,15 +262,15 @@ gesture coordinates come from the authoring device; on the same phone
 model they usually replay as-is, otherwise re-record the steps that
 miss. Each manifest ends with its own checklist; the generic one:
 
-1. replay offline: `physiclaw playbooks replay <app>/<playbook> --session <id>`
+1. replay offline: `entity playbooks replay <app>/<playbook> --session <id>`
    walks recorded screens through the real route and shows where it
-   would hand over — no phone, nothing written; `physiclaw playbooks
+   would hand over — no phone, nothing written; `entity playbooks
    micro <id> [--model …] [--think …] [--reps N]` re-asks the session's
    recorded decision calls and reports valid replies, agreement with
    what the wake read, time and hidden tokens — the way to compare a
    model or a `think:` level before a wake runs on it
-2. rehearse: `physiclaw playbooks run <app>/<playbook> --input k=v`
-3. capture page geometry: `physiclaw playbooks pages calibrate <app>`
+2. rehearse: `entity playbooks run <app>/<playbook> --input k=v`
+3. capture page geometry: `entity playbooks pages calibrate <app>`
 4. set `enabled: true` in the pack files
 
 Every wake logs the roster (`conductor: playbooks on disk — taobao/buy
@@ -282,6 +282,6 @@ results missing 综合`), every decision
 call logs one line (`micro parse_task (parse) → taobao/buy (0.90) …`),
 and the walk's end logs its reason (`handing taobao/buy over to the
 model — …`); `summary.json` lists the same ends under `walks`, and
-`physiclaw playbooks stats` aggregates them from `runs.jsonl`, with
+`entity playbooks stats` aggregates them from `runs.jsonl`, with
 the decisions those walks made (calls, escalations, time, hidden
 tokens per call kind) read off their sessions.

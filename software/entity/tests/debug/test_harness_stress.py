@@ -1,7 +1,7 @@
 """Adversarial harness checks through real readers and independent processes.
 
 No hardware or model provider is involved. Each subprocess inherits pytest's
-isolated PHYSICLAW_HOME; production code and the file locks are used unchanged.
+isolated ENTITY_HOME; production code and the file locks are used unchanged.
 """
 
 import json
@@ -15,10 +15,10 @@ import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from physiclaw.common import paths
-from physiclaw.common.listing import Screen, decode_elements
-from physiclaw.conductor.spec import reply
-from physiclaw.debug import thread as vthread
+from entity.common import paths
+from entity.common.listing import Screen, decode_elements
+from entity.conductor.spec import reply
+from entity.debug import thread as vthread
 from tests.timing_helpers import PROCESS_TIMEOUT, WAIT_TIMEOUT
 
 ASK = "准备测试。回复 确认 开始，或 取消。"
@@ -137,15 +137,15 @@ def test_scripted_conversation_conserves_replies_across_sequences(operations):
 
 
 def _workers(code, arguments):
-    env = {**os.environ, "PHYSICLAW_HOME": str(paths.HOME)}
+    env = {**os.environ, "ENTITY_HOME": str(paths.HOME)}
     barrier = paths.debug_dir() / "stress-race"
     barrier.mkdir(parents=True, exist_ok=True)
     # Import before the barrier so import latency cannot serialize the race.
     synchronized = """
 import os, time
-from physiclaw.common import paths
-from physiclaw.debug import thread
-from physiclaw.agent.hooks.debug import debug_wake
+from entity.common import paths
+from entity.debug import thread
+from entity.agent.hooks.debug import debug_wake
 barrier = paths.debug_dir() / 'stress-race'
 (barrier / ('ready-' + os.environ['HARNESS_WORKER'])).touch()
 deadline = time.monotonic() + 60
@@ -233,8 +233,8 @@ def test_competing_peeks_release_one_reply_for_one_send():
 
 @pytest.mark.slow
 def test_wake_has_one_consumer_across_processes(monkeypatch):
-    from physiclaw.agent.hooks.debug import wake_path
-    from physiclaw.common.config import DEBUG_ENV_VAR
+    from entity.agent.hooks.debug import wake_path
+    from entity.common.config import DEBUG_ENV_VAR
 
     monkeypatch.setenv(DEBUG_ENV_VAR, "1")
     wake_path().parent.mkdir(parents=True, exist_ok=True)
@@ -262,14 +262,14 @@ def test_killed_writer_releases_lock_without_losing_published_script():
             "-c",
             """
 import sys
-from physiclaw.port.locks import exclusive_file_lock
-from physiclaw.debug.thread import thread_path
+from entity.port.locks import exclusive_file_lock
+from entity.debug.thread import thread_path
 with exclusive_file_lock(thread_path().with_suffix('.lock')):
     thread_path().with_name('writer-ready').touch()
     sys.stdin.read()
 """,
         ],
-        env={**os.environ, "PHYSICLAW_HOME": str(paths.HOME)},
+        env={**os.environ, "ENTITY_HOME": str(paths.HOME)},
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,

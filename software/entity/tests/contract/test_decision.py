@@ -5,7 +5,7 @@ from math import inf, nan
 
 import pytest
 
-from physiclaw.contract.decision import (
+from entity.contract.decision import (
     ActionCandidate,
     DecisionAnswer,
     DecisionCapabilities,

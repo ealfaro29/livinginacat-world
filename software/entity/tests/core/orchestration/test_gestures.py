@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.orchestration.gestures` — typed gesture
+"""Tests for `entity.core.orchestration.gestures` — typed gesture
 values and GestureValidator."""
 
 from __future__ import annotations
@@ -7,8 +7,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from physiclaw.core.orchestration import gestures
-from physiclaw.core.orchestration.gestures import (
+from entity.core.orchestration import gestures
+from entity.core.orchestration.gestures import (
     DoubleTap,
     GestureValidator,
     LongPress,

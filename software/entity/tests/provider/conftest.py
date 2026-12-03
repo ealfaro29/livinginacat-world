@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from physiclaw.contract.decision import (
+from entity.contract.decision import (
     ActionCandidate,
     DecisionContext,
     DecisionElement,
@@ -12,7 +12,7 @@ from physiclaw.contract.decision import (
     DecisionQuestion,
     DecisionRequest,
 )
-from physiclaw.provider.decision import base as decision_base
+from entity.provider.decision import base as decision_base
 from tests.timing_helpers import ManualTimeouts
 
 

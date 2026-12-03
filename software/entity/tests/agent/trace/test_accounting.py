@@ -4,12 +4,12 @@ from copy import deepcopy
 
 import pytest
 
-from physiclaw.agent.trace.accounting import (
+from entity.agent.trace.accounting import (
     estimate_cost,
     summarize_usage,
     usage_rows,
 )
-from physiclaw.contract.dto import Usage, usage_event
+from entity.contract.dto import Usage, usage_event
 
 
 def chat(**patch):

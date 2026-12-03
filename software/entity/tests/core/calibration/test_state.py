@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.calibration.state` — the Calibration bundle.
+"""Tests for `entity.core.calibration.state` — the Calibration bundle.
 
 The bundle is a dataclass with optional fields and JSON persistence.
 Tests cover:
@@ -32,12 +32,12 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.core.calibration.state import (
+from entity.core.calibration.state import (
     DEFAULT_ROTATION,
     ROTATION_NAMES,
     Calibration,
 )
-from physiclaw.core.calibration.transforms import ScreenTransforms, ViewportShift
+from entity.core.calibration.transforms import ScreenTransforms, ViewportShift
 
 # ---------- constants ----------
 
@@ -56,7 +56,7 @@ def test_default_rotation_is_counterclockwise() -> None:
 
 
 def test_bundle_path_is_set_to_calibration_bundle_at_import() -> None:
-    from physiclaw.core.calibration import state as state_mod
+    from entity.core.calibration import state as state_mod
 
     assert state_mod.BUNDLE_PATH is not None
     assert state_mod.BUNDLE_PATH.name == "bundle.json"
@@ -452,7 +452,7 @@ def test_load_logs_warning_on_corrupt_bundle(
     p = tmp_path / "bad.json"
     p.write_text("{not valid json", encoding="utf-8")
 
-    with caplog.at_level(logging.WARNING, logger="physiclaw.core.calibration.state"):
+    with caplog.at_level(logging.WARNING, logger="entity.core.calibration.state"):
         Calibration.load(p)
 
     assert any(
@@ -486,7 +486,7 @@ def test_save_logs_info_message_with_path(
 
     bundle_path = tmp_path / "bundle.json"
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.core.calibration.state"):
+    with caplog.at_level(logging.INFO, logger="entity.core.calibration.state"):
         Calibration().save(bundle_path)
 
     assert any(

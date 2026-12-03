@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.engine.trajectory` — the turn-tagged history of
+"""Tests for `entity.agent.engine.trajectory` — the turn-tagged history of
 plan + scratchpad states that the reflect corrective feeds the agent.
 
 The mutation pass accepts two cosmetic survivors that wrap reader guidance
@@ -14,9 +14,9 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.agent.engine import trajectory
-from physiclaw.agent.engine.session import Session
-from physiclaw.common.config import CONFIG
+from entity.agent.engine import trajectory
+from entity.agent.engine.session import Session
+from entity.common.config import CONFIG
 
 
 @pytest.fixture(autouse=True)
@@ -109,7 +109,7 @@ def test_record_logs_every_scratchpad_write_even_if_unchanged() -> None:
 
 
 def test_record_caps_retained_snapshots(monkeypatch: pytest.MonkeyPatch) -> None:
-    from physiclaw.common import config
+    from entity.common import config
 
     monkeypatch.setattr(config.CONFIG.engine, "trajectory_max_snapshots", 3)
     s = Session()

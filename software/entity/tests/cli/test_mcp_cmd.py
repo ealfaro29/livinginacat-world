@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.cli.mcp_cmd` — the MCP-only alias command.
+"""Tests for `entity.cli.mcp_cmd` — the MCP-only alias command.
 
 `mcp` is a thin alias: it starts the server with `no_runtime=True` and the
 server's own tested branches drive the rest. We assert the delegation and
@@ -9,10 +9,11 @@ from __future__ import annotations
 
 import importlib
 
-mcp_mod = importlib.import_module("physiclaw.cli.mcp_cmd")
+mcp_mod = importlib.import_module("entity.cli.mcp_cmd")
 
 
 def test_mcp_invokes_server_with_no_runtime(mocker) -> None:
+    mocker.patch.dict(mcp_mod.os.environ)
     server_spy = mocker.patch.object(mcp_mod, "server")
 
     mcp_mod.mcp(
@@ -37,9 +38,9 @@ def test_mcp_invokes_server_with_no_runtime(mocker) -> None:
     )
 
 
-def test_mcp_defaults_pin_no_runtime_only(mocker) -> None:
-    # The alias pins the runtime axis; the bring-up axis stays at the
-    # server's own defaults (wizard on first run).
+def test_mcp_defaults_enable_entity_queue_without_setup_wizard(mocker) -> None:
+    mocker.patch.dict(mcp_mod.os.environ)
+    mcp_mod.os.environ.pop("ENTITY_ON_DEMAND", None)
     server_spy = mocker.patch.object(mcp_mod, "server")
 
     mcp_mod.mcp()
@@ -49,4 +50,5 @@ def test_mcp_defaults_pin_no_runtime_only(mocker) -> None:
     assert kwargs["warm_start"] is False
     assert kwargs["hot_start"] is False
     assert kwargs["cam_index"] is None
-    assert kwargs["no_setup_hardware"] is False
+    assert kwargs["no_setup_hardware"] is True
+    assert mcp_mod.os.environ["ENTITY_ON_DEMAND"] == "1"

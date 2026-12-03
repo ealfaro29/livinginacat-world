@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 from symlink_helpers import symlink_to
 
-from physiclaw.conductor.load import pack, scaffold
-from physiclaw.conductor.spec.model import PlaybookError
+from entity.conductor.load import pack, scaffold
+from entity.conductor.spec.model import PlaybookError
 
 
 @pytest.fixture

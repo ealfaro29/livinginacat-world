@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.hardware.arm` — hardware fakes.
+"""Tests for `entity.core.hardware.arm` — hardware fakes.
 
 `serial.Serial` is replaced with a `FakeSerial` that records writes and
 returns scripted replies. GRBL's textual line protocol is small enough
@@ -15,8 +15,8 @@ from collections.abc import Iterable
 
 import pytest
 
-from physiclaw.core.hardware import arm as arm_mod
-from physiclaw.core.hardware.arm import StylusArm
+from entity.core.hardware import arm as arm_mod
+from entity.core.hardware.arm import StylusArm
 
 # ---------- FakeSerial ----------
 
@@ -280,7 +280,7 @@ def test_regression_serial_open_uses_device_error_taxonomy(mocker) -> None:
     ],
 )
 def test_configured_mks_identifies_on_one_handle_before_setup(monkeypatch, mocker, reply, error):
-    from physiclaw.core.hardware.device import MksConnectionError
+    from entity.core.hardware.device import MksConnectionError
 
     port = "/dev/serial/by-id/alfonsito"
     monkeypatch.setenv("ENTITY_MKS_PORT", port)
@@ -494,7 +494,7 @@ def test_position_uses_mpos_only_with_warning(
         status_replies=[b"<Idle|MPos:3.000,4.000>\n"],
     )
 
-    with caplog.at_level(logging.WARNING, logger="physiclaw.core.hardware.arm"):
+    with caplog.at_level(logging.WARNING, logger="entity.core.hardware.arm"):
         x, y = arm.position()
 
     assert (x, y) == (3.0, 4.0)
@@ -737,6 +737,28 @@ def test_tap_uses_requested_contact_duration(mocker) -> None:
     assert b"G4 P0.2" in written
 
 
+@pytest.mark.parametrize(
+    ("firmware", "power", "dwell"),
+    [
+        (b"[VER:1.1.2022042101:]\n", b"M3 S750\n", b"G4 P0.04\n"),
+        (b"[VER:1.1.unknown:]\n", b"M3 S1000\n", b"G4 P0.08\n"),
+        (b"", b"M3 S1000\n", b"G4 P0.08\n"),
+    ],
+)
+def test_home_shortcut_strike_matches_identified_firmware(monkeypatch, mocker, firmware, power, dwell):
+    port = "/dev/serial/by-id/entity"
+    monkeypatch.setenv("ENTITY_MKS_PORT", port)
+    fake = FakeSerial(
+        responses=[firmware + b"[MSG:Using machine:MKS DLC32]\nok\n", b"error:3\n", *([b"ok\n"] * 4)],
+        status_replies=[b"<Idle|WPos:0,0>\n"],
+    )
+    mocker.patch.object(arm_mod, "open_mks_port", return_value=fake)
+    mocker.patch.object(arm_mod.time, "sleep")
+    arm = StylusArm(port)
+    arm.home_shortcut_tap()
+    assert fake.writes == [b"$I\n", b"$EDC\n", power, dwell, b"M5\n", b"G4 P0.2\n", b"?"]
+
+
 def test_double_tap_fires_two_strikes(mocker) -> None:
     arm, fake = _arm(
         mocker,
@@ -815,6 +837,34 @@ def test_swipe_to_presses_slides_to_endpoint_releases(mocker) -> None:
     assert b"F3000" in written  # slow speed
     assert written.rfind(b"M5") > written.rfind(b"G1 X12.500")  # release after slide
     assert written.rfind(b"G4 P0.2") > written.rfind(b"M5")  # rebound before park
+
+
+@pytest.mark.parametrize(
+    ("firmware", "home_page", "reduced"),
+    [
+        (b"[VER:1.1.2022042101:]\n", True, True),
+        (b"[VER:1.1.2022042101:]\n", False, False),
+        (b"[VER:1.1.other:]\n", True, False),
+    ],
+)
+def test_home_page_swipe_slides_as_soon_as_identified_board_reaches_hold(
+    monkeypatch, mocker, firmware, home_page, reduced
+):
+    port = "/dev/serial/by-id/entity"
+    monkeypatch.setenv("ENTITY_MKS_PORT", port)
+    fake = FakeSerial(
+        responses=[firmware + b"[MSG:Using machine:MKS DLC32]\nok\n", b"error:3\n", *([b"ok\n"] * 6)],
+        status_replies=[b"<Idle|WPos:0,0>\n"],
+    )
+    mocker.patch.object(arm_mod, "open_mks_port", return_value=fake)
+    mocker.patch.object(arm_mod.time, "sleep")
+    arm = StylusArm(port)
+    arm.swipe_to(12.5, -4.0, "fast", home_page=home_page)
+    start = [] if reduced else [b"M3 S1000\n", b"G4 P0.08\n"]
+    assert fake.writes == [
+        b"$I\n", b"$EDC\n", *start, b"M3 S750\n", b"G90G1 X12.500Y-4.000F10000\n",
+        b"M5\n", b"G4 P0.2\n", b"?",
+    ]
 
 
 def test_swipe_to_start_dwell_anchors_touch_before_slide(mocker) -> None:
@@ -925,3 +975,56 @@ def test_regression_close_interrupt_still_releases_serial_port(mocker) -> None:
         arm.close()
 
     assert fake.closed is True
+
+
+def _configured_double_tap_arm(monkeypatch, mocker, report, replies):
+    port = "/dev/serial/by-id/entity"
+    monkeypatch.setenv("ENTITY_MKS_PORT", port)
+    fake = FakeSerial(
+        responses=[b"[VER:1.1.2022042101:]\n[MSG:Using machine:MKS DLC32]\nok\n", report, *replies],
+        status_replies=[b"<Idle|WPos:0,0>\n"] * 2,
+    )
+    mocker.patch.object(arm_mod, "open_mks_port", return_value=fake)
+    mocker.patch.object(arm_mod.time, "sleep")
+    return StylusArm(port), fake
+
+
+def test_board_double_tap_probed_once_and_issued_once_per_gesture(monkeypatch, mocker):
+    arm, fake = _configured_double_tap_arm(monkeypatch, mocker, b"[ENTITY:EDT:1]\nok\n", [b"ok\n"] * 2)
+    assert fake.writes == [b"$I\n", b"$EDC\n"]
+    arm.double_tap()
+    arm.double_tap()
+    assert fake.writes == [b"$I\n", b"$EDC\n", b"$EDT\n", b"?", b"$EDT\n", b"?"]
+
+
+@pytest.mark.parametrize("report", [
+    b"error:3\n", b"error:81\n", b"ok\n", b"[ENTITY:EDT:2]\nok\n",
+    b"[ENTITY:EDT:1]\nerror:3\n", b"[MSG:ENTITY:EDT:1]\nok\n",
+    b"[ENTITY:EDT:1]\n[ENTITY:EDT:2]\nok\n",
+])
+def test_legacy_double_tap_retains_grbl_sequence(monkeypatch, mocker, report):
+    arm, fake = _configured_double_tap_arm(monkeypatch, mocker, report, [b"ok\n"] * 8)
+    arm.double_tap()
+    assert fake.writes.count(b"$EDC\n") == 1 and b"$EDT\n" not in fake.writes
+    assert fake.writes.count(b"M3 S1000\n") == 2
+
+
+@pytest.mark.parametrize("reply", [b"", b"error:9\n", b"ALARM:1\n", b"error:garbled\n"])
+def test_board_double_tap_unknown_result_never_replays(monkeypatch, mocker, reply):
+    from entity.core.hardware.device import HardwareError
+
+    # The spare acknowledgments cover only coil-off and spring recovery after an
+    # explicit rejection. No reply to EDT simulates loss after it may have run.
+    replies = [reply, b"ok\n", b"ok\n"] if reply else []
+    arm, fake = _configured_double_tap_arm(monkeypatch, mocker, b"[ENTITY:EDT:1]\nok\n", replies)
+    with pytest.raises(HardwareError):
+        arm.double_tap()
+    assert fake.writes.count(b"$EDT\n") == 1 and b"M5\n" in fake.writes
+    assert not any(cmd.startswith(b"M3") for cmd in fake.writes)
+
+
+def test_unterminated_capability_does_not_enable_motion(monkeypatch, mocker):
+    from entity.core.hardware.device import DeviceTimeout
+
+    with pytest.raises(DeviceTimeout):
+        _configured_double_tap_arm(monkeypatch, mocker, b"[ENTITY:EDT:1]\n", [])

@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.hardware.camera` — hardware fakes.
+"""Tests for `entity.core.hardware.camera` — hardware fakes.
 
 `cv2.VideoCapture` is faked via attribute patches so the real
 AVFoundation / V4L stack never opens. The background reader (a composed
@@ -20,9 +20,9 @@ import cv2
 import numpy as np
 import pytest
 
-from physiclaw.core.hardware import camera as camera_mod
-from physiclaw.core.hardware import frame_reader as fr_mod
-from physiclaw.core.hardware.camera import (
+from entity.core.hardware import camera as camera_mod
+from entity.core.hardware import frame_reader as fr_mod
+from entity.core.hardware.camera import (
     Camera,
     silenced_stderr,
 )
@@ -162,7 +162,7 @@ def capture_controls(request, mocker):
     """Exercise property-based controls even when the host uses macOS UVC."""
     if request.param == "native":
         return
-    backend = importlib.import_module(f"physiclaw.port.backends.{request.param}")
+    backend = importlib.import_module(f"entity.port.backends.{request.param}")
     if request.param == "windows":
         mocker.patch.object(FakeVideoCapture, "dshow_controls", True, create=True)
     for name in (
@@ -186,7 +186,7 @@ def test_directshow_negotiation_preserves_mjpg_and_controls(
     mocker, size, exposure_auto, focus_value
 ):
     """Model Ugreen's size-induced YUY2 switch and negotiation control resets."""
-    from physiclaw.port.backends import windows
+    from entity.port.backends import windows
 
     mjpg = cv2.VideoWriter.fourcc(*"MJPG")
     yuy2 = cv2.VideoWriter.fourcc(*"YUY2")
@@ -347,7 +347,7 @@ def test_camera_init_warms_up_and_starts_reader(mocker) -> None:
         # _open set FOURCC + width/height from CONFIG.camera, in that order.
         # FOURCC must precede width/height — Windows MSMF re-negotiates on
         # format change, so width/height set before FOURCC gets discarded.
-        from physiclaw.common.config import CONFIG
+        from entity.common.config import CONFIG
 
         props = [p for p, _ in vc.set_calls]
         fourcc_idx = props.index(cv2.CAP_PROP_FOURCC)
@@ -480,7 +480,7 @@ def test_reopen_logs_when_open_raises(
     cam.cap = MagicMock()
     mocker.patch.object(cam, "_open", side_effect=RuntimeError("dead"))
 
-    with caplog.at_level(logging.DEBUG, logger="physiclaw.core.hardware.camera"):
+    with caplog.at_level(logging.DEBUG, logger="entity.core.hardware.camera"):
         cam._reopen()
 
     assert any("reopen failed" in r.getMessage() for r in caplog.records)
@@ -652,7 +652,7 @@ def test_snapshot_no_bbox(mocker) -> None:
 def test_snapshot_keeps_selected_frame_time_when_reader_publishes_during_copy(mocker):
     cam, _ = _ready_camera(mocker)
     wall = mocker.patch(
-        "physiclaw.core.hardware.frame_reader.time.time", return_value=1000.0
+        "entity.core.hardware.frame_reader.time.time", return_value=1000.0
     )
     selected = MagicMock()
     pixels = _frame(h=2, w=4)
@@ -687,7 +687,7 @@ def test_focus_controls_roundtrip_capture_properties(mocker, capture_controls):
 
 
 def test_capture_timeout_does_not_kill_reconnect_or_release_busy_handle(mocker):
-    from physiclaw.port.backends.v4l2 import CaptureLock
+    from entity.port.backends.v4l2 import CaptureLock
 
     cam, cap = _ready_camera(mocker)
     # This tests lock recovery; AVFoundation without a UVC channel legitimately
@@ -904,7 +904,7 @@ def test_close_leaks_cap_instead_of_deadlocking_when_lock_held(mocker, caplog) -
     mocker.patch.object(cam, "CLOSE_LOCK_TIMEOUT_SECONDS", 0.05)
     assert cam._cap_lock.acquire(timeout=1.0)  # simulate the wedged reader
     try:
-        with caplog.at_level(logging.WARNING, logger="physiclaw.core.hardware.camera"):
+        with caplog.at_level(logging.WARNING, logger="entity.core.hardware.camera"):
             cam.close()  # must return, not hang
 
         assert vc.released is False

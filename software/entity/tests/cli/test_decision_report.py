@@ -8,21 +8,21 @@ from types import SimpleNamespace
 import pytest
 from typer.testing import CliRunner
 
-from physiclaw.agent.trace.store import Images
-from physiclaw.agent.trace.trace import Trace
-from physiclaw.cli import app
-from physiclaw.common import config, paths
-from physiclaw.contract.decision import DecisionAnswer, DecisionResult, DecisionUsage
-from physiclaw.contract.dto import Usage, usage_event
-from physiclaw.contract.observation import read_observation
-from physiclaw.contract.plugin import PluginServices
-from physiclaw.contract.turn import (
+from entity.agent.trace.store import Images
+from entity.agent.trace.trace import Trace
+from entity.cli import app
+from entity.common import config, paths
+from entity.contract.decision import DecisionAnswer, DecisionResult, DecisionUsage
+from entity.contract.dto import Usage, usage_event
+from entity.contract.observation import read_observation
+from entity.contract.plugin import PluginServices
+from entity.contract.turn import (
     ProgressSnapshot,
     ProgressStep,
     TurnInput,
     TurnMetadata,
 )
-from physiclaw.decision.plugin import DecisionPlugin
+from entity.decision.plugin import DecisionPlugin
 
 
 async def test_shadow_trace_to_blind_labels_cost_and_baseline(
@@ -280,7 +280,7 @@ def test_usage_does_not_open_decision_images(tmp_path, monkeypatch):
     def forbidden(*args, **kwargs):
         pytest.fail("usage must not validate or read decision images")
 
-    monkeypatch.setattr("physiclaw.agent.trace.decisions._image_path", forbidden)
+    monkeypatch.setattr("entity.agent.trace.decisions._image_path", forbidden)
     result = CliRunner().invoke(app, ["logs", directory.name, "--usage", "--json"])
     assert result.exit_code == 0, result.output
     assert json.loads(result.output) == []

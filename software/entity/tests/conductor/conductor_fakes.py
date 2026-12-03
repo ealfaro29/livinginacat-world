@@ -6,11 +6,11 @@ from __future__ import annotations
 import base64
 from textwrap import indent
 
-from physiclaw.common.listing import Element, Screen, format_elements
-from physiclaw.conductor.load.pack import load_spec
-from physiclaw.conductor.micro.decision import MicroRequest
-from physiclaw.conductor.spec.model import resolve_inputs
-from physiclaw.contract.dto import (
+from entity.common.listing import Element, Screen, format_elements
+from entity.conductor.load.pack import load_spec
+from entity.conductor.micro.decision import MicroRequest
+from entity.conductor.spec.model import resolve_inputs
+from entity.contract.dto import (
     AssistantMessage,
     FinishReason,
     ImageBlock,
@@ -95,7 +95,7 @@ def thread_screen(*bubbles: tuple) -> str:
 
 
 def history() -> list:
-    from physiclaw.contract.dto import SystemMessage, UserMessage
+    from entity.contract.dto import SystemMessage, UserMessage
 
     return [SystemMessage(content="sys"), UserMessage(content="wake")]
 
@@ -112,7 +112,7 @@ def feed(
     loop's contract (one result per call, in the very next messages).
     With `frame`, the result is the fused view a real read returns:
     text beside the frame."""
-    from physiclaw.contract.dto import ToolResultMessage
+    from entity.contract.dto import ToolResultMessage
 
     history.append(turn)
     content = text if frame is None else [TextBlock(text=text), frame]
@@ -127,7 +127,7 @@ def suspend_via_silence(driver, history: list, send, thread: str):
     """Drive an ask through its silent rounds to the suspension: the
     send lands on `thread`, every poll reads the same thread; returns
     the walk's end_session turn."""
-    from physiclaw.conductor.spec import limits
+    from entity.conductor.spec import limits
 
     feed(history, send, thread)
     step = driver.advance(history)
@@ -266,7 +266,7 @@ def write_pack(
     manifest, one file per playbook keyed by its id (an entry's
     `<name>/PLAYBOOK.yml`, or `<entry>/<name>.yml` for one it runs),
     the pack macros; returns its root."""
-    from physiclaw.common import paths
+    from entity.common import paths
 
     root = paths.playbooks_dir() / app
     (root / "macros").mkdir(parents=True, exist_ok=True)
@@ -288,8 +288,8 @@ def write_playbook(root, name: str, text: str):
     says what it is and names itself; a fixture that writes only the
     body gets both header lines its position implies. Returns the
     entry's folder."""
-    from physiclaw.common import paths
-    from physiclaw.common.text import write_text
+    from entity.common import paths
+    from entity.common.text import write_text
 
     if not text.startswith("kind:"):
         text = (
@@ -306,7 +306,7 @@ def write_leaf(root, playbook: str | None, leaf: str, name: str, text: str):
     """One leaf file under a pack root — `<root>/[<playbook>/]<leaf>/<name>` —
     the layout's two leaf folders (`macros`, `prompts`) at either level.
     `name` carries its suffix. Returns the path."""
-    from physiclaw.common.text import write_text
+    from entity.common.text import write_text
 
     folder = (root / playbook if playbook else root) / leaf
     folder.mkdir(parents=True, exist_ok=True)
@@ -335,8 +335,8 @@ def build_program(
     """Build the walk the way `playbooks run` does — the factory that
     replaced arming as the way to get a Program without a wake. `dry`
     builds the replay's no-trace walk."""
-    from physiclaw.conductor.drive import build
-    from physiclaw.conductor.load import channel
+    from entity.conductor.drive import build
+    from entity.conductor.load import channel
 
     spec, pack = load_spec(app, name)
     return build.build_program(
@@ -383,14 +383,14 @@ steps:
 def channel_root(im: str = "wechat"):
     """Where a test channel pack lives: an IM folder under `channel/`
     (no ACTIVE.txt needed with a single folder)."""
-    from physiclaw.common import paths
+    from entity.common import paths
 
     return paths.playbooks_dir() / "channel" / im
 
 
 def write_active(word: str) -> None:
     """`channel/ACTIVE.txt` — the IM folder in use."""
-    from physiclaw.common import paths
+    from entity.common import paths
 
     (paths.playbooks_dir() / "channel" / "ACTIVE.txt").write_text(
         word + "\n", encoding="utf-8"
@@ -424,7 +424,7 @@ class Sink:
 
 def make_learned(text: str, cx: float, cy: float, *, pos_tol=0.02, variants=()):
     """One captured anchor — the shape `pages.LearnedAnchor` has today."""
-    from physiclaw.conductor.spec.pages import LearnedAnchor
+    from entity.conductor.spec.pages import LearnedAnchor
 
     return LearnedAnchor(
         text=text, cx=cx, cy=cy, pos_tol=pos_tol, freq=1.0, variants=tuple(variants)
@@ -441,7 +441,7 @@ def make_print(
     app="app",
 ):
     """A matchable page: declaration plus optional captured geometry."""
-    from physiclaw.conductor.spec.pages import LearnedPage, PageDecl, PagePrint
+    from entity.conductor.spec.pages import LearnedPage, PageDecl, PagePrint
 
     decl = PageDecl(
         name=name,

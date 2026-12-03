@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.conductor.walk.rounds` — a run's rounds as values:
+"""Tests for `entity.conductor.walk.rounds` — a run's rounds as values:
 the plan a run expands into, the returns a finished round records, and
 the ref values a step reads at the cursor."""
 
@@ -9,11 +9,11 @@ import dataclasses
 import pytest
 from conductor_fakes import EACH, LEG, write_pack
 
-from physiclaw.conductor.load.pack import load_spec
-from physiclaw.conductor.spec.model import PlaybookError, RunNode
-from physiclaw.conductor.walk import rounds
-from physiclaw.conductor.walk.course import Course, Round
-from physiclaw.conductor.walk.ledger import Ledger
+from entity.conductor.load.pack import load_spec
+from entity.conductor.spec.model import PlaybookError, RunNode
+from entity.conductor.walk import rounds
+from entity.conductor.walk.course import Course, Round
+from entity.conductor.walk.ledger import Ledger
 
 
 def _spec():

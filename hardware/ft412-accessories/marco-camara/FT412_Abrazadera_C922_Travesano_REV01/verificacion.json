@@ -1,0 +1,61 @@
+{
+  "key_clearance_per_side_mm": 0.35,
+  "nut_pocket_mm": 5.85,
+  "STL": {
+    "01_Mordaza_frontal.stl": {
+      "quantity": 1,
+      "size_mm": [
+        88.0,
+        22.0,
+        7.4
+      ],
+      "volume_mm3": 8905.99,
+      "watertight": true,
+      "connected_solids": 1
+    },
+    "02_Contramordaza.stl": {
+      "quantity": 2,
+      "size_mm": [
+        12.4,
+        14.4,
+        4.8
+      ],
+      "volume_mm3": 732.62,
+      "watertight": true,
+      "connected_solids": 1
+    }
+  },
+  "REV01": {
+    "frame_step": "FT412_Marco_Camara_Adafruit_REV01.step",
+    "checks": 60,
+    "max_intersection_mm3": 0.0,
+    "bearing_contact_virtual_0.02mm_mm3": [
+      30.629,
+      3.006,
+      3.006
+    ],
+    "key_interference_virtual_0.85mm_mm3": [
+      6.23,
+      6.23,
+      32.23,
+      32.23
+    ]
+  },
+  "REV02": {
+    "frame_step": "FT412_Marco_Camara_Adafruit_REV02.step",
+    "checks": 60,
+    "max_intersection_mm3": 0.0,
+    "bearing_contact_virtual_0.02mm_mm3": [
+      30.629,
+      3.006,
+      3.006
+    ],
+    "key_interference_virtual_0.85mm_mm3": [
+      6.23,
+      6.23,
+      32.23,
+      32.23
+    ]
+  },
+  "STEP_solids": 3
+}

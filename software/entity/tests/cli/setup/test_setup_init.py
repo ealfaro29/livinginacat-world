@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.cli.setup.__init__` — Typer subapp wiring."""
+"""Tests for `entity.cli.setup.__init__` — Typer subapp wiring."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import importlib
 
 from typer.testing import CliRunner
 
-setup_mod = importlib.import_module("physiclaw.cli.setup")
+setup_mod = importlib.import_module("entity.cli.setup")
 setup_app = setup_mod.setup_app
 
 runner = CliRunner()

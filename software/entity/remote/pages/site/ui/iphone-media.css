@@ -1,0 +1,43 @@
+#phone-media {
+  display: none;
+  position: fixed;
+  top: 61%;
+  inset-inline: 10%;
+  text-align: center;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 8px;
+  font-size: 14px;
+  z-index: 5;
+}
+
+.mode-bridge #phone-media:not([hidden]) { display: grid; }
+#phone-media-slot #phone-media {
+  position: static;
+  padding: 16px;
+  gap: 11px;
+  border: 1px solid #3c4934;
+  border-radius: 14px;
+  background: #191f17;
+}
+#phone-media a:not(.media-setup) {
+  min-height: 46px;
+  padding: 10px 18px;
+  align-content: center;
+  background: #e5ff24;
+  color: #15170b;
+  font-size: 16px;
+  font-weight: 700;
+  border-radius: 8px;
+  text-decoration: none;
+}
+#phone-media a:focus-visible { outline: 2px solid #f3f4ee; outline-offset: 3px; }
+#phone-media .media-setup { padding: 7px; color: inherit; text-underline-offset: 3px; }
+#phone-media-slot .media-setup { min-height: 44px; display: inline-grid; place-items: center; color: #c9d0c2; }
+#phone-media span:first-of-type {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#phone-media [role="status"]:empty { display: none; }

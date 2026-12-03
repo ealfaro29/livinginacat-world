@@ -10,12 +10,12 @@ from unittest.mock import Mock
 
 import pytest
 
-from physiclaw.common import terminal
-from physiclaw.port.backends import darwin, linux, windows
+from entity.common import terminal
+from entity.port.backends import darwin, linux, windows
 from tests.terminal_fakes import Console
 from tests.terminal_helpers import terminal_process
 
-testdrive = importlib.import_module("physiclaw.cli.testdrive")
+testdrive = importlib.import_module("entity.cli.testdrive")
 
 
 def _windows_console(monkeypatch, stream, *, native=True, vt=True):
@@ -134,8 +134,8 @@ def test_session_supports_console_encodings(monkeypatch, encoding):
     stream = Console(encoding, tty=False)
     monkeypatch.setattr(sys, "stdout", stream)
     arm = SimpleNamespace(port="COM3", setup=Mock(), tap=Mock(), close=Mock())
-    monkeypatch.setattr("physiclaw.core.hardware.arm.StylusArm", lambda port: arm)
-    monkeypatch.setattr("physiclaw.common.runtime_state.read_live", lambda: None)
+    monkeypatch.setattr("entity.core.hardware.arm.StylusArm", lambda port: arm)
+    monkeypatch.setattr("entity.common.runtime_state.read_live", lambda: None)
     commands = iter(["tap", "q"])
     prompts = []
 
@@ -212,7 +212,7 @@ def test_real_line_editor_recalls_and_edits_colored_prompts(no_color):
 import sys
 if sys.platform != "win32":
     import readline
-from physiclaw.cli.testdrive import _prompt_session, _read_command
+from entity.cli.testdrive import _prompt_session, _read_command
 session = _prompt_session()
 commands = []
 for index, result in enumerate((None, True, False)):

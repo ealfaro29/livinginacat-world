@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.calibration._common` — the shared tap cycle
+"""Tests for `entity.core.calibration._common` — the shared tap cycle
 (`_tap_once`, `_tap_and_read`) and the canonical `grid_positions`
 generator every calibration step rebuilds the grid from."""
 
@@ -7,9 +7,9 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-from physiclaw.core.bridge.calib import CalibrationState
-from physiclaw.core.calibration import _common as common_mod
-from physiclaw.core.calibration._common import (
+from entity.core.bridge.calib import CalibrationState
+from entity.core.calibration import _common as common_mod
+from entity.core.calibration._common import (
     _tap_and_read,
     _tap_once,
     grid_positions,

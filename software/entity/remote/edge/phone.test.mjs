@@ -40,10 +40,22 @@ test("shortcut settings always use the canonical host and open the existing shor
       const page = await worker.fetch(new Request(host + "/atajos?lang=" + lang, {headers:{Cookie:cookie}}), gateway("phone"));
       assert.equal(page.status, 200);
       const html = await page.text();
-      for (const [path, name] of [["screenshot", "PhysiClaw Upload Screenshot"], ["clipboard", "PhysiClaw Clipboard"]]) {
+      for (const [path, name, installedName] of [["screenshot", "Entity Screenshot", "PhysiClaw Upload Screenshot"], ["clipboard", "Entity Clipboard", "PhysiClaw Clipboard"]]) {
         assert.ok(html.includes('value="' + base + '/api/bridge/' + path + '"'));
-        assert.ok(html.includes('href="shortcuts://open-shortcut?name=' + encodeURIComponent(name) + '"'));
+        assert.ok(html.includes('<h2>' + name + '</h2>'));
+        for (const title of [name, installedName]) assert.ok(html.includes('href="shortcuts://open-shortcut?name=' + encodeURIComponent(title) + '"'));
       }
+      const clipboard = html.match(/<section[^>]+id="entity-clipboard"[^>]*>([\s\S]*?)<\/section>/)[1];
+      const steps = lang === "es"
+        ? ["Obtener contenido de URL", "Obtener texto de la entrada", "Copiar al portapapeles", "Pegar"]
+        : ["Get Contents of URL", "Get Text from Input", "Copy to Clipboard", "Paste"];
+      let previous = -1;
+      for (const step of steps) {
+        const index = clipboard.indexOf("<b>" + step + "</b>");
+        assert.ok(index > previous, "Missing or misplaced Clipboard step: " + step);
+        previous = index;
+      }
+      assert.ok(clipboard.includes('data-credential="clipboard"'));
       assert.doesNotMatch(html, /Bearer [0-9a-f]{64}|\.local:8049|shortcuts:\/\/run-shortcut/i);
     }
   }
@@ -64,6 +76,45 @@ test("camera options, saved adjustments and preview require the operator", async
   }
   assert.equal((await worker.fetch(request(path, {method:"POST",headers:{Cookie:cookie,Origin:"https://example.org"}}),op)).status,403);
   assert.equal((await worker.fetch(request(path, {method:"POST",headers:{Cookie:cookie,Origin:base},body:"{}"}),op)).status,200);
+});
+test("only an operator can read the capture feed and its private images", async () => {
+  const listing = "/entity/api/camera/feed";
+  const id = "b".repeat(32);
+  const image = listing + "/" + id + ".jpg";
+  const op = gateway("operator", async url =>
+    new URL(url).pathname === listing
+      ? Response.json({ entries: [{ id, image_url: image }] })
+      : new Response(new Uint8Array([255, 216, 255, 217]), { headers: { "Content-Type": "image/jpeg" } })
+  );
+  for (const path of [listing, image]) {
+    assert.equal((await worker.fetch(request(path), op)).status, 401);
+    const signed = request(path, { headers: { Cookie: cookie } });
+    assert.equal((await worker.fetch(signed, gateway("phone"))).status, 403);
+    const response = await worker.fetch(signed, op);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("Cache-Control"), /private, no-store/);
+    if (path === listing) assert.equal((await response.json()).entries[0].image_url, image);
+    else assert.equal(response.headers.get("Content-Type"), "image/jpeg");
+  }
+});
+test("task controls require an operator and the portal origin", async () => {
+  const path = "/entity/api/tasks";
+  const forwarded = [];
+  const operator = gateway("operator", async (_, options) => {
+    forwarded.push(JSON.parse(new TextDecoder().decode(options.body)));
+    return Response.json({current:null,queue:[]});
+  });
+  for (const action of ["pause", "resume", "stop"]) {
+    const body = JSON.stringify({action, id: 47});
+    const post = (session, origin) => request(path, {method:"POST", body,
+      headers:{Cookie:session, Origin:origin, "Content-Type":"application/json"}});
+    assert.equal((await worker.fetch(post("", base), operator)).status, 401);
+    assert.equal((await worker.fetch(post(cookie, base), gateway("phone"))).status, 403);
+    assert.equal((await worker.fetch(post(cookie, "https://example.org"), operator)).status, 403);
+    assert.equal((await worker.fetch(post(cookie, base), operator)).status, 200);
+    assert.deepEqual(forwarded.at(-1), {action, id:47});
+  }
+  assert.equal(forwarded.length, 3);
 });
 test("native shortcuts require the correct scoped credential, preserve binary files and empty responses", async () => {
   const image = new Uint8Array(520000).fill(162);
@@ -143,4 +194,29 @@ test("only the operator can pair a new Home Screen device and it receives phone-
     db.exec("UPDATE phone_pairing SET expires=0");
     assert.equal((await status(other)).status,410);
   } finally { db.close(); }
+});
+
+test("bridge upgrade requires an active same-origin session and relays only the fixed route", async () => {
+  const path = "/api/bridge/socket";
+  const headers = {Cookie: cookie, Origin: base, Upgrade: "websocket"};
+  const expires = Math.floor(Date.now()/1000) + 20;
+  const success = {status: 101, webSocket: {}};
+  let forwarded = 0;
+  const env = gateway("phone", async (url, options) => {
+    forwarded++;
+    assert.equal(url, "http://127.0.0.1:8052" + path);
+    assert.equal(options.headers.Upgrade, "websocket");
+    assert.equal(options.headers["X-Entity-Relay"], env.RELAY_KEY);
+    assert.match(options.headers["X-Entity-Bridge-Lease"], /^(?:19|20)$/);
+    assert.equal(Object.keys(options.headers).length, 3);
+    return success;
+  });
+  env.SESSIONS.prepare = () => ({bind: () => ({first: async () => ({scope:"phone",expires})})});
+  assert.equal((await worker.fetch(request(path), env)).status, 401);
+  assert.equal((await worker.fetch(request(path, {headers:{...headers,Origin:"https://example.invalid"}}), env)).status, 403);
+  assert.equal((await worker.fetch(request(path + "?bad=1", {headers}), env)).status, 400);
+  assert.equal(await worker.fetch(request(path, {headers}), env), success);
+  assert.equal(forwarded, 1);
+  env.ALFONSITO.fetch = async () => new Response("unsupported", {status:426});
+  assert.equal((await worker.fetch(request(path, {headers}), env)).status, 503);
 });

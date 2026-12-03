@@ -100,7 +100,7 @@ jobs:
       - name: Fresh CLI startup without CAD
         if: &test_ready ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
         env:
-          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/physiclaw-cli-smoke
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/entity-cli-smoke
           PYTEST_ADDOPTS: --junitxml=.test-results/fresh-cli.xml --basetemp=.test-results/tmp-fresh-cli --durations=25
         run: uv run --locked pytest -m slow tests/cli/test_fresh_start.py
 
@@ -144,13 +144,13 @@ jobs:
       - name: Hardware consistency check
         if: *test_ready
         env:
-          PHYSICLAW_HW_OUTPUT: ${{ runner.temp }}/hardware-smoke
+          ENTITY_HW_OUTPUT: ${{ runner.temp }}/hardware-smoke
         run: uv run --locked python -m hardware check
 
       - name: Hardware CAD smoke build
         if: *test_ready
         env:
-          PHYSICLAW_HW_OUTPUT: ${{ runner.temp }}/hardware-smoke
+          ENTITY_HW_OUTPUT: ${{ runner.temp }}/hardware-smoke
         run: make hw-build ARGS="--stems fastener_10_BHCS --bom"
 
       - name: Encoding regressions with UTF-8 disabled

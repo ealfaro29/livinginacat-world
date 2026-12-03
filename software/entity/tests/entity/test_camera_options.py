@@ -3,8 +3,8 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 
-from physiclaw.core.hardware import image_controls as hw
-from physiclaw.entity import camera
+from entity.core.hardware import image_controls as hw
+from entity.entity import camera
 
 DRIVER = """
   brightness 0x00980900 (int) : min=0 max=255 step=1 default=128 value=128
@@ -71,7 +71,7 @@ def test_preset_readback_reconnect_and_save_failure(device, monkeypatch):
     assert hw.apply_option(0, body())["controls"]["brightness"]["value"] == 125
     assert hw.read_preset("c922") == {"brightness": 125}
     values["brightness"] = 128
-    monkeypatch.setattr(hw.sys, "platform", "linux")
+    monkeypatch.setattr(hw, "HAS_V4L2_CONTROLS", True)
     hw.restore_options(0)
     assert writes == [("brightness", 125)] * 2
     monkeypatch.setattr(hw, "write_text_atomic", Mock(side_effect=OSError))

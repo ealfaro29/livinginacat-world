@@ -1,8 +1,8 @@
-"""Tests for `physiclaw.cli._format`."""
+"""Tests for `entity.cli._format`."""
 
 from __future__ import annotations
 
-from physiclaw.cli._format import info, next_hint, ok, section, warn
+from entity.cli._format import info, next_hint, ok, section, warn
 
 
 def test_ok_includes_check_prefix_and_message() -> None:
@@ -49,7 +49,7 @@ def test_cli_decorations_respect_encoding_and_no_color(monkeypatch):
     import io
     import sys
 
-    from physiclaw.cli._format import step_fail, step_ok, step_warn
+    from entity.cli._format import step_fail, step_ok, step_warn
 
     class ASCIIConsole(io.StringIO):
         @property
@@ -70,10 +70,10 @@ def test_cli_decorations_respect_encoding_and_no_color(monkeypatch):
             step_ok(),
             step_warn("retry"),
             step_fail("stopped"),
-            next_hint("physiclaw status", description="check the board → continue"),
+            next_hint("entity status", description="check the board → continue"),
         ]
     )
     rendered.encode("ascii", "strict")
     assert "\033" not in rendered and "OK ready -> go" in rendered
     assert "\\u72b6\\u6001" in rendered
-    assert "Next: physiclaw status" in rendered
+    assert "Next: entity status" in rendered

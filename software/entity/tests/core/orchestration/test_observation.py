@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.orchestration.observation` — GestureObserver.
+"""Tests for `entity.core.orchestration.observation` — GestureObserver.
 
 The observer takes plain `park` / `grab` / `detect` callables, so the
 grab-retry, verdict, and warning-attachment logic is tested here without
@@ -14,9 +14,9 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.core.hardware.frame_reader import PublishedFrame
-from physiclaw.core.orchestration import observation
-from physiclaw.core.orchestration.observation import GestureObserver, GestureResult
+from entity.core.hardware.frame_reader import PublishedFrame
+from entity.core.orchestration import observation
+from entity.core.orchestration.observation import GestureObserver, GestureResult
 
 
 def _sharp() -> np.ndarray:

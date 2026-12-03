@@ -1,6 +1,6 @@
-"""Tests for `physiclaw.common.paths` — the data-root resolver.
+"""Tests for `entity.common.paths` — the data-root resolver.
 
-Per-test isolation comes from conftest's autouse `physiclaw_home`
+Per-test isolation comes from conftest's autouse `entity_home`
 fixture, which monkeypatches `paths.HOME` and `paths.LOG_DIR` to a
 fresh `tmp_path` subdir. The helpers reference `HOME` / `LOG_DIR` via
 the module's global namespace, so the patch lands at call time.
@@ -25,7 +25,7 @@ from pathlib import Path
 
 import pytest
 
-from physiclaw.common import paths
+from entity.common import paths
 
 
 def test_regression_live_session_id_ignores_invalid_utf8() -> None:
@@ -41,35 +41,35 @@ def test_regression_live_session_id_ignores_invalid_utf8() -> None:
 # ---------- module-level invariants ----------
 
 
-def test_HOME_resolves_to_per_test_tmp_path(physiclaw_home: Path) -> None:
-    assert physiclaw_home == paths.HOME
+def test_HOME_resolves_to_per_test_tmp_path(entity_home: Path) -> None:
+    assert entity_home == paths.HOME
 
 
-def test_LOG_DIR_is_HOME_slash_log(physiclaw_home: Path) -> None:
-    assert physiclaw_home / "log" == paths.LOG_DIR
+def test_LOG_DIR_is_HOME_slash_log(entity_home: Path) -> None:
+    assert entity_home / "log" == paths.LOG_DIR
 
 
 # ---------- ensure_dirs ----------
 
 
-def test_ensure_dirs_creates_HOME_and_LOG_DIR(physiclaw_home: Path) -> None:
+def test_ensure_dirs_creates_HOME_and_LOG_DIR(entity_home: Path) -> None:
     # Per-test home doesn't have LOG_DIR pre-created; ensure_dirs adds it.
-    assert not (physiclaw_home / "log").exists()
+    assert not (entity_home / "log").exists()
 
     paths.ensure_dirs()
 
-    assert physiclaw_home.is_dir()
-    assert (physiclaw_home / "log").is_dir()
+    assert entity_home.is_dir()
+    assert (entity_home / "log").is_dir()
 
 
-def test_ensure_dirs_is_idempotent(physiclaw_home: Path) -> None:
+def test_ensure_dirs_is_idempotent(entity_home: Path) -> None:
     paths.ensure_dirs()
 
     # No exception even though both dirs already exist.
     paths.ensure_dirs()
 
-    assert physiclaw_home.is_dir()
-    assert (physiclaw_home / "log").is_dir()
+    assert entity_home.is_dir()
+    assert (entity_home / "log").is_dir()
 
 
 def test_ensure_dirs_creates_intermediate_parents_for_HOME(
@@ -77,7 +77,7 @@ def test_ensure_dirs_creates_intermediate_parents_for_HOME(
 ) -> None:
     # `mkdir(parents=True)` — required because the deep parent chain
     # doesn't exist yet. parents=False would FileNotFoundError.
-    deep_home = tmp_path / "a" / "b" / "c" / "physiclaw"
+    deep_home = tmp_path / "a" / "b" / "c" / "entity"
     monkeypatch.setattr(paths, "HOME", deep_home)
     monkeypatch.setattr(paths, "LOG_DIR", deep_home / "log")
 
@@ -119,31 +119,31 @@ def test_ensure_dirs_creates_intermediate_parents_for_LOG_DIR(
     ],
 )
 def test_home_rooted_helpers_resolve_under_HOME(
-    physiclaw_home: Path, func_name: str, suffix: str
+    entity_home: Path, func_name: str, suffix: str
 ) -> None:
     func = getattr(paths, func_name)
 
-    assert func() == physiclaw_home / suffix
+    assert func() == entity_home / suffix
 
 
-def test_omniparser_onnx_lives_under_model_cache(physiclaw_home: Path) -> None:
+def test_omniparser_onnx_lives_under_model_cache(entity_home: Path) -> None:
     assert paths.omniparser_onnx() == (
-        physiclaw_home / "models" / "omniparser_icon_detect" / "model.onnx"
+        entity_home / "models" / "omniparser_icon_detect" / "model.onnx"
     )
 
 
 def test_calibration_bundle_lives_under_calibration_dir(
-    physiclaw_home: Path,
+    entity_home: Path,
 ) -> None:
-    assert paths.calibration_bundle() == physiclaw_home / "calibration" / "bundle.json"
+    assert paths.calibration_bundle() == entity_home / "calibration" / "bundle.json"
 
 
-def test_jobs_file_lives_under_jobs_dir(physiclaw_home: Path) -> None:
-    assert paths.jobs_file() == physiclaw_home / "jobs" / "jobs.md"
+def test_jobs_file_lives_under_jobs_dir(entity_home: Path) -> None:
+    assert paths.jobs_file() == entity_home / "jobs" / "jobs.md"
 
 
-def test_runtime_state_file_lives_under_run_dir(physiclaw_home: Path) -> None:
-    assert paths.runtime_state_file() == physiclaw_home / "run" / "server.json"
+def test_runtime_state_file_lives_under_run_dir(entity_home: Path) -> None:
+    assert paths.runtime_state_file() == entity_home / "run" / "server.json"
 
 
 # ---------- LOG_DIR-rooted helpers ----------
@@ -154,25 +154,25 @@ def test_runtime_state_file_lives_under_run_dir(physiclaw_home: Path) -> None:
     [("sessions_dir", "sessions")],
 )
 def test_log_rooted_helpers_resolve_under_LOG_DIR(
-    physiclaw_home: Path, func_name: str, suffix: str
+    entity_home: Path, func_name: str, suffix: str
 ) -> None:
     func = getattr(paths, func_name)
 
-    assert func() == physiclaw_home / "log" / suffix
+    assert func() == entity_home / "log" / suffix
 
 
 # ---------- load_calibration_bundle ----------
 
 
 def test_load_calibration_bundle_returns_none_when_file_missing(
-    physiclaw_home: Path,
+    entity_home: Path,
 ) -> None:
     # bundle path doesn't exist yet on a fresh per-test home.
     assert paths.load_calibration_bundle() is None
 
 
 def test_load_calibration_bundle_returns_none_on_malformed_json(
-    physiclaw_home: Path,
+    entity_home: Path,
 ) -> None:
     bundle = paths.calibration_bundle()
     bundle.parent.mkdir(parents=True, exist_ok=True)
@@ -182,7 +182,7 @@ def test_load_calibration_bundle_returns_none_on_malformed_json(
 
 
 def test_load_calibration_bundle_returns_none_when_root_is_not_dict(
-    physiclaw_home: Path,
+    entity_home: Path,
 ) -> None:
     bundle = paths.calibration_bundle()
     bundle.parent.mkdir(parents=True, exist_ok=True)
@@ -192,7 +192,7 @@ def test_load_calibration_bundle_returns_none_when_root_is_not_dict(
 
 
 def test_load_calibration_bundle_returns_parsed_dict_on_valid_json(
-    physiclaw_home: Path,
+    entity_home: Path,
 ) -> None:
     bundle = paths.calibration_bundle()
     bundle.parent.mkdir(parents=True, exist_ok=True)
@@ -203,7 +203,7 @@ def test_load_calibration_bundle_returns_parsed_dict_on_valid_json(
 
 
 def test_load_calibration_bundle_returns_none_when_read_text_raises_oserror(
-    physiclaw_home: Path, mocker
+    entity_home: Path, mocker
 ) -> None:
     bundle = paths.calibration_bundle()
     bundle.parent.mkdir(parents=True, exist_ok=True)
@@ -217,28 +217,30 @@ def test_load_calibration_bundle_returns_none_when_read_text_raises_oserror(
 # ---------- import-time HOME / LOG_DIR resolution ----------
 
 
-def test_HOME_at_import_reads_PHYSICLAW_HOME_env_var(
+def test_HOME_at_import_reads_ENTITY_HOME_env_var(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Reload the module under a custom env var to verify the import-time
-    # `os.environ.get("PHYSICLAW_HOME", ...)` lookup uses *that* exact key.
+    # `os.environ.get("ENTITY_HOME", ...)` lookup uses *that* exact key.
     custom = tmp_path / "custom_root"
-    monkeypatch.setenv("PHYSICLAW_HOME", str(custom))
+    monkeypatch.setenv("ENTITY_HOME", str(custom))
 
     importlib.reload(paths)
 
     assert custom == paths.HOME
 
 
-def test_HOME_at_import_falls_back_to_tilde_physiclaw_when_env_unset(
-    monkeypatch: pytest.MonkeyPatch,
+def test_default_profile_is_the_entity_service_profile(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Default `~/.physiclaw` — must expanduser-expand the leading tilde.
-    monkeypatch.delenv("PHYSICLAW_HOME", raising=False)
+    # Default `~/.local/share/entity/active-profile` — must expanduser-expand the leading tilde.
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("PHYSICLAW_HOME", str(tmp_path / "legacy"))
+    monkeypatch.delenv("ENTITY_HOME", raising=False)
 
     importlib.reload(paths)
 
-    assert Path("~/.physiclaw").expanduser() == paths.HOME
+    assert Path("~/.local/share/entity/active-profile").expanduser() == paths.HOME
 
 
 def test_LOG_DIR_at_import_is_HOME_slash_log(
@@ -246,7 +248,7 @@ def test_LOG_DIR_at_import_is_HOME_slash_log(
 ) -> None:
     # Anchors the literal "log" subdir name and rules out a None
     # initialization.
-    monkeypatch.setenv("PHYSICLAW_HOME", str(tmp_path))
+    monkeypatch.setenv("ENTITY_HOME", str(tmp_path))
 
     importlib.reload(paths)
 

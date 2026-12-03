@@ -1,5 +1,5 @@
-"""Tests for `physiclaw.conductor.walk.walklog` — the per-walk runs.jsonl
-writer and the aggregation `physiclaw playbooks stats` renders."""
+"""Tests for `entity.conductor.walk.walklog` — the per-walk runs.jsonl
+writer and the aggregation `entity playbooks stats` renders."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ import json
 
 import pytest
 
-from physiclaw.conductor.bench import runs
-from physiclaw.conductor.walk import walklog
+from entity.conductor.bench import runs
+from entity.conductor.walk import walklog
 
 
 def _record(**overrides) -> None:

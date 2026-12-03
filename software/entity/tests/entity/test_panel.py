@@ -1,7 +1,7 @@
 from contextlib import contextmanager
 from types import SimpleNamespace
 
-from physiclaw.entity.panel import MKSPublisher, encoded, frame_commands, page_content
+from entity.entity.panel import MKSPublisher, encoded, frame_commands, page_content
 
 
 def snapshot():

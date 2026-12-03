@@ -4,28 +4,28 @@ from dataclasses import replace
 
 import pytest
 
-from physiclaw.common import config
-from physiclaw.common.provider_errors import ProviderConfigurationError
-from physiclaw.contract.decision import DecisionCapabilities
-from physiclaw.provider import (
+from entity.common import config
+from entity.common.provider_errors import ProviderConfigurationError
+from entity.contract.decision import DecisionCapabilities
+from entity.provider import (
     make_chat_catalog,
     make_chat_provider,
     make_decision_provider,
     provider_capabilities,
 )
-from physiclaw.provider.chat.base import BaseChatProvider
-from physiclaw.provider.client.configuration import CredentialSpec
-from physiclaw.provider.decision.base import BaseDecisionProvider
-from physiclaw.provider.services import registry
-from physiclaw.provider.services.registry import (
+from entity.provider.chat.base import BaseChatProvider
+from entity.provider.client.configuration import CredentialSpec
+from entity.provider.decision.base import BaseDecisionProvider
+from entity.provider.services import registry
+from entity.provider.services.registry import (
     DecisionProviderSpec,
     VendorServices,
     register_decision_provider,
 )
-from physiclaw.provider.vendors.openai.chat import OpenAIChatProvider
-from physiclaw.provider.vendors.openai.decision import OpenAIDecisionProvider
-from physiclaw.provider.vendors.qwen.chat import QwenChatProvider
-from physiclaw.provider.vendors.typesafe.decision import TypeSafeDecisionProvider
+from entity.provider.vendors.openai.chat import OpenAIChatProvider
+from entity.provider.vendors.openai.decision import OpenAIDecisionProvider
+from entity.provider.vendors.qwen.chat import QwenChatProvider
+from entity.provider.vendors.typesafe.decision import TypeSafeDecisionProvider
 
 
 @pytest.fixture(autouse=True)

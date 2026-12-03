@@ -304,7 +304,7 @@ def test_worker_warnings_and_native_dumps_are_saved_per_run(
         "import faulthandler, os, warnings\n"
         "assert faulthandler.is_enabled()\n"
         "warnings.warn('kernel diagnostic', RuntimeWarning)\n"
-        "with open(os.environ['PHYSICLAW_HW_CRASH_LOG'], 'a') as dump:\n"
+        "with open(os.environ['ENTITY_HW_CRASH_LOG'], 'a') as dump:\n"
         " faulthandler.dump_traceback(file=dump)\n"
         "raise SystemExit(7)\n"
     )

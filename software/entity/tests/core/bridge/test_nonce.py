@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.bridge.nonce` — visual screenshot nonce.
+"""Tests for `entity.core.bridge.nonce` — visual screenshot nonce.
 
 `verify_nonce` samples each grey square's center pixel from a synthetic
 image we build with the exact module constants (`NONCE_CSS_X`,
@@ -36,8 +36,8 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from physiclaw.core.bridge.nonce import generate_nonce, verify_nonce
-from physiclaw.core.geometry import (
+from entity.core.bridge.nonce import generate_nonce, verify_nonce
+from entity.core.geometry import (
     NONCE_COUNT,
     NONCE_CSS_X,
     NONCE_CSS_Y,
@@ -116,7 +116,7 @@ def test_protocol_constant_pinned(name: str, expected: int) -> None:
     # screenshot's nonce — pin them so a bump in one place fails CI.
     # The layout now lives in core.geometry (the render↔measure
     # contract) — pin it at the source.
-    from physiclaw.core import geometry as mod
+    from entity.core import geometry as mod
 
     assert getattr(mod, name) == expected
 
@@ -141,7 +141,7 @@ def test_generate_nonce_each_bit_is_zero_or_one() -> None:
 
 def test_generate_nonce_uses_random_randint_per_bit(mocker) -> None:
     randint = mocker.patch(
-        "physiclaw.core.bridge.nonce.random.randint",
+        "entity.core.bridge.nonce.random.randint",
         side_effect=[i % 2 for i in range(NONCE_COUNT)],
     )
 
@@ -208,7 +208,7 @@ def test_verify_nonce_mismatch_logs_per_square_diagnostic(
     actual[5] = 1
     img = _build_image(actual)
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.core.bridge.nonce"):
+    with caplog.at_level(logging.INFO, logger="entity.core.bridge.nonce"):
         verify_nonce(img, _viewport(), expected)
 
     # Anchor both halves of the mismatch line — kills the XX-wrapping
@@ -229,7 +229,7 @@ def test_verify_nonce_summary_log_reports_pass_on_full_match(
     bits = [0] * NONCE_COUNT
     img = _build_image(bits)
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.core.bridge.nonce"):
+    with caplog.at_level(logging.INFO, logger="entity.core.bridge.nonce"):
         verify_nonce(img, _viewport(), bits)
 
     # Anchored — kills XX-wrapping on the verification line and the
@@ -250,7 +250,7 @@ def test_verify_nonce_summary_log_reports_fail_on_any_mismatch(
     actual[0] = 1
     img = _build_image(actual)
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.core.bridge.nonce"):
+    with caplog.at_level(logging.INFO, logger="entity.core.bridge.nonce"):
         verify_nonce(img, _viewport(), bits)
 
     msgs = [r.getMessage() for r in caplog.records]
@@ -312,7 +312,7 @@ def test_verify_nonce_pixel_out_of_bounds_logs_warning_with_actual_dimensions(
     # behind a square image. Last sample row falls past height (300).
     img = _build_image(bits, size=(300, 400))
 
-    with caplog.at_level(logging.WARNING, logger="physiclaw.core.bridge.nonce"):
+    with caplog.at_level(logging.WARNING, logger="entity.core.bridge.nonce"):
         verify_nonce(img, _viewport(), bits)
 
     msgs = [r.getMessage() for r in caplog.records]
@@ -336,7 +336,7 @@ def test_verify_nonce_logs_a_warning_per_out_of_bounds_square(
     bits = [1] * NONCE_COUNT
     img = _build_image(bits, size=(350, 400))  # grid rows 3+ (i>=24) are OOB
 
-    with caplog.at_level(logging.WARNING, logger="physiclaw.core.bridge.nonce"):
+    with caplog.at_level(logging.WARNING, logger="entity.core.bridge.nonce"):
         verify_nonce(img, _viewport(), bits)
 
     oob_count = sum(1 for r in caplog.records if "out of bounds" in r.getMessage())

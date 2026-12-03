@@ -19,10 +19,10 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from typer.testing import CliRunner
 
-from physiclaw.common import config as _config
-from physiclaw.port.backends import posix, windows
+from entity.common import config as _config
+from entity.port.backends import posix, windows
 
-config_mod = importlib.import_module("physiclaw.cli.config")
+config_mod = importlib.import_module("entity.cli.config")
 config_app = config_mod.config_app
 
 runner = CliRunner()
@@ -68,9 +68,7 @@ def test_show_masks_all_provider_secrets_without_mutating_config(
     result = runner.invoke(config_app, ["show"])
 
     assert result.exit_code == 0
-    assert tomllib.loads(result.stdout)["provider"] == dict.fromkeys(
-        values, "<redacted>"
-    )
+    assert tomllib.loads(result.stdout)["provider"] == {"openai_api_key": "<redacted>"}
     assert "fake-secret-" not in result.stdout
     assert dataclasses.asdict(cfg.provider) == values
 
@@ -79,9 +77,7 @@ def test_show_preserves_empty_provider_credentials() -> None:
     result = runner.invoke(config_app, ["show"])
 
     assert result.exit_code == 0
-    assert tomllib.loads(result.stdout)["provider"] == dataclasses.asdict(
-        _config.ProviderConfig()
-    )
+    assert tomllib.loads(result.stdout)["provider"] == {"openai_api_key": ""}
 
 
 def test_show_exits_1_on_config_error(mocker) -> None:

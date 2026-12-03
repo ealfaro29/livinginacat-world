@@ -1,4 +1,4 @@
-"""Tests for `physiclaw playbooks step` — the playbook debugger: one node
+"""Tests for `entity playbooks step` — the playbook debugger: one node
 per invocation, the position persisted under debug/, the pack re-read
 each time, the user channel virtual, no model fallback.
 
@@ -13,9 +13,9 @@ import pytest
 from conductor_fakes import make_screen, write_pack
 from typer.testing import CliRunner
 
-from physiclaw.cli import app
-from physiclaw.common.text import read_text
-from physiclaw.debug import stepping
+from entity.cli import app
+from entity.common.text import read_text
+from entity.debug import stepping
 
 runner = CliRunner()
 
@@ -57,9 +57,9 @@ class _FakeMcp:
 @pytest.fixture
 def stepped_pack(mocker):
     write_pack(playbooks={"flow": FLOW}, macros=("open-app", "add-cart"))
-    mocker.patch("physiclaw.agent.engine.mcp_tool.McpClient", _FakeMcp)
+    mocker.patch("entity.agent.engine.mcp_tool.McpClient", _FakeMcp)
     mocker.patch(
-        "physiclaw.macros.runner.run_and_record",
+        "entity.macros.runner.run_and_record",
         new=mocker.AsyncMock(
             return_value=mocker.Mock(
                 ok=True,
@@ -131,7 +131,7 @@ def test_step_unknown_node_exits_one(stepped_pack) -> None:
 
 
 def test_step_seeds_the_virtual_thread_with_the_user_words(stepped_pack) -> None:
-    from physiclaw.debug import thread as vthread
+    from entity.debug import thread as vthread
 
     # The playbook's first declared input is the user's words — whatever
     # the pack named it; a playbook with no inputs gets the placeholder.

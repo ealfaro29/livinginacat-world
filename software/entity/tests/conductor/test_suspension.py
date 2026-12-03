@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.conductor.walk.suspension` — the one cross-wake file.
+"""Tests for `entity.conductor.walk.suspension` — the one cross-wake file.
 
 Unit pins for the module's own surface: the cheap `suspended_ref` peek
 (the CLI/jobs-facing read that skips walk-state validation) and the
@@ -13,8 +13,8 @@ import json
 
 import pytest
 
-from physiclaw.conductor.drive import setup
-from physiclaw.conductor.walk import suspension
+from entity.conductor.drive import setup
+from entity.conductor.walk import suspension
 
 
 def _write(text: str) -> None:

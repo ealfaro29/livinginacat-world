@@ -14,8 +14,8 @@ from unittest.mock import Mock
 
 import pytest
 
-from physiclaw.common import log_style, terminal
-from physiclaw.port.backends import windows
+from entity.common import log_style, terminal
+from entity.port.backends import windows
 from tests.terminal_fakes import Console
 from tests.terminal_helpers import terminal_process
 
@@ -79,8 +79,8 @@ def output(monkeypatch):
     monkeypatch.setattr(root, "handlers", [])
     monkeypatch.setattr(root, "level", root.level)
     monkeypatch.delenv("NO_COLOR", raising=False)
-    monkeypatch.delenv("PHYSICLAW_LOG_FORMAT", raising=False)
-    monkeypatch.delenv("PHYSICLAW_LOG_COMPONENTS", raising=False)
+    monkeypatch.delenv("ENTITY_LOG_FORMAT", raising=False)
+    monkeypatch.delenv("ENTITY_LOG_COMPONENTS", raising=False)
     monkeypatch.setenv("TERM", "xterm-256color")
     monkeypatch.setenv("COLUMNS", "120")
     monkeypatch.setattr(terminal.platform, "enable_terminal_color", lambda stream: True)
@@ -99,7 +99,7 @@ def emit(message="Camera connected", level=logging.INFO, **extra):
     extra.setdefault(
         "console", True
     )  # Explicit user-facing notice, not a camera diagnostic.
-    logging.getLogger("physiclaw.core.hardware.camera").log(level, message, extra=extra)
+    logging.getLogger("entity.core.hardware.camera").log(level, message, extra=extra)
 
 
 @pytest.mark.parametrize("width", [40, 48, 80, 100, 160])
@@ -241,7 +241,7 @@ def test_verbose_console_keeps_traceback_even_for_normally_concise_failures(outp
     try:
         raise RuntimeError("camera failed")
     except RuntimeError:
-        logging.getLogger("physiclaw.camera").exception(
+        logging.getLogger("entity.camera").exception(
             "Read failed", extra={"console_traceback": False}
         )
     assert "Traceback" in output.getvalue()
@@ -301,7 +301,7 @@ def test_windows_without_vt_uses_plain_output_unless_it_is_an_ansi_pty(monkeypat
 
 def test_preview_script_exercises_the_real_json_contract_without_hardware():
     env = dict(os.environ)
-    env.pop("PHYSICLAW_LOG_COMPONENTS", None)
+    env.pop("ENTITY_LOG_COMPONENTS", None)
     result = subprocess.run(
         [
             sys.executable,
@@ -331,8 +331,8 @@ def test_preview_script_exercises_the_real_json_contract_without_hardware():
 @pytest.mark.parametrize("no_color", [False, True])
 def test_real_pty_and_redirected_stdout_are_independent(tmp_path, no_color):
     env = {**os.environ, "TERM": "xterm-256color", "PYTHONPATH": str(ROOT / "src")}
-    env.pop("PHYSICLAW_LOG_FORMAT", None)
-    env.pop("PHYSICLAW_LOG_COMPONENTS", None)
+    env.pop("ENTITY_LOG_FORMAT", None)
+    env.pop("ENTITY_LOG_COMPONENTS", None)
     env.pop("NO_COLOR", None)
     if no_color:
         env["NO_COLOR"] = ""
@@ -340,10 +340,10 @@ def test_real_pty_and_redirected_stdout_are_independent(tmp_path, no_color):
     code = """
 import logging, sys
 from contextlib import redirect_stdout
-from physiclaw.common.log_style import configure_console
+from entity.common.log_style import configure_console
 with open(sys.argv[1], 'w', encoding='utf-8') as output, redirect_stdout(output):
     configure_console('runtime')
-    logging.getLogger('physiclaw.camera').warning('Check camera USB and power; retrying automatically')
+    logging.getLogger('entity.camera').warning('Check camera USB and power; retrying automatically')
     print('payload')
     print('LOG_DONE', file=sys.stderr, flush=True)
 """

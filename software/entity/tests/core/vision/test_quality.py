@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.vision.quality` — AF/AE failure detection."""
+"""Tests for `entity.core.vision.quality` — AF/AE failure detection."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ import cv2
 import numpy as np
 import pytest
 
-from physiclaw.core.vision import quality
-from physiclaw.core.vision.quality import (
+from entity.core.vision import quality
+from entity.core.vision.quality import (
     BLUR_NOTE,
     DARK_MEDIAN_LUMA,
     DARK_NOTE,

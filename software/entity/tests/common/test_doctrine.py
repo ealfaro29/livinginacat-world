@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.common.doctrine` — the shared `{{token}}` renderer.
+"""Tests for `entity.common.doctrine` — the shared `{{token}}` renderer.
 
 Moved out of `agent.engine.prompt` so the MCP instructions path
 (`core.server.mcp`) can render the same tokens — core can't import
@@ -13,8 +13,8 @@ import logging
 
 import pytest
 
-from physiclaw.common.config import CONFIG
-from physiclaw.common.doctrine import DOCTRINE_TOKENS, fill_tokens
+from entity.common.config import CONFIG
+from entity.common.doctrine import DOCTRINE_TOKENS, fill_tokens
 
 # ---------- token map ----------
 
@@ -53,7 +53,7 @@ def test_fill_tokens_passthrough_without_tokens() -> None:
 def test_fill_tokens_warns_on_unknown_token(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    with caplog.at_level(logging.WARNING, logger="physiclaw.common.doctrine"):
+    with caplog.at_level(logging.WARNING, logger="entity.common.doctrine"):
         out = fill_tokens("TEST.md", "cap: {{no_such_token}}")
 
     # Leftover survives (fail open — better literal braces than a crash
@@ -66,7 +66,7 @@ def test_fill_tokens_warns_on_unknown_token(
 def test_fill_tokens_warns_on_bare_open_brace(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    with caplog.at_level(logging.WARNING, logger="physiclaw.common.doctrine"):
+    with caplog.at_level(logging.WARNING, logger="entity.common.doctrine"):
         fill_tokens("TEST.md", "broken {{ token")
 
     assert "unresolved placeholder" in caplog.text

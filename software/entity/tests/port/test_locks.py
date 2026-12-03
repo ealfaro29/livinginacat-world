@@ -16,9 +16,9 @@ from types import SimpleNamespace
 import pytest
 from freezegun import freeze_time
 
-from physiclaw.port import locks as file_lock
-from physiclaw.port.backends import windows
-from physiclaw.port.locks import FileLockBusy, exclusive_file_lock
+from entity.port import locks as file_lock
+from entity.port.backends import windows
+from entity.port.locks import FileLockBusy, exclusive_file_lock
 
 
 def test_lock_creates_parents_and_rejects_competing_holder(tmp_path, mocker):

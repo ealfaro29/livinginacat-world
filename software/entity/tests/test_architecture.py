@@ -1,21 +1,21 @@
 """Architectural boundary guards for the agent ↔ core split.
 
-The contract: the ``physiclaw.agent`` package (LLM tool-call loop,
-runtime, providers) and the ``physiclaw.core`` package (hardware,
+The contract: the ``entity.agent`` package (LLM tool-call loop,
+runtime, providers) and the ``entity.core`` package (hardware,
 vision, MCP server) are decoupled. They talk to each other **only**
 over the MCP wire protocol — the agent opens an HTTP MCP session to the
-core server (see ``physiclaw.agent.engine.mcp_tool``) and discovers /
+core server (see ``entity.agent.engine.mcp_tool``) and discovers /
 invokes tools dynamically via ``list_tools`` / ``call_tool``. Neither
 package imports the other's Python modules.
 
-Shared, domain-agnostic infrastructure lives in ``physiclaw.common``
+Shared, domain-agnostic infrastructure lives in ``entity.common``
 (``logger``, ``paths``, ``config``, ``text``, …) so both
 layers can depend on it *downward* without depending on *each other*.
 ``common`` is a leaf: it imports neither ``core`` nor ``agent``, which
-keeps the dependency graph acyclic. ``physiclaw.cli`` is the
+keeps the dependency graph acyclic. ``entity.cli`` is the
 composition root and may import both domain layers; provider access still
 uses the public facade. Native mechanisms live in the separate leaf
-``physiclaw.port``; its independence is guarded in ``test_port_architecture``.
+``entity.port``; its independence is guarded in ``test_port_architecture``.
 
 These tests parse the AST of every source file (so docstring / comment
 mentions of the other package don't count — only real ``import`` and
@@ -30,14 +30,14 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-import physiclaw
+import entity
 
-PKG_ROOT = Path(physiclaw.__file__).resolve().parent
-SRC_ROOT = PKG_ROOT.parent  # the `src/` dir; `physiclaw.<...>` is relative to it
+PKG_ROOT = Path(entity.__file__).resolve().parent
+SRC_ROOT = PKG_ROOT.parent  # the `src/` dir; `entity.<...>` is relative to it
 
 
 def _module_name(path: Path) -> str:
-    """Dotted module name for a source file, e.g. ``physiclaw.agent.engine``."""
+    """Dotted module name for a source file, e.g. ``entity.agent.engine``."""
     rel = path.relative_to(SRC_ROOT).with_suffix("")
     parts = list(rel.parts)
     if parts[-1] == "__init__":
@@ -131,15 +131,15 @@ def test_hardware_does_not_import_runtime() -> None:
                 ):
                     modules = [node.module]
                 for module in modules:
-                    if module.split(".")[0] in {"src", "physiclaw"}:
+                    if module.split(".")[0] in {"src", "entity"}:
                         bad.append(f"{relative}:{node.lineno} -> {module}")
     assert not bad, "hardware must not import runtime sources:\n" + "\n".join(bad)
 
 
 def test_hardware_and_runtime_travel_limits_match() -> None:
     """Separate copies keep CAD independent; changes must update both."""
+    from entity.core.hardware import arm
     from hardware.assembly import travel_ranges
-    from physiclaw.core.hardware import arm
 
     assert (travel_ranges.X_TRAVEL, travel_ranges.Y_TRAVEL) == (
         arm.X_TRAVEL,
@@ -149,20 +149,20 @@ def test_hardware_and_runtime_travel_limits_match() -> None:
 
 def test_agent_does_not_import_core() -> None:
     """The agent reaches core only through the MCP server interface."""
-    bad = _violations("agent", "physiclaw.core")
+    bad = _violations("agent", "entity.core")
     assert not bad, "agent must not import core directly:\n" + "\n".join(bad)
 
 
 def test_core_does_not_import_agent() -> None:
     """Core is the lower layer; it never depends on the agent."""
-    bad = _violations("core", "physiclaw.agent")
+    bad = _violations("core", "entity.agent")
     assert not bad, "core must not import agent:\n" + "\n".join(bad)
 
 
 def test_common_is_a_leaf() -> None:
     """Shared infra depends on neither domain layer — keeps the graph acyclic."""
-    bad = _violations("common", "physiclaw.core") + _violations(
-        "common", "physiclaw.agent"
+    bad = _violations("common", "entity.core") + _violations(
+        "common", "entity.agent"
     )
     assert not bad, "common must not import core or agent:\n" + "\n".join(bad)
 
@@ -176,7 +176,7 @@ def test_reusable_core_layers_do_not_depend_on_setup_feature() -> None:
             "core/bridge",
             "core/orchestration",
         )
-        for violation in _violations(package, "physiclaw.core.setup")
+        for violation in _violations(package, "entity.core.setup")
     ]
 
     assert not violations, "Reusable core layers must not import setup:\n" + "\n".join(
@@ -185,8 +185,8 @@ def test_reusable_core_layers_do_not_depend_on_setup_feature() -> None:
 
 
 def test_setup_does_not_import_server_assembly_or_client_cli() -> None:
-    violations = _violations("core/setup", "physiclaw.core.server") + _violations(
-        "core/setup", "physiclaw.cli"
+    violations = _violations("core/setup", "entity.core.server") + _violations(
+        "core/setup", "entity.cli"
     )
 
     assert not violations, (
@@ -199,9 +199,9 @@ def test_decision_contract_and_base_are_vendor_and_chat_independent() -> None:
     for relative in ("contract/decision.py", "provider/decision/base.py"):
         imports = _imported_modules(PKG_ROOT / relative)
         assert not any(
-            module.startswith("physiclaw.provider.vendors") for module in imports
+            module.startswith("entity.provider.vendors") for module in imports
         )
-        assert "physiclaw.contract.dto" not in imports
+        assert "entity.contract.dto" not in imports
 
 
 def test_factual_input_and_decision_plugin_do_not_import_chat_messages() -> None:
@@ -211,19 +211,19 @@ def test_factual_input_and_decision_plugin_do_not_import_chat_messages() -> None
         *_files("decision"),
     ):
         imports = _imported_modules(path)
-        assert "physiclaw.contract.dto" not in imports
-        assert not any(module.startswith("physiclaw.provider") for module in imports)
+        assert "entity.contract.dto" not in imports
+        assert not any(module.startswith("entity.provider") for module in imports)
 
 
 def test_provider_service_packages_do_not_import_each_other() -> None:
     for package, forbidden in (("chat", "decision"), ("decision", "chat")):
         for path in (PKG_ROOT / "provider" / package).rglob("*.py"):
             assert not any(
-                module.startswith(f"physiclaw.provider.{forbidden}")
+                module.startswith(f"entity.provider.{forbidden}")
                 for module in _imported_modules(path)
             ), str(path)
     imports = _imported_modules(PKG_ROOT / "provider/client/base.py")
-    assert not any(module.startswith("physiclaw.contract") for module in imports)
+    assert not any(module.startswith("entity.contract") for module in imports)
 
 
 def test_provider_callers_use_only_the_public_facade() -> None:
@@ -233,15 +233,15 @@ def test_provider_callers_use_only_the_public_facade() -> None:
         for package in ("agent", "conductor", "cli")
         for path in _files(package)
         for module in _imported_modules(path)
-        if module.startswith("physiclaw.provider.")
+        if module.startswith("entity.provider.")
     ]
-    assert not bad, "callers must use physiclaw.provider:\n" + "\n".join(bad)
+    assert not bad, "callers must use entity.provider:\n" + "\n".join(bad)
 
 
 def test_chat_contract_is_independent_of_plugins_and_adapters() -> None:
     imports = _imported_modules(PKG_ROOT / "contract/chat.py")
-    assert "physiclaw.contract.plugin" not in imports
-    assert not any(module.startswith("physiclaw.provider") for module in imports)
+    assert "entity.contract.plugin" not in imports
+    assert not any(module.startswith("entity.provider") for module in imports)
 
 
 def test_provider_configuration_reads_have_one_boundary() -> None:
@@ -253,16 +253,16 @@ def test_provider_configuration_reads_have_one_boundary() -> None:
         if path in allowed:
             continue
         imports = _imported_modules(path)
-        assert "physiclaw.common.config" not in imports, str(path)
+        assert "entity.common.config" not in imports, str(path)
         assert "os" not in imports, str(path)
 
 
 def test_provider_client_and_catalog_are_independent_of_service_assembly() -> None:
     for package in ("client", "catalog"):
-        prefix = f"physiclaw.provider.{package}"
+        prefix = f"entity.provider.{package}"
         for path in _files(f"provider/{package}"):
             assert not any(
-                module.startswith("physiclaw.provider")
+                module.startswith("entity.provider")
                 and module != prefix
                 and not module.startswith(prefix + ".")
                 for module in _imported_modules(path)
@@ -273,8 +273,8 @@ def test_provider_adapters_do_not_import_service_assembly_or_facade() -> None:
     for package in ("chat", "decision", "vendors"):
         for path in _files(f"provider/{package}"):
             assert not any(
-                module == "physiclaw.provider"
-                or module.startswith("physiclaw.provider.services")
+                module == "entity.provider"
+                or module.startswith("entity.provider.services")
                 for module in _imported_modules(path)
             ), str(path)
 
@@ -286,7 +286,7 @@ def test_application_callers_cannot_reach_adapter_classes_through_facade() -> No
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
                 if (
                     isinstance(node, ast.ImportFrom)
-                    and node.module == "physiclaw.provider"
+                    and node.module == "entity.provider"
                 ):
                     assert all(
                         not alias.name.endswith("Provider")
@@ -317,7 +317,7 @@ def test_provider_adapters_do_not_own_agent_policy() -> None:
         )
     for relative in ("agent/llm/context_policy.py", "agent/engine/prompt.py"):
         assert not any(
-            module.startswith("physiclaw.provider")
+            module.startswith("entity.provider")
             for module in _imported_modules(PKG_ROOT / relative)
         ), relative
 
@@ -346,9 +346,9 @@ def test_llm_context_policy_loads_without_runtime_or_provider_dependencies() -> 
         assert not any(
             module.startswith(
                 (
-                    "physiclaw.agent.engine",
-                    "physiclaw.agent.llm.producer",
-                    "physiclaw.provider",
+                    "entity.agent.engine",
+                    "entity.agent.llm.producer",
+                    "entity.provider",
                 )
             )
             for module in _imported_modules(PKG_ROOT / relative)
@@ -361,9 +361,9 @@ def test_vendor_adapters_keep_chat_and_decision_imports_separate() -> None:
             continue
         forbidden = "decision" if path.name == "chat.py" else "chat"
         assert not any(
-            module.startswith(f"physiclaw.provider.{forbidden}")
+            module.startswith(f"entity.provider.{forbidden}")
             or (
-                module.startswith("physiclaw.provider.vendors.")
+                module.startswith("entity.provider.vendors.")
                 and module.endswith(f".{forbidden}")
             )
             for module in _imported_modules(path)
@@ -374,7 +374,7 @@ def test_vendor_adapters_keep_chat_and_decision_imports_separate() -> None:
 # import engine internals freely. Everything else under `agent/`
 # (trace, layout, and whatever lands next) is shared across
 # runtimes: the type vocabulary they used to take from `engine.dto` now
-# lives in `physiclaw.contract`, so they have NO legal engine edge at
+# lives in `entity.contract`, so they have NO legal engine edge at
 # all. Stated as the exception set so a new shared package is guarded
 # from birth, with no test edit to remember.
 # llm is the built-in engine producer, now packaged with its context policy.
@@ -384,16 +384,16 @@ _ENGINE_RUNTIMES = frozenset({"engine", "hooks", "llm", "runtime"})
 def test_shared_agent_packages_do_not_import_the_engine() -> None:
     """Anything under `agent/` that isn't an engine runtime imports
     nothing from the engine — the message shapes live in
-    `physiclaw.contract.dto`, engine behavior stays in the engine, and
+    `entity.contract.dto`, engine behavior stays in the engine, and
     shared behavior belongs in `common` (e.g. `common.image`)."""
     bad = []
     for pkg_dir in sorted((PKG_ROOT / "agent").iterdir()):
         if not pkg_dir.is_dir() or pkg_dir.name in _ENGINE_RUNTIMES | {"__pycache__"}:
             continue
-        bad += _violations(f"agent/{pkg_dir.name}", "physiclaw.agent.engine")
+        bad += _violations(f"agent/{pkg_dir.name}", "entity.agent.engine")
     assert not bad, (
         "shared agent packages must not import the engine "
-        "(message shapes are physiclaw.contract.dto):\n" + "\n".join(bad)
+        "(message shapes are entity.contract.dto):\n" + "\n".join(bad)
     )
 
 
@@ -408,24 +408,24 @@ def test_shared_agent_packages_do_not_import_the_engine() -> None:
 _EDGE_ALLOWLISTS = {
     # Projection/review uses shared gesture/bbox utilities and DTO codecs,
     # without importing engine state, providers or any producer's messages.
-    "decision": ("physiclaw.common", "physiclaw.contract"),
-    # package dir → allowed physiclaw import prefixes (self always allowed)
+    "decision": ("entity.common", "entity.contract"),
+    # package dir → allowed entity import prefixes (self always allowed)
     # contract may name macro types (SessionSetup.gated_macros) — data
     # shapes only, never agent or conductor (both import contract).
-    "contract": ("physiclaw.common", "physiclaw.macros.model"),
+    "contract": ("entity.common", "entity.macros.model"),
     # Stats writers serialize their read/modify/write through the public
     # process-lock API; native backend selection remains inside port.
-    "macros": ("physiclaw.common", "physiclaw.port.locks"),
+    "macros": ("entity.common", "entity.port.locks"),
     "provider": (
-        "physiclaw.common",
-        "physiclaw.contract",
+        "entity.common",
+        "entity.contract",
     ),
     "conductor": (
-        "physiclaw.common",
-        "physiclaw.contract",
-        "physiclaw.macros",
-        "physiclaw.provider",
-        "physiclaw.port",
+        "entity.common",
+        "entity.contract",
+        "entity.macros",
+        "entity.provider",
+        "entity.port",
     ),
     # The e2e debug harness: renders the virtual thread against the
     # channel pack's fingerprint (conductor) and speaks contract shapes.
@@ -436,11 +436,11 @@ _EDGE_ALLOWLISTS = {
     # gesture at a time through the macro runner — the `macros run`
     # core, wrapped once more for the studio's Macro tab.
     "debug": (
-        "physiclaw.common",
-        "physiclaw.contract",
-        "physiclaw.conductor",
-        "physiclaw.macros",
-        "physiclaw.port",
+        "entity.common",
+        "entity.contract",
+        "entity.conductor",
+        "entity.macros",
+        "entity.port",
     ),
 }
 
@@ -449,10 +449,10 @@ def test_package_edge_allowlists() -> None:
     """Each seam package imports only its pinned prefixes."""
     bad: list[str] = []
     for pkg, allowed in _EDGE_ALLOWLISTS.items():
-        prefixes = (*allowed, "physiclaw." + pkg)
+        prefixes = (*allowed, "entity." + pkg)
         for f in _files(pkg):
             for mod in _imported_modules(f):
-                if mod.startswith("physiclaw") and not any(
+                if mod.startswith("entity") and not any(
                     mod == p or mod.startswith(p + ".") for p in prefixes
                 ):
                     bad.append(f"{f.relative_to(SRC_ROOT)} -> {mod}")
@@ -471,7 +471,7 @@ def test_agent_does_not_import_plugin_implementations() -> None:
     bad = [
         edge
         for package in ("conductor", "decision", "debug")
-        for edge in _violations("agent", f"physiclaw.{package}")
+        for edge in _violations("agent", f"entity.{package}")
     ]
     assert not bad, "agent must not import plugin implementations:\n" + "\n".join(bad)
 
@@ -503,7 +503,7 @@ def test_agent_does_not_touch_conductor_owned_storage() -> None:
 
 # ─── Intra-core layering ─────────────────────────────────────
 #
-# Inside ``physiclaw.core`` the layers are:
+# Inside ``entity.core`` the layers are:
 #   geometry, vision                            — leaves
 #   hardware                                    — drivers; may consume vision's
 #                                                 pure metrics (exposure/focus
@@ -531,16 +531,16 @@ def test_core_internal_layering() -> None:
     bad: list[str] = []
     for pkg, forbidden in CORE_LAYERING.items():
         for target in forbidden:
-            bad += _violations(f"core/{pkg}", f"physiclaw.core.{target}")
+            bad += _violations(f"core/{pkg}", f"entity.core.{target}")
     assert not bad, "core-internal layering violated:\n" + "\n".join(bad)
 
 
 def test_geometry_is_a_leaf() -> None:
-    """The geometry package imports nothing from physiclaw outside itself."""
+    """The geometry package imports nothing from entity outside itself."""
     bad = [
         f"{f.relative_to(SRC_ROOT)} -> {m}"
         for f in _files("core/geometry")
         for m in _imported_modules(f)
-        if m.startswith("physiclaw") and not m.startswith("physiclaw.core.geometry")
+        if m.startswith("entity") and not m.startswith("entity.core.geometry")
     ]
     assert not bad, "core.geometry must stay a leaf:\n" + "\n".join(bad)

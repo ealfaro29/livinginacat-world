@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from physiclaw.port import processes as process_port
+from entity.port import processes as process_port
 from tests.cli.runtime_shutdown_app import STARTUP_TIMEOUT
 from tests.timing_helpers import WAIT_TIMEOUT
 
@@ -37,8 +37,8 @@ async def test_unconfigured_server_serves_mcp_after_hardware_ready_without_agent
 ):
     import httpx
 
-    from physiclaw.agent.engine.mcp_tool import McpClient
-    from physiclaw.common import runtime_state
+    from entity.agent.engine.mcp_tool import McpClient
+    from entity.common import runtime_state
 
     with running(tmp_path, "unconfigured") as (parent, path, port):
         output = wait_for(parent, path, "SERVICES_STARTED")

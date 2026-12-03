@@ -1,7 +1,7 @@
-"""Tests for `physiclaw.agent.engine.pitfalls` — the opt-in, append-only
+"""Tests for `entity.agent.engine.pitfalls` — the opt-in, append-only
 learned-pitfalls list.
 
-The autouse `physiclaw_home` fixture points `paths.HOME` at a per-test tmp dir,
+The autouse `entity_home` fixture points `paths.HOME` at a per-test tmp dir,
 so `paths.pitfalls_dir()` resolves under it.
 
 Accepted mutation survivors:
@@ -21,10 +21,10 @@ from freezegun import freeze_time
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from physiclaw.agent.engine import pitfalls
-from physiclaw.agent.engine.session import Session
-from physiclaw.agent.runtime.sentinel import DONE, FAIL, IDLE, STUCK, WAIT
-from physiclaw.common import config, paths
+from entity.agent.engine import pitfalls
+from entity.agent.engine.session import Session
+from entity.agent.runtime.sentinel import DONE, FAIL, IDLE, STUCK, WAIT
+from entity.common import config, paths
 
 
 def _history() -> list[dict]:

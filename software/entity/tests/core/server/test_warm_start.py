@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.server.warm_start` — the `try_resume`
+"""Tests for `entity.core.server.warm_start` — the `try_resume`
 happy-path / early-return branches with elaborate mocking. The `_sanity`
 helper is integration-only and lives behind hardware fakes. `wait_for_port`
 now lives in `core.server.net` (tested in test_net.py); we only pin the
@@ -7,12 +7,15 @@ re-export here.
 
 from __future__ import annotations
 
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import numpy as np
 import pytest
 
-from physiclaw.core.server import net, warm_start
+from entity.core.bridge import BridgeState, CalibrationState, PageState
+from entity.core.hardware.device import DeviceNotFound
+from entity.core.server import net, warm_start
 from tests.core.conftest import wire_locked
 
 # ---------- wait_for_port re-export ----------
@@ -32,12 +35,12 @@ def test_try_resume_returns_false_when_no_bundle(
 ) -> None:
     import logging
 
-    mocker.patch("physiclaw.core.calibration.state.Calibration.load", return_value=None)
+    mocker.patch("entity.core.calibration.state.Calibration.load", return_value=None)
 
-    with caplog.at_level(logging.ERROR, logger="physiclaw.core.server.warm_start"):
+    with caplog.at_level(logging.ERROR, logger="entity.core.server.warm_start"):
         result = warm_start.try_resume(
             cam_index_override=None,
-            physiclaw=MagicMock(),
+            controller=MagicMock(),
             calib=MagicMock(),
             phone=MagicMock(),
         )
@@ -59,15 +62,15 @@ def test_try_resume_returns_false_when_bundle_incomplete(
     fake_cal.screen_dimension = None
     fake_cal.cam_rotation = 0
     mocker.patch(
-        "physiclaw.core.calibration.state.Calibration.load",
+        "entity.core.calibration.state.Calibration.load",
         return_value=fake_cal,
     )
     fake_app = MagicMock()
 
-    with caplog.at_level(logging.ERROR, logger="physiclaw.core.server.warm_start"):
+    with caplog.at_level(logging.ERROR, logger="entity.core.server.warm_start"):
         result = warm_start.try_resume(
             cam_index_override=None,
-            physiclaw=fake_app,
+            controller=fake_app,
             calib=MagicMock(),
             phone=MagicMock(),
         )
@@ -88,16 +91,16 @@ def test_try_resume_returns_false_when_hardware_connect_raises(
     fake_cal.cam_index = 0
     fake_cal.cam_rotation = 0
     mocker.patch(
-        "physiclaw.core.calibration.state.Calibration.load",
+        "entity.core.calibration.state.Calibration.load",
         return_value=fake_cal,
     )
     fake_app = MagicMock()
     fake_app.rig.connect_arm.side_effect = RuntimeError("port unavailable")
 
-    with caplog.at_level(logging.ERROR, logger="physiclaw.core.server.warm_start"):
+    with caplog.at_level(logging.ERROR, logger="entity.core.server.warm_start"):
         result = warm_start.try_resume(
             cam_index_override=None,
-            physiclaw=fake_app,
+            controller=fake_app,
             calib=MagicMock(),
             phone=MagicMock(),
         )
@@ -117,7 +120,12 @@ def _ready_bundle() -> MagicMock:
     cal = MagicMock()
     cal.complete = True
     cal.viewport_shift = MagicMock()
-    cal.screen_dimension = (390, 844)
+    cal.screen_dimension = {
+        "width": 390,
+        "height": 844,
+        "viewport_width": 390,
+        "viewport_height": 797,
+    }
     cal.cam_index = 1
     cal.cam_rotation = 0
     cal.pct_to_grbl = MagicMock()
@@ -146,7 +154,7 @@ def _ready_app(cal) -> MagicMock:
 def _patch_resume_env(mocker, cal, app, sanity: bool = True) -> MagicMock:
     """Install the try_resume environment patches; returns the _sanity mock."""
     mocker.patch(
-        "physiclaw.core.calibration.state.Calibration.load",
+        "entity.core.calibration.state.Calibration.load",
         return_value=cal,
     )
     mocker.patch.object(warm_start.sys.stdin, "isatty", return_value=False)
@@ -155,10 +163,13 @@ def _patch_resume_env(mocker, cal, app, sanity: bool = True) -> MagicMock:
 
 def _resume(app, cam_index_override=None, calib=None, **kwargs) -> bool:
     """Call try_resume with the fake assembly's state objects."""
+    if calib is None:
+        calib = MagicMock()
+        calib.screen_dimension = _ready_bundle().screen_dimension
     return warm_start.try_resume(
         cam_index_override=cam_index_override,
-        physiclaw=app,
-        calib=calib if calib is not None else MagicMock(),
+        controller=app,
+        calib=calib,
         phone=MagicMock(),
         **kwargs,
     )
@@ -168,10 +179,11 @@ def test_try_resume_succeeds_on_clean_path(mocker) -> None:
     cal = _ready_bundle()
     app = _ready_app(cal)
     mocker.patch(
-        "physiclaw.core.calibration.state.Calibration.load",
+        "entity.core.calibration.state.Calibration.load",
         return_value=cal,
     )
     fake_calib_state = MagicMock()
+    fake_calib_state.screen_dimension = cal.screen_dimension.copy()
     mocker.patch.object(warm_start, "_sanity", return_value=True)
     mocker.patch.object(warm_start.sys.stdin, "isatty", return_value=False)
 
@@ -181,7 +193,8 @@ def test_try_resume_succeeds_on_clean_path(mocker) -> None:
     # Bundle replaced into the app + viewport_shift mirrored to bridge state.
     assert app.rig.calibration is cal
     assert fake_calib_state.viewport_shift is cal.viewport_shift
-    assert fake_calib_state.screen_dimension == (390, 844)
+    assert fake_calib_state.screen_dimension == cal.screen_dimension
+    assert fake_calib_state.screen_dimension is not cal.screen_dimension
     app.rig.assistive_touch.compute_at_screen_pos.assert_called_once_with(
         cal.viewport_shift,
     )
@@ -195,11 +208,66 @@ def test_try_resume_succeeds_on_clean_path(mocker) -> None:
     app.become_ready.assert_called_once()
 
 
+def test_connected_page_can_report_after_passive_resume(mocker) -> None:
+    cal = _ready_bundle()
+    app = _ready_app(cal)
+    _patch_resume_env(mocker, cal, app)
+    live = CalibrationState()
+    page = PageState(BridgeState(), live)
+
+    assert _resume(app, calib=live, verify=False)
+    assert page.get_state()["has_device_info"] is False
+    assert app.rig.calibration.screen_dimension is cal.screen_dimension
+
+    report = {**cal.screen_dimension, "viewport_height": 654}
+    live.report_screen_dimension(report)
+    assert page.get_state()["has_device_info"] is True
+    assert live.screen_dimension is report
+    assert cal.screen_dimension["viewport_height"] == 797
+
+
+@pytest.mark.parametrize("post_before_resume", [False, True])
+def test_verified_resume_waits_for_a_matching_live_viewport(
+    mocker, post_before_resume
+) -> None:
+    cal = _ready_bundle()
+    app = _ready_app(cal)
+    sanity = _patch_resume_env(mocker, cal, app)
+    mocker.patch.object(warm_start, "BRIDGE_WAIT_TIMEOUT", 0)
+    live = CalibrationState()
+    report = None
+    if post_before_resume:
+        report = {**cal.screen_dimension, "viewport_height": 654}
+        live.report_screen_dimension(report)
+
+    assert _resume(app, calib=live) is False
+    assert live.screen_dimension is report
+    sanity.assert_not_called()
+    app.rig.park.assert_not_called()
+    app.home_screen.assert_not_called()
+    app.become_ready.assert_not_called()
+
+
+def test_verified_resume_accepts_legacy_bundle_with_only_viewport_size(mocker) -> None:
+    cal = _ready_bundle()
+    report = cal.screen_dimension
+    cal.screen_dimension = {
+        k: v for k, v in report.items() if k.startswith("viewport_")
+    }
+    app = _ready_app(cal)
+    sanity = _patch_resume_env(mocker, cal, app)
+    live = CalibrationState()
+    live.report_screen_dimension(report)
+
+    assert _resume(app, calib=live)
+    sanity.assert_called_once()
+
+
 def test_try_resume_uses_cam_index_override(mocker) -> None:
     cal = _ready_bundle()
     app = _ready_app(cal)
     mocker.patch(
-        "physiclaw.core.calibration.state.Calibration.load",
+        "entity.core.calibration.state.Calibration.load",
         return_value=cal,
     )
     mocker.patch.object(warm_start, "_sanity", return_value=True)
@@ -210,12 +278,39 @@ def test_try_resume_uses_cam_index_override(mocker) -> None:
     app.rig.connect_camera.assert_called_once_with(3)
 
 
+def test_managed_resume_resolves_stable_camera_after_reenumeration(monkeypatch, mocker):
+    cal = _ready_bundle()
+    cal.cam_index = 1
+    app = _ready_app(cal)
+    _patch_resume_env(mocker, cal, app)
+    camera = "/dev/v4l/by-id/usb-camera-video-index0"
+    monkeypatch.setenv("ENTITY_CAMERA_DEVICE", camera)
+    original = Path.resolve
+
+    def resolve(self, strict=False):
+        return (
+            Path("/dev/video0")
+            if str(self) == camera
+            else original(self, strict=strict)
+        )
+
+    monkeypatch.setattr(Path, "resolve", resolve)
+    _resume(app)
+    app.rig.connect_camera.assert_called_once_with(0)
+
+
+def test_missing_stable_camera_does_not_reuse_a_stale_index(monkeypatch):
+    monkeypatch.setenv("ENTITY_CAMERA_DEVICE", "/dev/v4l/by-id/missing-video-index0")
+    with pytest.raises(DeviceNotFound, match="configured USB camera"):
+        warm_start._resume_camera_index(None, 1)
+
+
 def test_try_resume_falls_back_to_cam_index_zero(mocker) -> None:
     cal = _ready_bundle()
     cal.cam_index = None
     app = _ready_app(cal)
     mocker.patch(
-        "physiclaw.core.calibration.state.Calibration.load",
+        "entity.core.calibration.state.Calibration.load",
         return_value=cal,
     )
     mocker.patch.object(warm_start, "_sanity", return_value=True)
@@ -236,12 +331,12 @@ def test_try_resume_returns_false_when_bridge_never_connects(
     app = _ready_app(cal)
     app.rig.bridge.wait_for_connection.return_value = False
     mocker.patch(
-        "physiclaw.core.calibration.state.Calibration.load",
+        "entity.core.calibration.state.Calibration.load",
         return_value=cal,
     )
     mocker.patch.object(warm_start.sys.stdin, "isatty", return_value=True)
 
-    with caplog.at_level(logging.ERROR, logger="physiclaw.core.server.warm_start"):
+    with caplog.at_level(logging.ERROR, logger="entity.core.server.warm_start"):
         result = _resume(app)
 
     assert result is False
@@ -252,7 +347,7 @@ def test_try_resume_returns_false_when_sanity_fails(mocker) -> None:
     cal = _ready_bundle()
     app = _ready_app(cal)
     mocker.patch(
-        "physiclaw.core.calibration.state.Calibration.load",
+        "entity.core.calibration.state.Calibration.load",
         return_value=cal,
     )
     mocker.patch.object(warm_start, "_sanity", return_value=False)
@@ -295,7 +390,7 @@ def test_try_resume_no_verify_still_requires_a_complete_bundle(
     app = _ready_app(cal)
     _patch_resume_env(mocker, cal, app)
 
-    with caplog.at_level(logging.ERROR, logger="physiclaw.core.server.warm_start"):
+    with caplog.at_level(logging.ERROR, logger="entity.core.server.warm_start"):
         result = _resume(app, verify=False)
 
     assert result is False
@@ -422,7 +517,7 @@ def test_try_resume_parks_before_release_once_repinned(mocker) -> None:
 
 def test_sanity_passes_when_all_taps_within_tolerance(mocker) -> None:
     fake_validate = mocker.patch(
-        "physiclaw.core.calibration.calibrate.validate_calibration",
+        "entity.core.calibration.calibrate.validate_calibration",
         return_value=[
             {"passed": True, "error": 0.5},
             {"passed": True, "error": 0.6},
@@ -438,6 +533,27 @@ def test_sanity_passes_when_all_taps_within_tolerance(mocker) -> None:
     fake_validate.assert_called_once()
     # Bridge mode restored on success.
     assert phone.set_mode.call_args_list[-1].args == ("bridge",)
+
+
+def test_warm_start_skips_final_park_when_sanity_loses_the_work_frame(mocker):
+    cal = _ready_bundle()
+    app = _ready_app(cal)
+    app.rig.origin_pinned = True
+    app.rig.begin_reference_probe.side_effect = lambda: setattr(
+        app.rig, "origin_pinned", False
+    )
+    mocker.patch("entity.core.calibration.state.Calibration.load", return_value=cal)
+    mocker.patch.object(warm_start.sys.stdin, "isatty", return_value=False)
+    mocker.patch(
+        "entity.core.calibration.calibrate.validate_calibration",
+        return_value=[{"passed": False, "reference_lost": True}],
+    )
+
+    assert not _resume(app)
+    app.rig.begin_reference_probe.assert_called_once()
+    assert not app.rig.calibration.precision_verified
+    app.rig.park.assert_not_called()
+    app.home_screen.assert_not_called()
 
 
 def test_regression_resume_does_not_report_success_when_readiness_skips(mocker, caplog):
@@ -459,7 +575,7 @@ def test_sanity_fails_when_no_taps_received(
     import logging
 
     mocker.patch(
-        "physiclaw.core.calibration.calibrate.validate_calibration",
+        "entity.core.calibration.calibrate.validate_calibration",
         return_value=[
             {"passed": False, "error": 999},
             {"passed": False, "error": 999},
@@ -468,7 +584,7 @@ def test_sanity_fails_when_no_taps_received(
     pl = MagicMock()
     pl.rig.calibration = _ready_bundle()
 
-    with caplog.at_level(logging.ERROR, logger="physiclaw.core.server.warm_start"):
+    with caplog.at_level(logging.ERROR, logger="entity.core.server.warm_start"):
         out = warm_start._sanity(pl, MagicMock(), MagicMock())
 
     assert out is False
@@ -482,7 +598,7 @@ def test_sanity_fails_when_taps_received_but_off(
     import logging
 
     mocker.patch(
-        "physiclaw.core.calibration.calibrate.validate_calibration",
+        "entity.core.calibration.calibrate.validate_calibration",
         return_value=[
             {"passed": False, "error": 12.5},
             {"passed": True, "error": 1.0},
@@ -491,7 +607,7 @@ def test_sanity_fails_when_taps_received_but_off(
     pl = MagicMock()
     pl.rig.calibration = _ready_bundle()
 
-    with caplog.at_level(logging.ERROR, logger="physiclaw.core.server.warm_start"):
+    with caplog.at_level(logging.ERROR, logger="entity.core.server.warm_start"):
         out = warm_start._sanity(pl, MagicMock(), MagicMock())
 
     assert out is False
@@ -500,7 +616,7 @@ def test_sanity_fails_when_taps_received_but_off(
 
 def test_sanity_restores_bridge_mode_on_validate_exception(mocker) -> None:
     mocker.patch(
-        "physiclaw.core.calibration.calibrate.validate_calibration",
+        "entity.core.calibration.calibrate.validate_calibration",
         side_effect=RuntimeError("hardware down"),
     )
     pl = MagicMock()

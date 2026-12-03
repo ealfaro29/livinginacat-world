@@ -16,7 +16,7 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
-hw_mod = importlib.import_module("physiclaw.cli.setup.hardware")
+hw_mod = importlib.import_module("entity.cli.setup.hardware")
 
 app = typer.Typer()
 app.command()(hw_mod.hardware)
@@ -60,7 +60,7 @@ def test_ok_returns_false_for_other_status() -> None:
 
 
 def test_lan_ip_returns_resolved(mocker) -> None:
-    from physiclaw.core.bridge import lan
+    from entity.core.bridge import lan
 
     fake_sock = MagicMock()
     fake_sock.__enter__.return_value = fake_sock
@@ -71,7 +71,7 @@ def test_lan_ip_returns_resolved(mocker) -> None:
 
 
 def test_lan_ip_falls_back_on_failure(mocker) -> None:
-    from physiclaw.core.bridge import lan
+    from entity.core.bridge import lan
 
     mocker.patch.object(lan.socket, "socket", side_effect=OSError("offline"))
 
@@ -117,7 +117,7 @@ def test_base_port_parses_explicit_port(monkeypatch) -> None:
 
 
 def test_base_port_defaults_when_port_omitted(monkeypatch) -> None:
-    """PHYSICLAW_SERVER without a port must not crash the wizard."""
+    """ENTITY_SERVER without a port must not crash the wizard."""
     monkeypatch.setattr(hw_mod, "BASE", "http://myhost")
 
     assert hw_mod._base_port() == 8048
@@ -217,7 +217,7 @@ def test_calibrate_retry_uses_custom_predicate(mocker) -> None:
 
 
 def test_done_prints_green(capsys: pytest.CaptureFixture, mocker) -> None:
-    mocker.patch("physiclaw.cli._format.color_enabled", return_value=True)
+    mocker.patch("entity.cli._format.color_enabled", return_value=True)
     hw_mod._done("yay")
     out = capsys.readouterr().out
     assert "yay" in out
@@ -225,7 +225,7 @@ def test_done_prints_green(capsys: pytest.CaptureFixture, mocker) -> None:
 
 
 def test_fail_prints_red(capsys: pytest.CaptureFixture, mocker) -> None:
-    mocker.patch("physiclaw.cli._format.color_enabled", return_value=True)
+    mocker.patch("entity.cli._format.color_enabled", return_value=True)
     hw_mod._fail("bad")
     out = capsys.readouterr().out
     assert "bad" in out
@@ -233,7 +233,7 @@ def test_fail_prints_red(capsys: pytest.CaptureFixture, mocker) -> None:
 
 
 def test_warn_prints_yellow(capsys: pytest.CaptureFixture, mocker) -> None:
-    mocker.patch("physiclaw.cli._format.color_enabled", return_value=True)
+    mocker.patch("entity.cli._format.color_enabled", return_value=True)
     hw_mod._warn("careful")
     out = capsys.readouterr().out
     assert "careful" in out
@@ -318,13 +318,13 @@ def test_step_connect_camera_manual_invalid_input_defaults_to_zero(
     cam = hw_mod._step_connect_camera(auto=False)
 
     assert cam == 0
-    assert list(tmp_path.glob("physiclaw_cam*.jpg")) == []
+    assert list(tmp_path.glob("entity_cam*.jpg")) == []
     open_spy.assert_called_once_with([])
 
 
 def test_step_connect_camera_fallback_connect_failure_exits(mocker, tmp_path) -> None:
     """A failed automatic fallback leaves other sessions' previews alone."""
-    stale = tmp_path / "physiclaw_cam9.jpg"
+    stale = tmp_path / "entity_cam9.jpg"
     stale.write_bytes(b"old")
     _patch_camera_fallback_api(
         mocker,
@@ -382,7 +382,7 @@ def test_run_finalizes_when_already_calibrated(
     out = capsys.readouterr().out
 
     assert "Already calibrated" in out
-    assert "PhysiClaw is ready" in out
+    assert "Entity is ready" in out
 
 
 # ---------- hardware (typer entry) ----------
@@ -410,7 +410,7 @@ def test_regression_setup_does_not_report_unconfirmed_readiness(
     with pytest.raises(SystemExit, match="Readiness was not confirmed"):
         hw_mod.run(auto=True)
 
-    assert "PhysiClaw is ready" not in capsys.readouterr().out
+    assert "Entity is ready" not in capsys.readouterr().out
 
 
 def test_hardware_sets_base_and_calls_run(mocker) -> None:
@@ -575,7 +575,7 @@ def test_run_full_auto_with_warn_issues(mocker) -> None:
             return {
                 "status": "ok",
                 "passed": True,
-                "clipboard": {"fetched": True, "text": "PhysiClaw OK"},
+                "clipboard": {"fetched": True, "text": "Entity OK"},
             }
         return {"status": "ok"}
 
@@ -699,7 +699,7 @@ def test_run_uses_cached_viewport_in_auto_mode(
 
 def test_step_locate_screen_auto_fails_without_prompting(mocker) -> None:
     """Unattended --auto must fail the step like the calibrate_retry
-    siblings do — never block on a stdin prompt (hangs `physiclaw auto`)."""
+    siblings do — never block on a stdin prompt (hangs `entity auto`)."""
     mocker.patch.object(hw_mod, "_viewport_cache_candidates", return_value=[])
     mocker.patch.object(hw_mod, "calibrate", return_value={"status": "error"})
     ask_spy = mocker.patch.object(hw_mod, "ask")
@@ -737,9 +737,9 @@ def _patch_auto_worker(mocker, *, port_ok=True):
     fake_net.wait_for_port.return_value = port_ok
     mocker.patch.dict(
         "sys.modules",
-        {"physiclaw.core.server.net": fake_net},
+        {"entity.core.server.net": fake_net},
     )
-    mocker.patch("physiclaw.common.logger.make_tagged_logger", return_value=MagicMock())
+    mocker.patch("entity.common.logger.make_tagged_logger", return_value=MagicMock())
     mocker.patch.object(
         hw_mod, "BASE", hw_mod.BASE
     )  # restore after (worker mutates it)
@@ -812,7 +812,7 @@ def test_await_bridge_and_calibrate_routes_wizard_output_through_logger(mocker) 
     m = _patch_auto_worker(mocker)
     lines: list[str] = []
     mocker.patch(
-        "physiclaw.common.logger.make_tagged_logger",
+        "entity.common.logger.make_tagged_logger",
         return_value=MagicMock(info=lambda x: lines.append(x)),
     )
     m["run"].side_effect = lambda auto: print("  ✓ Phone connected")
@@ -905,7 +905,7 @@ def test_regression_auto_setup_dials_configured_host(
 ):
     import types
 
-    fake_net = types.ModuleType("physiclaw.core.server.net")
+    fake_net = types.ModuleType("entity.core.server.net")
     fake_net.wait_for_port = lambda *_: True
     mocker.patch.dict("sys.modules", {fake_net.__name__: fake_net})
     wizard_server.initial = {"ready": True}
@@ -937,7 +937,7 @@ def test_regression_setup_stops_on_failed_required_request(path, wizard_server):
     assert "operation failed" in result.output
     assert isinstance(result.exception, SystemExit)
     assert "/api/ready" not in wizard_server.paths()
-    assert "PhysiClaw is ready" not in result.output
+    assert "Entity is ready" not in result.output
 
 
 def test_regression_failed_ready_request_never_polls_stale_ready(wizard_server):
@@ -1017,7 +1017,7 @@ def test_regression_auto_setup_stops_before_arm_when_phone_absent(
 def test_regression_camera_preview_uses_owned_temporary_directory(
     wizard_server, mocker, tmp_path
 ):
-    stale = tmp_path / "physiclaw_cam0.jpg"
+    stale = tmp_path / "entity_cam0.jpg"
     stale.write_bytes(b"another setup session")
     mocker.patch.object(hw_mod.tempfile, "gettempdir", return_value=str(tmp_path))
     wizard_server.overrides["/api/connect-camera"] = {"status": "error"}
@@ -1073,7 +1073,7 @@ def test_camera_mapping_budget_covers_recovery_and_stops_when_exhausted(
         assert "/api/calibrate/validate" not in wizard_server.paths()
         assert "/api/ready" not in wizard_server.paths()
     else:
-        assert "PhysiClaw is ready" in result.output
+        assert "Entity is ready" in result.output
 
 
 def test_setup_interactive_happy_path_uses_verified_steps(
@@ -1118,7 +1118,7 @@ def test_setup_interactive_happy_path_uses_verified_steps(
     assert "Arm calibrated — mapped 18 points" in result.output
     assert "Validated — 9/9 taps on target" in result.output
     assert "Camera calibrated — found all 15 dots" in result.output
-    assert "PhysiClaw is ready" in result.output
+    assert "Entity is ready" in result.output
     hw_mod.platform.quit_camera_aim_app.assert_called_once()
 
 
@@ -1150,7 +1150,7 @@ def test_setup_calibration_failure_stops_before_readiness(path, message, wizard_
     assert isinstance(result.exception, SystemExit)
     assert all(fragment in result.output for fragment in message)
     assert "/api/ready" not in wizard_server.paths()
-    assert "PhysiClaw is ready" not in result.output
+    assert "Entity is ready" not in result.output
 
 
 @pytest.mark.parametrize(
@@ -1261,7 +1261,7 @@ def test_auto_worker_reports_unexpected_calibration_exception(
 ):
     import types
 
-    fake_net = types.ModuleType("physiclaw.core.server.net")
+    fake_net = types.ModuleType("entity.core.server.net")
     fake_net.wait_for_port = lambda *_: True
     mocker.patch.dict("sys.modules", {fake_net.__name__: fake_net})
     wizard_server.overrides["/api/connect-arm"] = OSError("transport broke")
@@ -1297,7 +1297,7 @@ def test_setup_does_not_treat_text_calibration_flag_as_success(wizard_server):
 def test_auto_worker_waits_for_boolean_bridge_confirmation(wizard_server, mocker):
     import types
 
-    fake_net = types.ModuleType("physiclaw.core.server.net")
+    fake_net = types.ModuleType("entity.core.server.net")
     fake_net.wait_for_port = lambda *_: True
     mocker.patch.dict("sys.modules", {fake_net.__name__: fake_net})
     statuses = iter([{"bridge": "false"}, {"bridge": True}, {"ready": True}])
@@ -1402,7 +1402,7 @@ def test_setup_shows_low_coverage_warning_during_calibration(args, wizard_server
     assert result.exit_code == 0, result.output
     assert result.output.count(issue) == 1
     assert "Camera calibrated — found all 15 dots" in result.output
-    assert "PhysiClaw is ready" in result.output
+    assert "Entity is ready" in result.output
 
     # A ready rig skips calibration, so the advice is not replayed.
     previous_calls = len(wizard_server.calls)

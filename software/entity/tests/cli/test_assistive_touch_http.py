@@ -11,8 +11,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from physiclaw.cli import _assistive_touch_http as service
-from physiclaw.port.backends import darwin, linux, windows
+from entity.cli import _assistive_touch_http as service
+from entity.port.backends import darwin, linux, windows
 from tests.timing_helpers import WAIT_TIMEOUT
 
 PNG = b"\x89PNG\r\n\x1a\nimage"
@@ -162,7 +162,7 @@ def test_page_and_phone_share_server_generated_code(clients):
         assert snapshot["instance_id"] == state.instance_id
         assert code["text_id"] == text_id
         assert code["text"] == state.text
-        assert re.fullmatch(r"PhysiClaw-[0-9A-F]{3}-[0-9A-F]{3}", code["text"])
+        assert re.fullmatch(r"Entity-[0-9A-F]{3}-[0-9A-F]{3}", code["text"])
         if text_id:
             assert code["text"] != previous
         previous = code["text"]
@@ -204,10 +204,10 @@ def test_only_phone_clipboard_requests_increment_read_sequence(clients):
 
 def test_regenerating_code_changes_it_even_on_random_collision(clients, mocker):
     state, desktop, phone = clients
-    state.text = "PhysiClaw-ABC-DEF"
+    state.text = "Entity-ABC-DEF"
     mocker.patch.object(service.secrets, "token_hex", return_value="abcdef")
     code = desktop("POST", API + "/clipboard", "{}").json()["clipboard"]["text"]
-    assert code == "PhysiClaw-ABC-DE0"
+    assert code == "Entity-ABC-DE0"
     assert phone("GET", "/api/bridge/clipboard").text == code
 
 
@@ -348,7 +348,7 @@ def test_phone_page_accepts_advertised_lan_address_and_origin(clients, host):
 
 
 def test_graceful_interrupt_closes_both_loops():
-    from physiclaw.cli.assistive_touch import _serve
+    from entity.cli.assistive_touch import _serve
 
     state = service.TestSession()
     with service.TestHTTPServer(("127.0.0.1", 0), state, desktop=True) as desktop:

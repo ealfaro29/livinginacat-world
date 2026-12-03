@@ -61,8 +61,8 @@ def _implicit_text_io(source):
             continue
         if isinstance(func, ast.Attribute) and func.attr in {"read_text", "write_text"}:
             if name in {
-                "physiclaw.common.text.read_text",
-                "physiclaw.common.text.write_text",
+                "entity.common.text.read_text",
+                "entity.common.text.write_text",
             }:
                 continue
             encoding_index = 0 if func.attr == "read_text" else 1
@@ -169,9 +169,9 @@ def test_encoding_guard_rejects_locale_dependent_io(source):
         "open(path, 'rb')",
         "path.open('a+b')",
         "step.open()",
-        "from physiclaw.common import text as utf8; utf8.read_text(path)",
-        "from physiclaw.common import text; text.write_text(path, 'hello')",
-        "import physiclaw.common.text as utf8; utf8.read_text(path)",
+        "from entity.common import text as utf8; utf8.read_text(path)",
+        "from entity.common import text; text.write_text(path, 'hello')",
+        "import entity.common.text as utf8; utf8.read_text(path)",
         "from pathlib import Path; Path('data.txt').open(encoding='utf-8')",
         "from pathlib import Path; Path.open(path, encoding='utf-8')",
         "from pathlib import Path; Path.read_text(path, 'utf-8')",

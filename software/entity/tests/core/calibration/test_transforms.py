@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.calibration.transforms`.
+"""Tests for `entity.core.calibration.transforms`.
 
 Coordinate math used everywhere downstream (gestures, calibration,
 screen-match). Two dataclasses:
@@ -20,7 +20,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.core.calibration.transforms import (
+from entity.core.calibration.transforms import (
     ScreenTransforms,
     ViewportShift,
 )

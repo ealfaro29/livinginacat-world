@@ -1,7 +1,7 @@
 # channel/boot — the walk every wake plays before any playbook:
 # reach YOUR user's thread, read the request there, hand the matching
 # playbook the baton. A route like any other: edit the hands and the
-# limits, step it (physiclaw playbooks step channel/boot),
+# limits, step it (entity playbooks step channel/boot),
 # replay it over a recorded wake. Live once `open` is enabled.
 kind: entry
 schema: 1

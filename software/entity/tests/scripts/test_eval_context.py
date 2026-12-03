@@ -9,10 +9,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from physiclaw.agent.engine.output import ActionCatalog
-from physiclaw.contract.dto import AssistantMessage, FinishReason, ToolCall
-from physiclaw.provider.chat.openai_compat import OpenAICompatibleProvider
-from physiclaw.provider.chat.structured import decode_completion
+from entity.agent.engine.output import ActionCatalog
+from entity.contract.dto import AssistantMessage, FinishReason, ToolCall
+from entity.provider.chat.openai_compat import OpenAICompatibleProvider
+from entity.provider.chat.structured import decode_completion
 from tests.support.provider_responses import response
 
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "eval_context.py"
@@ -84,7 +84,7 @@ def request_fixture(provider="deepseek"):
         {"role": "user", "content": "Exact plan, history and memory"},
     ]
     if provider == "openai":
-        from physiclaw.provider.chat.schema import strict_output_schema
+        from entity.provider.chat.schema import strict_output_schema
 
         return {
             "model": "test-model",
@@ -196,7 +196,7 @@ async def test_evaluate_records_factory_failure_and_continues_other_variants(
     args = evaluation_args(tmp_path)
     healthy = BoundaryProvider()
     factory = mocker.patch(
-        "physiclaw.provider.make_chat_provider",
+        "entity.provider.make_chat_provider",
         side_effect=[RuntimeError("cannot construct"), healthy],
     )
 
@@ -224,7 +224,7 @@ async def test_evaluate_records_cleanup_failure_without_losing_other_results(
         chat_error=chat_error, close_error=OSError("close failed")
     )
     healthy = BoundaryProvider()
-    mocker.patch("physiclaw.provider.make_chat_provider", side_effect=[failed, healthy])
+    mocker.patch("entity.provider.make_chat_provider", side_effect=[failed, healthy])
 
     result = await replay.evaluate(args)
 
@@ -253,7 +253,7 @@ async def test_evaluate_propagates_cancellation_from_chat_or_cleanup(
     args.concurrency = 2
     first = BoundaryProvider(chat_error=chat_error, close_error=close_error)
     second = BoundaryProvider(chat_error=chat_error, close_error=close_error)
-    mocker.patch("physiclaw.provider.make_chat_provider", side_effect=[first, second])
+    mocker.patch("entity.provider.make_chat_provider", side_effect=[first, second])
 
     with pytest.raises(asyncio.CancelledError):
         await replay.evaluate(args)
@@ -265,7 +265,7 @@ async def test_evaluate_propagates_cancellation_from_chat_or_cleanup(
 async def test_evaluate_propagates_factory_cancellation(tmp_path, mocker):
     args = evaluation_args(tmp_path)
     mocker.patch(
-        "physiclaw.provider.make_chat_provider", side_effect=asyncio.CancelledError
+        "entity.provider.make_chat_provider", side_effect=asyncio.CancelledError
     )
 
     with pytest.raises(asyncio.CancelledError):
@@ -299,7 +299,7 @@ async def test_unreplayable_requests_fail_before_any_api_call(tmp_path, mocker, 
     else:
         after["messages"] = []
     (tmp_path / "after.json").write_text(json.dumps(after), encoding="utf-8")
-    factory = mocker.patch("physiclaw.provider.make_chat_provider")
+    factory = mocker.patch("entity.provider.make_chat_provider")
     with pytest.raises(ValueError, match="same model|TurnOutput|nonempty"):
         await replay.evaluate(args)
     factory.assert_not_called()
@@ -395,7 +395,7 @@ async def test_evaluate_sends_exact_native_payload_and_records_cache_usage(
 
 @pytest.mark.parametrize("kind", ["image_url", "input_image", "image"])
 def test_restore_keeps_image_bytes_exact_and_confines_reads(tmp_path, kind):
-    from physiclaw.contract.wire import scrub_block
+    from entity.contract.wire import scrub_block
 
     images = tmp_path / "images"
     images.mkdir()

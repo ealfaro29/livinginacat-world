@@ -29,12 +29,12 @@ from conductor_fakes import (
     thread_screen as _thread,
 )
 
-from physiclaw.common.bbox import BANDS
-from physiclaw.common.listing import LISTING_HEADER
-from physiclaw.conductor.load import pack as pb
-from physiclaw.conductor.load.pack import load_spec
-from physiclaw.conductor.micro.compose import user_content
-from physiclaw.conductor.micro.decision import (
+from entity.common.bbox import BANDS
+from entity.common.listing import LISTING_HEADER
+from entity.conductor.load import pack as pb
+from entity.conductor.load.pack import load_spec
+from entity.conductor.micro.compose import user_content
+from entity.conductor.micro.decision import (
     ACT_ARM,
     AGENT_ACT,
     AGENT_FIELDS,
@@ -44,19 +44,19 @@ from physiclaw.conductor.micro.decision import (
     MicroRequest,
     Tap,
 )
-from physiclaw.conductor.spec import pages
-from physiclaw.conductor.spec.calls import (
+from entity.conductor.spec import pages
+from entity.conductor.spec.calls import (
     ACT_SCROLL_DOWN,
     AGENT_DONE,
     TOOL_SCROLL,
     TOOL_TAP,
 )
-from physiclaw.conductor.spec.fence import refusal
-from physiclaw.conductor.spec.live import disabled_macros
-from physiclaw.conductor.spec.model import AgentNode, DoNode, PlaybookError
-from physiclaw.conductor.spec.pages import AnchorDecl
-from physiclaw.contract.dto import AssistantMessage, ImageBlock, TextBlock
-from physiclaw.contract.turn import TurnMetadata
+from entity.conductor.spec.fence import refusal
+from entity.conductor.spec.live import disabled_macros
+from entity.conductor.spec.model import AgentNode, DoNode, PlaybookError
+from entity.conductor.spec.pages import AnchorDecl
+from entity.contract.dto import AssistantMessage, ImageBlock, TextBlock
+from entity.contract.turn import TurnMetadata
 
 BACK_LANDMARK = """\
 back:
@@ -451,8 +451,8 @@ def test_text_agent_fills_outputs_then_start_runs_unconditionally() -> None:
 
 
 def test_declared_context_rides_the_brief_and_nothing_else_does() -> None:
-    from physiclaw.common import daylog, paths
-    from physiclaw.common.text import write_text
+    from entity.common import daylog, paths
+    from entity.common.text import write_text
 
     f = paths.memory_file()
     f.parent.mkdir(parents=True, exist_ok=True)
@@ -609,9 +609,9 @@ def test_an_episodes_context_is_said_once_across_its_turns() -> None:
     # place: the givens and memory in the first user block (replayed
     # verbatim as history), the legend in the system prompt. A later
     # turn's own block is what happened and the screen, nothing else.
-    from physiclaw.common import paths
-    from physiclaw.common.text import write_text
-    from physiclaw.conductor.micro import compose
+    from entity.common import paths
+    from entity.common.text import write_text
+    from entity.conductor.micro import compose
 
     f = paths.memory_file()
     f.parent.mkdir(parents=True, exist_ok=True)
@@ -738,7 +738,7 @@ def test_episode_taps_an_icon_by_its_listed_box() -> None:
 
 
 def test_episode_runs_a_granted_macro_by_name() -> None:
-    from physiclaw.conductor.steps.agent import KIND_MACRO
+    from entity.conductor.steps.agent import KIND_MACRO
 
     _write(
         AGENTED.replace(BACK, "").replace(
@@ -881,7 +881,7 @@ def test_recover_hand_loop_is_bounded_by_the_walk_budget() -> None:
     # A hand that runs and restores its page clears its recovery State, so the
     # budget must count the WALK's spend, not the engagement's — else a
     # splash ad on every cold launch loops force_quit forever.
-    from physiclaw.conductor.spec.limits import MAX_RECOVER_ACTIONS
+    from entity.conductor.spec.limits import MAX_RECOVER_ACTIONS
 
     _write(
         AGENTED.replace(
@@ -913,7 +913,7 @@ def test_recover_hand_loop_is_bounded_by_the_walk_budget() -> None:
 def test_page_recover_limit_stops_the_hand_loop_before_the_walk_budget() -> None:
     # The page's own `limit:` (default 2) is spent first; the handover
     # names it, so the author sees which bound fired.
-    from physiclaw.conductor.spec.limits import MAX_RECOVER_ACTIONS
+    from entity.conductor.spec.limits import MAX_RECOVER_ACTIONS
 
     _write()
     p = _program(name="walk", user_said="买牛奶")
@@ -1112,7 +1112,7 @@ def test_payment_episode_fires_only_off_a_verified_page_like_the_move() -> None:
     # to print the consented total (a promo interstitial, say): the
     # amounts alone would pass, and the walk's own page rule says money
     # never fires blind — so the tap hands over with consent unspent.
-    from physiclaw.conductor.spec.calls import ACT_SCROLL_DOWN
+    from entity.conductor.spec.calls import ACT_SCROLL_DOWN
 
     p, h, req = _at_pay_episode(
         playbook=AGENT_PAY.replace("tools: [tap]", "tools: [tap, scroll]")
@@ -1163,7 +1163,7 @@ FILE_PROMPT = AGENTED.replace(
 
 
 def test_a_prompt_file_is_the_step_prompt_verbatim() -> None:
-    from physiclaw.common import paths
+    from entity.common import paths
 
     _write(FILE_PROMPT)
     root = paths.playbooks_dir() / "demo"
@@ -1179,7 +1179,7 @@ def test_a_prompt_file_is_the_step_prompt_verbatim() -> None:
 
 
 def test_a_pack_level_prompt_is_shared_by_every_route() -> None:
-    from physiclaw.common import paths
+    from entity.common import paths
 
     _write(FILE_PROMPT.replace("prompts.parse", "app.prompts.parse"))
     root = paths.playbooks_dir() / "demo"
@@ -1193,7 +1193,7 @@ def test_a_pack_level_prompt_is_shared_by_every_route() -> None:
 def test_a_prompt_file_takes_no_refs_either() -> None:
     # The rule is the prompt's, not the spelling's: a file is held to
     # the step's `given:` exactly as inline prose is.
-    from physiclaw.common import paths
+    from entity.common import paths
 
     _write(FILE_PROMPT)
     write_prompt(paths.playbooks_dir() / "demo", "walk", "parse", "Said: {inputs.nope}")
@@ -1203,7 +1203,7 @@ def test_a_prompt_file_takes_no_refs_either() -> None:
 
 
 def test_a_missing_prompt_file_names_what_exists() -> None:
-    from physiclaw.common import paths
+    from entity.common import paths
 
     _write(FILE_PROMPT)
     write_prompt(paths.playbooks_dir() / "demo", "walk", "other", "x")
@@ -1215,7 +1215,7 @@ def test_a_missing_prompt_file_names_what_exists() -> None:
 
 
 def test_an_empty_prompt_file_fails_the_step_with_the_cause() -> None:
-    from physiclaw.common import paths
+    from entity.common import paths
 
     _write(FILE_PROMPT)
     root = paths.playbooks_dir() / "demo"
@@ -1232,7 +1232,7 @@ def test_an_empty_prompt_file_fails_the_step_with_the_cause() -> None:
 def test_a_prompt_name_in_both_the_pack_and_the_route_is_no_clash() -> None:
     # `prompts.parse` is the route's own file, `app.prompts.parse` the
     # pack's: two spellings, so the same name may live in both.
-    from physiclaw.common import paths
+    from entity.common import paths
 
     _write(FILE_PROMPT)
     root = paths.playbooks_dir() / "demo"
@@ -1248,8 +1248,8 @@ def test_a_prompt_name_in_both_the_pack_and_the_route_is_no_clash() -> None:
 
 
 def test_placeholders_fill_in_a_prompt_file_too() -> None:
-    from physiclaw.common import paths
-    from physiclaw.common.placeholders import write_placeholder_values
+    from entity.common import paths
+    from entity.common.placeholders import write_placeholder_values
 
     write_placeholder_values({"CONTACT": "Alice"})
     _write(FILE_PROMPT)
@@ -1286,8 +1286,8 @@ async def test_conductor_drives_a_full_episode_over_tool_call_replies() -> None:
     # and the returns land in the walk's outputs.
     from conductor_fakes import ScriptedProvider, Sink
 
-    from physiclaw.conductor.drive.conductor import Conductor
-    from physiclaw.conductor.micro.channel import MicroCaller
+    from entity.conductor.drive.conductor import Conductor
+    from entity.conductor.micro.channel import MicroCaller
 
     milk = make_screen(("综合", 0.5, 0.1), ("Milk 5kg", 0.5, 0.4)).rows[1]
     replies = [
@@ -1426,7 +1426,7 @@ def test_the_close_writes_the_memory_line_as_one_daily_log_entry() -> None:
     # lines in the field must not become two entries, the second one
     # unprefixed and spelling whatever the model (or a listing it
     # transcribed) put there.
-    from physiclaw.common import daylog
+    from entity.common import daylog
 
     p, h, _ = _at_close()
 
@@ -1570,7 +1570,7 @@ def test_a_granted_macro_tapping_a_target_is_refused_at_run_time() -> None:
     # walk fires anything.
     from conductor_fakes import write_leaf
 
-    from physiclaw.common import paths
+    from entity.common import paths
 
     write_leaf(
         paths.playbooks_dir() / "demo",
@@ -1606,7 +1606,7 @@ def test_a_granted_playbook_local_macro_is_named_as_it_dispatches() -> None:
     # all carry that one name — never the bare file stem.
     from conductor_fakes import write_local_macro
 
-    from physiclaw.common import paths
+    from entity.common import paths
 
     write_local_macro(
         paths.playbooks_dir() / "demo",

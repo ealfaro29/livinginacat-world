@@ -11,8 +11,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.agent.layout import lint_gesture, lint_sequence
-from physiclaw.common import paths
+from entity.agent.layout import lint_gesture, lint_sequence
+from entity.common import paths
 
 FOREIGN_BOX = [0.05, 0.055, 0.9, 0.1]
 
@@ -214,7 +214,7 @@ def test_partial_capture_cannot_diagnose_a_wrong_input_box(learned_layout, missi
 def test_missing_paste_box_does_not_invent_a_paste_flow(learned_layout):
     import json
 
-    from physiclaw.common import paths
+    from entity.common import paths
 
     learned_layout.pop("chat_paste")
     paths.screen_layout_json().write_text(json.dumps(learned_layout), encoding="utf-8")
@@ -233,7 +233,7 @@ def test_clipboard_steps_do_not_change_paste_order_rule(padding):
     # Keep the generated-data property independent of fixture lifetime.
     from unittest.mock import patch
 
-    from physiclaw.agent.layout import store
+    from entity.agent.layout import store
 
     data = {
         "chat_input_kb_hidden": [0.098, 0.9, 0.716, 0.95],

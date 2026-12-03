@@ -6,8 +6,8 @@ import json
 
 import pytest
 
-from physiclaw.agent.trace.accounting import read_json
-from physiclaw.agent.trace.decisions import label_template, report
+from entity.agent.trace.accounting import read_json
+from entity.agent.trace.decisions import label_template, report
 
 
 def _projection(directory, request_id, turn=0):

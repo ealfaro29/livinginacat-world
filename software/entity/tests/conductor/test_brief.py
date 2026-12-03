@@ -1,12 +1,12 @@
-"""Tests for `physiclaw.conductor.walk.brief` — the handover/completion/boot
+"""Tests for `entity.conductor.walk.brief` — the handover/completion/boot
 report renderings the drivers' final [note, peek] turns carry."""
 
 from __future__ import annotations
 
 import pytest
 
-from physiclaw.conductor.walk import brief
-from physiclaw.conductor.walk.ledger import Ledger
+from entity.conductor.walk import brief
+from entity.conductor.walk.ledger import Ledger
 
 
 def _walk(outputs=None, paid=None, **overrides) -> str:

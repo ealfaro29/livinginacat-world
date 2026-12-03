@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.macros.inputs` — input resolution and
+"""Tests for `entity.macros.inputs` — input resolution and
 `{name}` placeholder templating."""
 
 from __future__ import annotations
@@ -7,9 +7,9 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.macros.inputs import resolve_inputs, substitute
-from physiclaw.macros.model import Macro, MacroError, MacroInput
-from physiclaw.macros.template import TemplateError, placeholders
+from entity.macros.inputs import resolve_inputs, substitute
+from entity.macros.model import Macro, MacroError, MacroInput
+from entity.macros.template import TemplateError, placeholders
 
 
 def _spec(*inputs: MacroInput) -> Macro:

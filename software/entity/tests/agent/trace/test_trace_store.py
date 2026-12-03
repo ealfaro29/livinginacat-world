@@ -15,7 +15,7 @@ from hypothesis import example, given, settings
 from hypothesis import strategies as st
 from symlink_helpers import symlink_to
 
-from physiclaw.agent.trace import store
+from entity.agent.trace import store
 
 
 @pytest.fixture
@@ -288,7 +288,7 @@ def test_recent_sessions_skips_unresolvable_directory(sessions, mocker, error):
     assert rows == []
 
 
-def test_images_retries_after_write_failure(physiclaw_home, mocker):
+def test_images_retries_after_write_failure(entity_home, mocker):
     images = store.Images("session-abc123")
     encoded = base64.b64encode(b"frame").decode()
     save = store.save_image
@@ -306,7 +306,7 @@ def test_images_retries_after_write_failure(physiclaw_home, mocker):
     assert writer.call_count == 2
 
 
-def test_images_preserves_distinct_frames(physiclaw_home):
+def test_images_preserves_distinct_frames(entity_home):
     images = store.Images("session-abc123")
 
     first = images.put(0, "image/png", base64.b64encode(b"first").decode())
@@ -317,7 +317,7 @@ def test_images_preserves_distinct_frames(physiclaw_home):
     assert (images.dir.parent / second).read_bytes() == b"second"
 
 
-def test_images_bad_base64_returns_empty_reference(physiclaw_home):
+def test_images_bad_base64_returns_empty_reference(entity_home):
     images = store.Images("session-abc123")
 
     reference = images.put(0, "image/png", "not-base64")

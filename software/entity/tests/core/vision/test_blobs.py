@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.vision.blobs` — HSV blob centroids.
+"""Tests for `entity.core.vision.blobs` — HSV blob centroids.
 
 All tests use synthetic BGR `np.ndarray` images: saturated colored
 squares drawn on black exercise the mask → morphology → contour →
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from physiclaw.core.vision.blobs import (
+from entity.core.vision.blobs import (
     contour_centroid,
     find_all_hsv_blobs,
     find_largest_hsv_blob,

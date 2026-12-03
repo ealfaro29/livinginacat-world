@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.common.gesture_vocab` — the shared tool-name contract.
+"""Tests for `entity.common.gesture_vocab` — the shared tool-name contract.
 
 The contract tests here are the point of the module: they turn a silent
 rename-drift (a gesture tool renamed in `core/server/tools.py` while the
@@ -12,7 +12,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from physiclaw.common.gesture_vocab import (
+from entity.common.gesture_vocab import (
     NAV_TOOLS,
     PEEK,
     PRESS_TOOLS,
@@ -61,7 +61,7 @@ def test_registered_tool_names_cover_the_vocabulary(mocker) -> None:
     """Every vocabulary name must exist as a registered @mcp.tool — a
     rename in tools.py without a vocabulary update fails here, not in
     production where the guards would silently stop classifying it."""
-    from physiclaw.core.server import tools as tools_mod
+    from entity.core.server import tools as tools_mod
 
     mcp = _RecorderMcp()
     mocker.patch.object(tools_mod, "save_tool_call")
@@ -89,7 +89,7 @@ def test_registered_tool_names_cover_the_vocabulary(mocker) -> None:
 def test_parse_step_accepts_every_press_tool() -> None:
     """The orchestrator's sequence-step dispatch must accept every
     press-family name the engine counts."""
-    from physiclaw.core.orchestration.gestures import GestureValidator
+    from entity.core.orchestration.gestures import GestureValidator
 
     validator = GestureValidator.__new__(GestureValidator)  # no hardware deps
     for tool in PRESS_TOOLS:
@@ -98,7 +98,7 @@ def test_parse_step_accepts_every_press_tool() -> None:
 
 
 def test_parse_step_accepts_swipe() -> None:
-    from physiclaw.core.orchestration.gestures import GestureValidator
+    from entity.core.orchestration.gestures import GestureValidator
 
     validator = GestureValidator.__new__(GestureValidator)
     with pytest.raises(ValueError, match="swipe arg needs a dict"):
@@ -110,7 +110,7 @@ def test_swipe_ladder_matches_the_typed_gesture_vocabulary() -> None:
     Literal types the orchestrator validates against are one vocabulary."""
     from typing import get_args
 
-    from physiclaw.core.orchestration import gestures
+    from entity.core.orchestration import gestures
 
     assert tuple(SWIPE_DISTANCES) == get_args(gestures.Size)
     assert get_args(gestures.Speed) == SWIPE_SPEEDS

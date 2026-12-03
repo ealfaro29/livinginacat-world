@@ -2,7 +2,7 @@ kind: macro
 schema: 1
 name: settle
 description: press 去结算 (or 领券结算) on a storefront cart or a 闪购 store's cart bar, landing on its order page
-# Disabled until rehearsed on YOUR device: physiclaw macros run taobao/settle
+# Disabled until rehearsed on YOUR device: entity macros run taobao/settle
 enabled: false
 steps:
   # 盒马 prints 领券结算 when an unclaimed coupon applies to the ticked

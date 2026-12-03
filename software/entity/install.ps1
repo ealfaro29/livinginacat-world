@@ -1,39 +1,7 @@
-# PhysiClaw installer (Windows 11).
-#
-# Usage (recommended - runs in a child shell so the installer can't crash yours):
-#   powershell -ExecutionPolicy ByPass -c "iwr -useb https://physiclaw.ai/install.ps1 | iex"
-#
-# Also works, but if the install fails the calling shell may exit:
-#   iwr -useb https://physiclaw.ai/install.ps1 | iex
-#
-# Optional (set before invoking):
-#   $env:PHYSICLAW_VERSION = '0.0.5'   # pin a version
-#   $env:PHYSICLAW_DRY_RUN = '1'       # same as -DryRun
-#   $env:PHYSICLAW_PYTHON = '3.14'      # select Python (default: 3.12)
-#   $env:NO_COLOR = '1'                # plain output
-#
-# To pass options through ``iwr | iex``, wrap the script in a scriptblock.
-# Use .Content here - iwr returns a response object, not a string:
-#   & ([scriptblock]::Create((iwr -useb https://physiclaw.ai/install.ps1).Content)) -Version 0.0.5 -DryRun
-#
-# What it does (hardware setup is still a separate step at the end):
-#   1. Checks you're on Windows.
-#   2. Installs `uv` if missing (via astral.sh installer, run in a child shell
-#      so its `exit 1` on failure never reaches your session).
-#   3. Ensures the selected Python is available (default: 3.12).
-#   4. Installs `physiclaw` (small - no heavy ML deps in the package).
-#   5. Runs `physiclaw setup local-vision-model` to install the icon-detector
-#      model. By default it fetches a prebuilt ONNX (fast, no extra deps); if
-#      that's unreachable it falls back to downloading the upstream PyTorch
-#      weights and converting them in an ephemeral `uv run --with` env.
-#      Idempotent; no-ops if the ONNX is already cached.
-#
-# Prerequisites:
-#   - PowerShell 5.1+ (ships with Windows 11) or PowerShell 7+.
-#   - Execution policy must allow scripts. If you see a policy warning:
-#       Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-
-[CmdletBinding()]
+# Install Entity from this checkout on Windows.
+# Instalar Entity desde esta copia del repositorio en Windows.
+# .\install.ps1 [-DryRun] [-Version <version>]
+# ENTITY_INSTALL_SOURCE can point to a local Entity wheel.
 param(
     [string]$Version,
     [switch]$DryRun
@@ -51,7 +19,7 @@ try {
 
 # Env var mirrors the -DryRun flag (handy when invoking via ``iwr | iex``,
 # where passing a switch needs the scriptblock wrapper).
-if (-not $DryRun -and $env:PHYSICLAW_DRY_RUN -eq '1') { $DryRun = $true }
+if (-not $DryRun -and $env:ENTITY_DRY_RUN -eq '1') { $DryRun = $true }
 
 # --- Colors: respect NO_COLOR and whether the host is interactive. ---------
 $useColor = -not $env:NO_COLOR -and $Host.UI.RawUI -ne $null
@@ -66,7 +34,7 @@ function Die($msg)  {
 
 try {
     if (-not $IsWindows -and $PSVersionTable.PSVersion.Major -ge 6) {
-        Die "PhysiClaw install.ps1 is for Windows. On macOS, use install.sh."
+        Die "Entity install.ps1 is for Windows. On macOS, use install.sh."
     }
 
     # uv drops its tool shims under %USERPROFILE%\.local\bin.
@@ -75,27 +43,40 @@ try {
         $env:PATH = "$localBin;$env:PATH"
     }
 
-    # git is only needed by `physiclaw skills install` (clones a repo with
+    # git is only needed by `entity skills install` (clones a repo with
     # skills/<name>/SKILL.md layout). Warn-and-continue - most users don't
     # need skill installation immediately.
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
         Warn "git not found. Install one of:"
         Warn "    winget install --id Git.Git -e             # winget (built into Windows 11)"
         Warn "    https://git-scm.com/download/win           # official installer"
-        Warn "Continuing - ``physiclaw skills install`` stays unavailable until git is on PATH."
+        Warn "Continuing - ``entity skills install`` stays unavailable until git is on PATH."
     }
 
-    # -Version flag wins over the env var, which wins over "latest".
-    $version = if ($Version) { $Version } else { $env:PHYSICLAW_VERSION }
-    $specPlain = if ([string]::IsNullOrEmpty($version)) { 'physiclaw' } else { "physiclaw==$version" }
-    $installPython = if ($env:PHYSICLAW_PYTHON) { $env:PHYSICLAW_PYTHON } else { '3.12' }
+    $version = if ($Version) { $Version } else { $env:ENTITY_VERSION }
+    $sourcePath = if ($env:ENTITY_INSTALL_SOURCE) { $env:ENTITY_INSTALL_SOURCE } else { $PSScriptRoot }
+    if ($version) {
+        if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+((a|b|rc)[0-9]+)?$') { Die "Invalid Entity version: $version" }
+        $wheelName = "sentient_entity-$version-py3-none-any.whl"
+        if (Test-Path -LiteralPath $sourcePath -PathType Container) {
+            $sourcePath = Join-Path (Join-Path $sourcePath 'dist') $wheelName
+        } elseif ((Split-Path -Leaf $sourcePath) -ne $wheelName) {
+            Die "The local wheel does not match Entity $version."
+        }
+    }
+    $checkout = (Test-Path -LiteralPath (Join-Path $sourcePath 'pyproject.toml') -PathType Leaf) -and
+                (Test-Path -LiteralPath (Join-Path $sourcePath 'src/entity/__init__.py') -PathType Leaf)
+    $wheel = (Test-Path -LiteralPath $sourcePath -PathType Leaf) -and ((Split-Path -Leaf $sourcePath) -like 'sentient_entity-*.whl')
+    if (-not ($checkout -or $wheel)) { Die 'Provide a local Entity checkout or sentient_entity wheel via ENTITY_INSTALL_SOURCE.' }
+    $specPlain = (Resolve-Path -LiteralPath $sourcePath).ProviderPath
+    $installPython = if ($env:ENTITY_PYTHON) { $env:ENTITY_PYTHON } else { '3.12' }
 
     if ($DryRun) {
         Info "Dry run - would:"
         Write-Host "    install uv (if missing) from https://astral.sh/uv/install.ps1"
         Write-Host "    uv python install $installPython (if not cached)"
         Write-Host "    uv tool install $specPlain --python $installPython --force --refresh"
-        Write-Host "    physiclaw setup local-vision-model"
+        Write-Host "    entity setup local-vision-model"
         if ($useColor) { Write-Host "[OK] Dry run complete. No changes made." -ForegroundColor Green }
         else           { Write-Host "[OK] Dry run complete. No changes made." }
         $global:LASTEXITCODE = 0
@@ -111,7 +92,7 @@ try {
         # otherwise tear down our host - and the user's shell, if our script
         # was loaded via ``iwr | iex``. Download to a temp file, run with
         # `-File`, capture the child's exit code.
-        $uvTempDir = Join-Path ([IO.Path]::GetTempPath()) ("physiclaw-uv-" + [guid]::NewGuid().ToString('N'))
+        $uvTempDir = Join-Path ([IO.Path]::GetTempPath()) ("entity-uv-" + [guid]::NewGuid().ToString('N'))
         New-Item -ItemType Directory -Path $uvTempDir | Out-Null
         $uvScript = Join-Path $uvTempDir 'install.ps1'
         try {
@@ -151,7 +132,7 @@ Common causes on Windows:
   - Corporate proxy / VPN is intercepting HTTPS to astral.sh
     (TLS errors, MITM cert).
   - %USERPROFILE%\.local\bin\uv.exe is locked by another process - close
-    any running ``uv`` / ``physiclaw`` and retry.
+    any running ``uv`` / ``entity`` and retry.
   - Restricted execution policy. Run once, then retry:
       Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 "@
@@ -195,9 +176,6 @@ stable will resume where it stopped.
     }
 
     Info "Installing $specPlain..."
-    # `--refresh` invalidates uv's cached PyPI metadata so re-runs always
-    # resolve to the actual latest version, not whatever was in the cache
-    # from a previous `uv tool install` an hour ago.
     # Keep uv's diagnostics visible and treat its failure as authoritative:
     # a previously installed CLI may still run after an unsuccessful update.
     & uv tool install $specPlain --python $installPython --force --refresh
@@ -207,12 +185,12 @@ stable will resume where it stopped.
     }
 
     # Also verify that the newly installed shim is on PATH and runnable.
-    $physiclawCmd = Get-Command physiclaw -ErrorAction SilentlyContinue
+    $entityCmd = Get-Command entity -ErrorAction SilentlyContinue
     $verifiedVersion = $null
     $versionFailure = 'No version output was returned.'
-    if ($physiclawCmd) {
+    if ($entityCmd) {
         try {
-            $verOutput = & physiclaw --version 2>&1
+            $verOutput = & entity --version 2>&1
             $versionExit = $LASTEXITCODE
             if ($versionExit -eq 0 -and $verOutput) {
                 $verifiedVersion = ($verOutput | Select-Object -First 1).ToString()
@@ -226,25 +204,25 @@ stable will resume where it stopped.
 
     if (-not $verifiedVersion) {
         # Installation succeeded, but the CLI is missing or could not be verified.
-        if (-not $physiclawCmd) {
-            Warn "uv installed $specPlain, but ``physiclaw`` isn't on PATH for this session."
+        if (-not $entityCmd) {
+            Warn "uv installed $specPlain, but ``entity`` isn't on PATH for this session."
             Warn ""
             Warn "PATH may not be refreshed. Add this to your PowerShell profile"
             Warn "(`$PROFILE`), then open a new shell:"
             Warn "    `$env:PATH = `"`$env:USERPROFILE\.local\bin;`$env:PATH`""
             Warn ""
             Warn "Or run it directly without changing your profile:"
-            Warn "    & `"`$env:USERPROFILE\.local\bin\physiclaw.exe`" --version"
-            Die "``physiclaw`` not on PATH after install. See uv output above + the fixes above."
+            Warn "    & `"`$env:USERPROFILE\.local\bin\entity.exe`" --version"
+            Die "``entity`` not on PATH after install. See uv output above + the fixes above."
         }
 
         Die @"
-uv installed $specPlain, but ``physiclaw --version`` could not be verified.
+uv installed $specPlain, but ``entity --version`` could not be verified.
 
 $versionFailure
 
 To diagnose, run the CLI directly:
-  physiclaw --version
+  entity --version
 
 To reinstall with verbose output:
   uv tool install $specPlain --python $installPython --force --verbose
@@ -253,27 +231,26 @@ To reinstall with verbose output:
 
     Info "Installed: $verifiedVersion"
 
-    # Step 5: install the icon-detector model - fetch the prebuilt ONNX, or
-    # fall back to download + convert. No-op if already cached.
+    # Step 5: reuse the installed detector or convert the official Microsoft weights.
     Info "Installing the vision model (one-time)..."
-    & physiclaw setup local-vision-model
+    & entity setup local-vision-model
     if ($LASTEXITCODE -ne 0) {
-        # Non-fatal: physiclaw itself is installed by now. The model download
+        # Non-fatal: entity itself is installed by now. The model download
         # needs huggingface.co, which a locked-down network may block - warn
         # and point to the re-run rather than aborting a complete install.
         Warn "Vision model not set up - the download or convert step failed (see above)."
-        Warn "physiclaw itself is installed. Re-run this once your machine can reach"
+        Warn "entity itself is installed. Re-run this once your machine can reach"
         Warn "huggingface.co:"
-        Warn "    physiclaw setup local-vision-model"
+        Warn "    entity setup local-vision-model"
     }
 
     Write-Host ""
     if ($useColor) { Write-Host "[OK] Done." -ForegroundColor Green -NoNewline; Write-Host " Next steps:" }
     else           { Write-Host "[OK] Done. Next steps:" }
-    Write-Host "    physiclaw models key <provider>        add your LLM API key"
-    Write-Host "    physiclaw models use <provider/model>  pick the model the agent runs on"
-    Write-Host "    physiclaw doctor                       check your environment"
-    Write-Host "    physiclaw                              start the server - opens the hardware-setup wizard"
+    Write-Host "    entity models key openai        add your LLM API key"
+    Write-Host "    entity models use openai/gpt-5-mini  pick the model the agent runs on"
+    Write-Host "    entity doctor                       check your environment"
+    Write-Host "    entity                              open the operator panel"
     if ($freshUv) {
         Write-Host ""
         Warn "Open a new PowerShell window so uv is on PATH in your interactive shell."

@@ -1,4 +1,4 @@
-"""Tests for `physiclaw playbooks propose` — the escalation triage
+"""Tests for `entity playbooks propose` — the escalation triage
 surface: hot sites rendered into concrete mining commands."""
 
 from __future__ import annotations
@@ -6,8 +6,8 @@ from __future__ import annotations
 import typer
 from typer.testing import CliRunner
 
-from physiclaw.cli.playbooks import playbooks_app
-from physiclaw.conductor.walk import walklog
+from entity.cli.playbooks import playbooks_app
+from entity.conductor.walk import walklog
 
 app = typer.Typer()
 app.add_typer(playbooks_app, name="playbooks")
@@ -37,5 +37,5 @@ def test_propose_renders_the_site_and_the_mining_commands() -> None:
     assert result.exit_code == 0
     assert "taobao/buy escalates at choose ×1" in result.output
     assert "decide exceeded max_visits" in result.output
-    assert "physiclaw playbooks pages match taobao" in result.output
-    assert "physiclaw playbooks pages calibrate taobao" in result.output
+    assert "entity playbooks pages match taobao" in result.output
+    assert "entity playbooks pages calibrate taobao" in result.output

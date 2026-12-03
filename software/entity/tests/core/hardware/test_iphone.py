@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.hardware.iphone` — AssistiveTouch driver."""
+"""Tests for `entity.core.hardware.iphone` — AssistiveTouch driver."""
 
 from __future__ import annotations
 
@@ -10,9 +10,10 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.core.bridge import BridgeState
-from physiclaw.core.calibration.transforms import ViewportShift
-from physiclaw.core.hardware.iphone import AssistiveTouch
+from entity.common import paths
+from entity.core.bridge import BridgeState, CalibrationState
+from entity.core.calibration.transforms import ViewportShift
+from entity.core.hardware.iphone import AssistiveTouch, save_assistive_touch_position
 
 # ---------- Helpers ----------
 
@@ -86,10 +87,35 @@ def test_compute_at_screen_pos_radius_axes() -> None:
 def test_compute_at_screen_pos_logs(caplog: pytest.LogCaptureFixture) -> None:
     at = AssistiveTouch()
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.core.hardware.iphone"):
+    with caplog.at_level(logging.INFO, logger="entity.core.hardware.iphone"):
         at.compute_at_screen_pos(_shift())
 
     assert any("AT screen position" in r.getMessage() for r in caplog.records)
+
+
+def test_profile_position_drives_render_overlap_and_restarts(tmp_path, monkeypatch):
+    monkeypatch.setattr(paths, "calibration_dir", lambda: tmp_path)
+    shift = _shift(w=960, h=2079, offset_y=117)
+    save_assistive_touch_position(shift, 0.90, 0.61, 0.068)
+    assert (tmp_path / "assistive-touch.json").stat().st_mode & 0o777 == 0o600
+    at = AssistiveTouch()
+    assert at.compute_at_screen_pos(shift) == (0.90, 0.61)
+    assert at.overlaps_at(0.90, 0.61)
+    assert not at.overlaps_at(*shift.css_to_pct(at.AT_CSS_X, at.AT_CSS_Y))
+    assert at.at_radius_screen == pytest.approx((0.068, 0.068 * 960 / 2079))
+    page = CalibrationState()
+    page.set_phase("assistive_touch", nonce_bits=[1], at_target=at.target_css)
+    drawn = page.get_state()["at"]
+    assert shift.css_to_pct(drawn["x"], drawn["y"]) == pytest.approx(at.at_screen)
+    assert drawn["r"] == pytest.approx(0.068 * 320)
+    for bad_radius in (True, float("nan"), 0.52):
+        with pytest.raises(ValueError):
+            save_assistive_touch_position(shift, 0.12, 0.39, bad_radius)
+    restarted = AssistiveTouch()
+    assert restarted.compute_at_screen_pos(shift) == at.at_screen
+    with pytest.raises(ValueError, match="display size"):
+        restarted.compute_at_screen_pos(_shift())
+    assert not restarted.ready
 
 
 # ---------- overlaps_at ----------
@@ -276,7 +302,7 @@ def test_tap_moves_then_taps(caplog: pytest.LogCaptureFixture) -> None:
     at.compute_at_screen_pos(_shift())
     arm = MagicMock()
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.core.hardware.iphone"):
+    with caplog.at_level(logging.INFO, logger="entity.core.hardware.iphone"):
         at.tap(arm, _identity_pct_to_grbl())
 
     arm.rapid_to.assert_called_once()
@@ -297,7 +323,7 @@ def test_double_tap_calls_arm_double_tap(caplog: pytest.LogCaptureFixture) -> No
     at.compute_at_screen_pos(_shift())
     arm = MagicMock()
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.core.hardware.iphone"):
+    with caplog.at_level(logging.INFO, logger="entity.core.hardware.iphone"):
         at.double_tap(arm, _identity_pct_to_grbl())
 
     arm.double_tap.assert_called_once()
@@ -317,7 +343,7 @@ def test_long_press_calls_arm_long_press(caplog: pytest.LogCaptureFixture) -> No
     at.compute_at_screen_pos(_shift())
     arm = MagicMock()
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.core.hardware.iphone"):
+    with caplog.at_level(logging.INFO, logger="entity.core.hardware.iphone"):
         at.long_press(arm, _identity_pct_to_grbl())
 
     arm.long_press.assert_called_once()
@@ -353,7 +379,7 @@ def test_take_screenshot_warns_and_returns_none_on_timeout(
     bridge.wait_screenshot.return_value = None
     bridge.connectivity_hint.return_value = None  # phone still polling
 
-    with caplog.at_level(logging.WARNING, logger="physiclaw.core.hardware.iphone"):
+    with caplog.at_level(logging.WARNING, logger="entity.core.hardware.iphone"):
         out = at.take_screenshot(arm, bridge, _identity_pct_to_grbl())
 
     assert out is None
@@ -372,7 +398,7 @@ def test_take_screenshot_timeout_warning_carries_connectivity_hint(
         "the phone may be off Wi-Fi or on a different Wi-Fi network than this computer"
     )
 
-    with caplog.at_level(logging.WARNING, logger="physiclaw.core.hardware.iphone"):
+    with caplog.at_level(logging.WARNING, logger="entity.core.hardware.iphone"):
         out = at.take_screenshot(arm, bridge, _identity_pct_to_grbl())
 
     assert out is None

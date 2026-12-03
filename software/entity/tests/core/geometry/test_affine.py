@@ -5,7 +5,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.core.geometry import apply_affine, invert_affine, validate_affine
+from entity.core.geometry import apply_affine, invert_affine, validate_affine
 
 
 @pytest.mark.parametrize(

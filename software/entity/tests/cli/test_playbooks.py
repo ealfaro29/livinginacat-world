@@ -12,10 +12,10 @@ from dataclasses import asdict, replace
 import pytest
 from typer.testing import CliRunner
 
-from physiclaw.cli import app
-from physiclaw.conductor.load import scaffold
-from physiclaw.conductor.spec.model import PlaybookError
-from physiclaw.debug import stepping
+from entity.cli import app
+from entity.conductor.load import scaffold
+from entity.conductor.spec.model import PlaybookError
+from entity.debug import stepping
 
 runner = CliRunner()
 
@@ -23,7 +23,7 @@ runner = CliRunner()
 @pytest.mark.parametrize("command", ["init", "list", "check"])
 def test_regression_pack_commands_report_filesystem_errors(command, mocker):
     mocker.patch(
-        "physiclaw.conductor.load.scaffold.ensure_format_readme",
+        "entity.conductor.load.scaffold.ensure_format_readme",
         side_effect=PermissionError("pack directory is read-only"),
     )
     args = {"init": ["init", "demo"], "list": ["list"], "check": ["check"]}
@@ -39,7 +39,7 @@ def test_regression_pack_commands_report_filesystem_errors(command, mocker):
 def test_regression_pack_reports_unreadable_manifest(command, mocker):
     scaffold.init_pack("demo")
     mocker.patch(
-        "physiclaw.conductor.load.pack.load_pack",
+        "entity.conductor.load.pack.load_pack",
         side_effect=PermissionError("cannot read APP.yml"),
     )
 
@@ -77,7 +77,7 @@ def test_regression_step_refuses_reset_with_status_before_changing_state():
 @pytest.mark.parametrize("mode", ["reset", "status"])
 def test_regression_step_local_modes_report_io_errors(mode, mocker):
     mocker.patch(
-        f"physiclaw.debug.stepping.{mode}",
+        f"entity.debug.stepping.{mode}",
         side_effect=PermissionError("cannot access stored position"),
     )
 
@@ -157,7 +157,7 @@ def test_list_shows_invalid_routes_beside_valid_disabled_routes():
 
 
 def test_check_valid_pack_reports_disabled_routes_without_reloading(mocker):
-    from physiclaw.conductor.load import pack
+    from entity.conductor.load import pack
 
     scaffold.init_pack("demo")
     load = mocker.spy(pack, "load_pack")
@@ -171,10 +171,10 @@ def test_check_valid_pack_reports_disabled_routes_without_reloading(mocker):
 
 def test_run_forwards_inputs_flags_and_closes_connection(playbook_mcp, mocker):
     arm = mocker.patch(
-        "physiclaw.conductor.drive.setup.arm", return_value=("program", "registry")
+        "entity.conductor.drive.setup.arm", return_value=("program", "registry")
     )
     walk = mocker.patch(
-        "physiclaw.conductor.drive.rehearsal.walk",
+        "entity.conductor.drive.rehearsal.walk",
         new=mocker.AsyncMock(return_value="completed"),
     )
 
@@ -205,11 +205,11 @@ def test_live_commands_report_driver_errors_and_close(
     command, error, playbook_mcp, mocker
 ):
     mocker.patch(
-        "physiclaw.conductor.drive.setup.arm", return_value=("program", "registry")
+        "entity.conductor.drive.setup.arm", return_value=("program", "registry")
     )
     drivers = {
-        "run": "physiclaw.conductor.drive.rehearsal.walk",
-        "step": "physiclaw.debug.stepping.step",
+        "run": "entity.conductor.drive.rehearsal.walk",
+        "step": "entity.debug.stepping.step",
     }
     mocker.patch(drivers[command], new=mocker.AsyncMock(side_effect=error))
 
@@ -223,11 +223,11 @@ def test_live_commands_report_driver_errors_and_close(
 
 @pytest.mark.parametrize("command", ["run", "step"])
 def test_connection_errors_retain_server_start_hint(command, playbook_mcp, mocker):
-    from physiclaw.common.ready import START_HINT
+    from entity.common.ready import START_HINT
 
     playbook_mcp.__aenter__.side_effect = ConnectionError("offline")
     mocker.patch(
-        "physiclaw.conductor.drive.setup.arm", return_value=("program", "registry")
+        "entity.conductor.drive.setup.arm", return_value=("program", "registry")
     )
 
     result = runner.invoke(app, ["playbooks", command, "demo/flow"])
@@ -250,7 +250,7 @@ def test_step_status_json_preserves_position(mocker):
     position = stepping.Position(
         "demo", "flow", 1, "choose", {"term": "茶"}, {}, False, None, None
     )
-    mocker.patch("physiclaw.debug.stepping.status", return_value=position)
+    mocker.patch("entity.debug.stepping.status", return_value=position)
 
     result = runner.invoke(
         app, ["playbooks", "step", "demo/flow", "--status", "--json"]
@@ -269,7 +269,7 @@ def test_step_json_keeps_progress_off_stdout_and_forwards_flags(playbook_mcp, mo
         return outcome
 
     driver = mocker.patch(
-        "physiclaw.debug.stepping.step", new=mocker.AsyncMock(side_effect=step)
+        "entity.debug.stepping.step", new=mocker.AsyncMock(side_effect=step)
     )
 
     result = runner.invoke(
@@ -337,19 +337,19 @@ def test_route_commands_reject_unqualified_references(command):
 
 
 def test_replay_resolves_session_before_loading_screens(mocker):
-    from physiclaw.conductor.bench.replay import Replay
+    from entity.conductor.bench.replay import Replay
 
     resolve = mocker.patch(
-        "physiclaw.cli._sessions.resolve_sid", return_value="full-session"
+        "entity.cli._sessions.resolve_sid", return_value="full-session"
     )
     screens = mocker.patch(
-        "physiclaw.conductor.bench.corpus.session_listings", return_value=["screen"]
+        "entity.conductor.bench.corpus.session_listings", return_value=["screen"]
     )
     mocker.patch(
-        "physiclaw.conductor.drive.setup.arm", return_value=("program", "registry")
+        "entity.conductor.drive.setup.arm", return_value=("program", "registry")
     )
     replay = mocker.patch(
-        "physiclaw.conductor.bench.replay.replay",
+        "entity.conductor.bench.replay.replay",
         return_value=Replay((), "stopped", "no more screens"),
     )
 
@@ -365,15 +365,15 @@ def test_replay_resolves_session_before_loading_screens(mocker):
 
 
 def test_replay_lists_turns_and_reports_terminal_outcome(tmp_path, mocker):
-    from physiclaw.conductor.bench.replay import Replay, ReplayTurn
+    from entity.conductor.bench.replay import Replay, ReplayTurn
 
     listing = tmp_path / "screen.txt"
     listing.write_text("screen", encoding="utf-8")
     arm = mocker.patch(
-        "physiclaw.conductor.drive.setup.arm", return_value=("program", "registry")
+        "entity.conductor.drive.setup.arm", return_value=("program", "registry")
     )
     replay = mocker.patch(
-        "physiclaw.conductor.bench.replay.replay",
+        "entity.conductor.bench.replay.replay",
         return_value=Replay(
             (ReplayTurn(None, "match", "observe", "ready"),), "completed", "done"
         ),
@@ -445,7 +445,7 @@ def test_micro_json_forwards_options_and_closes_provider(micro_session):
 
 @pytest.mark.parametrize("kind", ["same", "differs", "invalid", "error", "unjudged"])
 def test_micro_text_reports_reply_judgement(micro_session, kind):
-    from physiclaw.conductor.bench.decisions import Row
+    from entity.conductor.bench.decisions import Row
 
     replies = {
         "same": micro_session.reply,

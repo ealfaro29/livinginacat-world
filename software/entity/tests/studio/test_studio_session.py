@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.studio.session` — block normalization and the
+"""Tests for `entity.studio.session` — block normalization and the
 session's connect/act lifecycle (against a fake McpClient)."""
 
 from __future__ import annotations
@@ -8,8 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from physiclaw.studio import session as session_mod
-from physiclaw.studio.session import StudioSession, view_reply
+from entity.studio import session as session_mod
+from entity.studio.session import StudioSession, view_reply
 from tests.timing_helpers import WAIT_TIMEOUT, ObservedAsyncLock, wait_for
 
 LISTING = (

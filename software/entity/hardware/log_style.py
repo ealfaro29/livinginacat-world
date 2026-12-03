@@ -20,7 +20,7 @@ from pathlib import Path
 
 from hardware.scheme import REPO_ROOT
 
-WORKER_PREFIX = "PHYSICLAW_BUILD_EVENT "
+WORKER_PREFIX = "ENTITY_BUILD_EVENT "
 LEVELS = {
     "debug": logging.DEBUG,
     "info": logging.INFO,

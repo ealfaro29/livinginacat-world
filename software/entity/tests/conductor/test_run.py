@@ -21,20 +21,20 @@ from conductor_fakes import (
     write_pack,
 )
 
-from physiclaw.conductor.drive import build, setup
-from physiclaw.conductor.load import pack as pb
-from physiclaw.conductor.load.pack import discover, load_spec
-from physiclaw.conductor.micro.decision import READ_REPLY, MicroOutcome, MicroRequest
-from physiclaw.conductor.route import lints, playbook
-from physiclaw.conductor.spec.limits import (
+from entity.conductor.drive import build, setup
+from entity.conductor.load import pack as pb
+from entity.conductor.load.pack import discover, load_spec
+from entity.conductor.micro.decision import READ_REPLY, MicroOutcome, MicroRequest
+from entity.conductor.route import lints, playbook
+from entity.conductor.spec.limits import (
     MAX_MESSAGE_LINES,
     MAX_REVISIONS,
     MAX_RUN_ROUNDS,
 )
-from physiclaw.conductor.spec.live import disabled_macros, live_gap
-from physiclaw.conductor.spec.model import PlaybookError, RunNode, TellNode
-from physiclaw.conductor.spec.pack import qualified_inline
-from physiclaw.conductor.walk.surface import Paused
+from entity.conductor.spec.live import disabled_macros, live_gap
+from entity.conductor.spec.model import PlaybookError, RunNode, TellNode
+from entity.conductor.spec.pack import qualified_inline
+from entity.conductor.walk.surface import Paused
 
 FLOW = """\
 kind: entry

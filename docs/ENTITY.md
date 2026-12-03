@@ -19,12 +19,12 @@ Los enlaces son estables. El teléfono y quien opera la máquina pueden estar en
 
 ### Calibrar la cámara y el toque
 
-1. Asentá el teléfono en la cuna. Abrí **Opciones de cámara** en el panel y encuadrá los cuatro bordes del vidrio. La cuadrícula ayuda a centrarlo. Ajustá la luz si tapa alguna marca con un reflejo. [Vista de cámara](https://entity.livinginacat.world/camara?lang=es)
+1. Asentá el teléfono en la cuna. En los ajustes de cámara, pedí una foto de encuadre y comprobá que se vean los cuatro bordes del vidrio. La cuadrícula ayuda a centrarlo. Si ajustás la luz o la posición, pedí otra foto para comprobar el cambio. [Calibración de cámara](https://entity.livinginacat.world/camara?calibrate=1&lang=es)
 2. Entrá en **Calibrar**. Dejá abierta la página de Entity en el iPhone. El asistente muestra un patrón de 15 puntos para relacionar la imagen con el vidrio y luego pide verificar la precisión.
 3. En la prueba de cinco blancos, mirá los dos resultados. El recuento del teléfono indica cuántos toques registró. El de la cámara indica cuántos blancos pudo localizar. Verificá ambos antes de seguir.
 4. Cuando el asistente lo pida, arrastrá el botón flotante de AssistiveTouch al círculo indicado. Completá el asistente con el teléfono y la cámara en la misma posición.
 
-Si cambiaste el teléfono, moviste la cámara o desplazaste el carro a mano con la máquina apagada, usá el asistente para restablecer la referencia correspondiente. Entre acciones, el carro puede apartarse a la esquina medida más cercana para despejar el vidrio.
+Al encender, dejá el carro en el tope trasero izquierdo y abrí Alfonsito en el iPhone para la [verificación por toque](../software/entity/guides/telefono.md#español). Si cambiaste el teléfono o moviste la cámara, revisá la calibración en el asistente. Entre acciones, el carro puede apartarse a la esquina medida más cercana para despejar el vidrio.
 
 ### Enviar o programar una tarea
 
@@ -32,7 +32,11 @@ Abrí **Tarea y cola**. Escribí, por ejemplo, «Abrí la calculadora y multipli
 
 ### Ver la actividad y probar la máquina
 
+- Al terminar el encargo, Alfonsito comprueba que el iPhone quede en la pantalla de Inicio antes de liberar el turno. Podés seguir el regreso en las capturas. Si la cámara no confirma Inicio, **Último resultado** en **Tareas y cola** muestra el resultado del encargo y marca la tarea como fallida. Si aparece **Objetivo cumplido**, revisá ese resultado antes de repetir una publicación u otra acción.
+- En el panel principal y en **Tareas y cola**, **Pausar tarea** espera a que termine la acción en curso. **Reanudar tarea** continúa desde ese punto. **Detener tarea** cancela la tarea seleccionada después de la acción en curso. Las demás tareas conservan su lugar en la cola.
+- Al iniciar sesión, el panel muestra el historial de capturas. Cada foto lleva la tarea, la acción y la hora, incluso si una acción requiere varias fotos. Podés cambiar el orden o cargar capturas anteriores. Cada período de reposo tiene una sola foto y su duración. Los ajustes aparecen a la derecha en la computadora y debajo del historial en el teléfono. [Abrir el panel](https://entity.livinginacat.world/?lang=es)
 - En reposo, la pantalla MKS muestra **Entity by Sentient**. Durante una tarea muestra su título y la acción actual. Tocá **Cola** para recorrer las tareas pendientes.
+- Si Alfonsito está apagado o el brazo está desconectado, Entity muestra la imagen de Alfonsito V1 y el aviso **Alfonsito está entrenando**. Podés conservar un borrador en **Tareas y cola** hasta que el brazo vuelva a conectarse.
 - Para probar la puntería, abrí [Pulso](https://entity.livinginacat.world/jugar?lang=es) en el iPhone y **Abrir Pulso** en el panel del operador. **Jugar a mano** permite comprobar el juego con el dedo. **Jugar con Entity** inicia la ronda física. El iPhone cuenta los aciertos.
 - Si el brazo figura desconectado y la cámara sigue en línea, revisá la alimentación de 12 V de la MKS y su USB a la Raspberry. Si la cámara ve los blancos pero faltan toques, revisá primero que el teléfono esté firme y que la punta llegue al vidrio. Si el teléfono sí registra los cinco, revisá el encuadre, los reflejos y la página visible en el iPhone.
 
@@ -55,12 +59,12 @@ The URLs stay the same across restarts. The operator and mounted phone can use d
 
 ### Calibrate the camera and touch
 
-1. Seat the iPhone in its cradle. Open **Camera settings** on the dashboard and frame all four edges of the glass. Use the grid for alignment and adjust the lighting if reflections obscure a marker. [Camera view](https://entity.livinginacat.world/camara?lang=en)
+1. Seat the iPhone in its cradle. In camera settings, take a framing photo and check that all four edges of the glass are visible. Use the grid for alignment. If you adjust the lighting or position, take another photo to check the result. [Camera calibration](https://entity.livinginacat.world/camara?calibrate=1&lang=en)
 2. Open **Calibrate**. Leave the Entity page open on the iPhone. The wizard displays a 15-point pattern to map the camera image to the glass, then prompts you to check precision.
 3. On the five-target test, read both counts. The phone reports touches it registered. The camera reports targets it located. Check both results before continuing.
 4. When prompted, drag the floating AssistiveTouch button onto the indicated circle. Finish setup with the phone and camera in the same position.
 
-If you swap phones, reposition the camera, or move the carriage by hand with power off, use the wizard to re-establish the affected reference. Between actions the arm can park at the nearest measured corner that clears the screen.
+At power-up, leave the carriage at the rear-left stop and open Alfonsito on the iPhone for [touch verification](../software/entity/guides/telefono.md#english). If you change phones or reposition the camera, review calibration in setup. Between actions the arm can park at the nearest measured corner that clears the screen.
 
 ### Submit or schedule a task
 
@@ -68,7 +72,11 @@ Open **Task and queue**. For example, enter “Open Calculator and multiply 89 b
 
 ### Follow a task and test the machine
 
+- Once the requested work ends, Alfonsito checks that the iPhone is on the Home Screen before releasing the task. The snapshots show the return in progress. If the camera cannot verify Home, **Last result** in **Tasks and queue** shows the outcome of the requested work and marks the task as failed. If you see **Goal completed**, check that outcome before repeating a post or another action.
+- On the dashboard and in **Tasks and queue**, **Pause task** waits for the current action to finish. **Resume task** continues from that point. **Stop task** cancels the selected task after the current action finishes. Other tasks keep their place in the queue.
+- When you sign in, the dashboard shows the capture history. Each photo shows its task, action and time, including when one action takes multiple photos. You can reverse the order or load older captures. Each idle period has one photo and its duration. Settings appear on the right on a computer and below the history on a phone. [Open the dashboard](https://entity.livinginacat.world/?lang=en)
 - When idle, the MKS screen shows **Entity by Sentient**. During a task it shows the title and current action. Tap **Queue** to browse waiting tasks.
+- If Alfonsito is powered off or the arm is disconnected, Entity displays the Alfonsito V1 image and the message **Alfonsito is training**. You can keep a draft in **Tasks and queue** until the arm reconnects.
 - Open [Pulse](https://entity.livinginacat.world/jugar?lang=en) on the iPhone and **Open Pulse** on the operator dashboard to check targeting. **Play by hand** lets you try the game with your finger. **Play with Entity** starts a physical round. The iPhone counts hits.
 - If the arm is disconnected while the camera is online, check the MKS 12 V supply and its USB connection to the Pi. If the camera sees the targets but touches are missing, check that the phone is steady and the stylus reaches the glass. If the phone registers all five taps, check framing, reflections and the page visible on the phone.
 

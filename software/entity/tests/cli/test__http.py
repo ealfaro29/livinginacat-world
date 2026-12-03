@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.cli._http` — the CLI's one HTTP layer.
+"""Tests for `entity.cli._http` — the CLI's one HTTP layer.
 
 `api`/`fetch_json` are tested at the `_OPENER` seam; `http_get`/`stream`
 directly here (and end-to-end by the download-path tests in
@@ -20,7 +20,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.cli import _http
+from entity.cli import _http
 
 BASE = "http://localhost:8048"
 
@@ -182,7 +182,7 @@ def test_http_get_sets_user_agent(mocker) -> None:
     _http.http_get("https://example.com/x")
 
     req = spy.call_args.args[0]
-    assert req.get_header("User-agent") == "physiclaw"
+    assert req.get_header("User-agent") == "entity"
 
 
 def test_stream_writes_all_bytes_with_known_length() -> None:

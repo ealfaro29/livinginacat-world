@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.bridge.calib` — calibration page state.
+"""Tests for `entity.core.bridge.calib` — calibration page state.
 
 The phase machine drives what the bridge.html page displays. Tests
 cover phase transitions, touch event accumulation, viewport-to-
@@ -25,8 +25,8 @@ from __future__ import annotations
 
 import pytest
 
-from physiclaw.core.bridge.calib import CalibrationState
-from physiclaw.core.geometry import (
+from entity.core.bridge.calib import CalibrationState
+from entity.core.geometry import (
     NONCE_CSS_X,
     NONCE_CSS_Y,
     NONCE_DARK,
@@ -35,7 +35,7 @@ from physiclaw.core.geometry import (
     NONCE_SQUARE_SIZE,
     ViewportShift,
 )
-from physiclaw.core.hardware.iphone import AssistiveTouch
+from entity.core.hardware.iphone import AssistiveTouch
 
 # ---------- class-level constants ----------
 

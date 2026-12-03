@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.contract.wire` — the reader half of the codec:
+"""Tests for `entity.contract.wire` — the reader half of the codec:
 request messages as leaf blocks, texts, and persisted image refs."""
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from physiclaw.contract import wire
+from entity.contract import wire
 
 
 def _wire(tmp_path, records):

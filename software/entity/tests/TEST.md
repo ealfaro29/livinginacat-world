@@ -84,7 +84,7 @@ function, class, or module entrypoint, write tests in this priority order:
 ## Coverage gates
 
 - `pyproject.toml` requires **97% combined statement and branch coverage** for
-  `src/physiclaw`. CI checks each runner's fast suite and the merged reports.
+  `src/entity`. CI checks each runner's fast suite and the merged reports.
 - Prioritize action authorization, provider validation, recovery and I/O errors.
   Assertions must verify behavior; 100% coverage is not required.
 - Do not lower the gate or add exclusions to pass CI. Existing exclusions cover
@@ -125,7 +125,7 @@ tests can be skipped or fail against a stale CAD installation after an upgrade.
 - Prepare the locked test environment without running tests: `make test-bootstrap`
 - Run only slow or integration tests: `make test-slow` or `make test-integration`
 - Check both UTF-8 modes: `make test-encoding` (individual modes: `make test-encoding-0` and `make test-encoding-1`)
-- Mutation pass on a module: `make mutate MOD=src/physiclaw/common/text.py`
+- Mutation pass on a module: `make mutate MOD=src/entity/common/text.py`
 
 `.github/workflows/ci.yml` runs the fast, slow, integration and encoding suites
 on Linux, macOS and Windows with Python 3.12, 3.13 and 3.14. Native-only tests

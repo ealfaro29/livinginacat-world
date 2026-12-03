@@ -17,22 +17,22 @@ from engine_fakes import (
     _turn_metadata,
 )
 
-from physiclaw.agent.engine import engine, plugins
-from physiclaw.agent.engine.dispatch import dispatch
-from physiclaw.agent.engine.loop import _advance, _call_producer, drive
-from physiclaw.agent.engine.policy import PlanGate, Policies, StuckBlock
-from physiclaw.agent.engine.provenance import PluginBinding
-from physiclaw.agent.engine.session import Session
-from physiclaw.agent.runtime.hook import Trigger
-from physiclaw.agent.runtime.sentinel import DONE, STUCK
-from physiclaw.contract.dto import (
+from entity.agent.engine import engine, plugins
+from entity.agent.engine.dispatch import dispatch
+from entity.agent.engine.loop import _advance, _call_producer, drive
+from entity.agent.engine.policy import PlanGate, Policies, StuckBlock
+from entity.agent.engine.provenance import PluginBinding
+from entity.agent.engine.session import Session
+from entity.agent.runtime.hook import Trigger
+from entity.agent.runtime.sentinel import DONE, STUCK
+from entity.contract.dto import (
     AssistantMessage,
     FinishReason,
     ToolCall,
     UserMessage,
 )
-from physiclaw.contract.plugin import PluginRegistration, ProposedTurn, SessionSetup
-from physiclaw.macros.parse import parse_macro
+from entity.contract.plugin import PluginRegistration, ProposedTurn, SessionSetup
+from entity.macros.parse import parse_macro
 
 
 def events(trace, name):
@@ -87,7 +87,7 @@ async def test_other_plugin_cannot_borrow_owner_macro_or_impersonate_playbook(
     )
 
     with caplog.at_level("INFO"):
-        outcome = await engine.run([Trigger(description="t")], model_ref="fake/model")
+        outcome = await engine.run([Trigger(description="t")], model_ref="openai/model")
 
     assert outcome.status == DONE
     assert state.mcp.tool_calls == [("home_screen", {}), ("peek", {})]
@@ -102,7 +102,7 @@ async def test_other_plugin_cannot_borrow_owner_macro_or_impersonate_playbook(
     assert [e["producer"] for e in responses] == [
         {"plugin_id": "intruder"},
         {"plugin_id": "owner"},
-        {"plugin_id": "physiclaw.llm"},
+        {"plugin_id": "entity.llm"},
     ]
     assert responses[0]["presentation"] == "plugin"
     assert [c["name"] for c in responses[0]["tool_calls"]] == ["run_macro"]
@@ -127,7 +127,7 @@ async def test_llm_raw_metadata_does_not_authorize_private_macro(provenance_run)
     }
     state.provider._responses.insert(0, forged)
 
-    outcome = await engine.run([Trigger(description="t")], model_ref="fake/model")
+    outcome = await engine.run([Trigger(description="t")], model_ref="openai/model")
 
     assert outcome.status == DONE and state.mcp.tool_calls == []
     assert len(events(state.tr, "bad_turn_shape")) == 1
@@ -136,7 +136,7 @@ async def test_llm_raw_metadata_does_not_authorize_private_macro(provenance_run)
         "end_session",
     ]
     first = events(state.tr, "response")[0]
-    assert first["producer"] == {"plugin_id": "physiclaw.llm"}
+    assert first["producer"] == {"plugin_id": "entity.llm"}
     assert first["presentation"] == "model"
     assert any(
         isinstance(m, UserMessage)
@@ -167,7 +167,7 @@ async def test_private_macro_collision_disables_conflicting_registration(
         PluginBinding("conflict", conflicting, name="test"),
     )
 
-    outcome = await engine.run([Trigger(description="t")], model_ref="fake/model")
+    outcome = await engine.run([Trigger(description="t")], model_ref="openai/model")
 
     assert outcome.status == DONE
     assert state.mcp.tool_calls == [
@@ -202,7 +202,7 @@ async def test_invalid_macro_contribution_cannot_reserve_another_plugins_name(
         ),
     )
 
-    outcome = await engine.run([Trigger(description="t")], model_ref="fake/model")
+    outcome = await engine.run([Trigger(description="t")], model_ref="openai/model")
 
     assert outcome.status == DONE
     assert state.mcp.tool_calls == [("home_screen", {}), ("peek", {})]
@@ -233,13 +233,13 @@ async def test_unusable_plugin_output_yields_to_next_slot_before_any_action(
         ),
     )
 
-    outcome = await engine.run([Trigger(description="t")], model_ref="fake/model")
+    outcome = await engine.run([Trigger(description="t")], model_ref="openai/model")
 
     assert outcome.status == DONE
     assert state.mcp.tool_calls == [("home_screen", {}), ("peek", {})]
     assert [e["producer"]["plugin_id"] for e in events(state.tr, "response")] == [
         "owner",
-        "physiclaw.llm",
+        "entity.llm",
     ]
     assert all(
         m.finish_reason != finish
@@ -279,7 +279,7 @@ async def test_setup_failure_releases_session_and_closes_plugin(
             }
         )
 
-    outcome = await engine.run([Trigger(description="t")], model_ref="fake/model")
+    outcome = await engine.run([Trigger(description="t")], model_ref="openai/model")
 
     assert outcome.status == DONE and state.mcp.tool_calls == []
     state.plugin.advance.assert_not_awaited()
@@ -296,7 +296,7 @@ async def test_private_macro_keys_support_dotted_inline_names(private_macro_run)
         None,
     ]
 
-    outcome = await engine.run([Trigger(description="t")], model_ref="fake/model")
+    outcome = await engine.run([Trigger(description="t")], model_ref="openai/model")
 
     assert outcome.status == DONE
     assert state.mcp.tool_calls == [("home_screen", {}), ("peek", {})]
@@ -308,10 +308,10 @@ def test_registered_identity_is_stable_and_names_do_not_grant_permissions(
     first = plugin(mocker)
     second = plugin(mocker)
     first_registration = PluginRegistration(
-        "physiclaw.playbook", "Playbook", lambda: first
+        "entity.playbook", "Playbook", lambda: first
     )
     second_registration = PluginRegistration(
-        "physiclaw.decision", "Decision", lambda: second
+        "entity.decision", "Decision", lambda: second
     )
     monkeypatch.setattr(
         plugins.CONFIG.agent, "plugins", "test.plugin:first,test.plugin:second"
@@ -327,8 +327,8 @@ def test_registered_identity_is_stable_and_names_do_not_grant_permissions(
     bindings = plugins.load_plugins()
 
     assert [(b.name, b.id) for b in bindings] == [
-        ("Playbook", "physiclaw.playbook"),
-        ("Decision", "physiclaw.decision"),
+        ("Playbook", "entity.playbook"),
+        ("Decision", "entity.decision"),
     ]
     assert [b.plugin for b in bindings] == [first, second]
     assert all(b.presentation == "plugin" and not b.private_macros for b in bindings)
@@ -336,11 +336,11 @@ def test_registered_identity_is_stable_and_names_do_not_grant_permissions(
         plugins.CONFIG.agent, "plugins", "test.plugin:second,test.plugin:first"
     )
     assert [b.id for b in plugins.load_plugins()] == [
-        "physiclaw.decision",
-        "physiclaw.playbook",
+        "entity.decision",
+        "entity.playbook",
     ]
     first.name, first.id = "changed", "changed_0"
-    assert (bindings[0].name, bindings[0].id) == ("Playbook", "physiclaw.playbook")
+    assert (bindings[0].name, bindings[0].id) == ("Playbook", "entity.playbook")
 
 
 @pytest.mark.parametrize("kind", ["llm", "plugin", "playbook"])
@@ -478,7 +478,7 @@ async def test_provider_cannot_bypass_turn_output_with_raw_producer_metadata():
     assert session.sentinel_status == DONE and session.model_turns == 2
     assert len(events(run.tr, "bad_turn_shape")) == 1
     assert all(
-        e["producer"]["plugin_id"] == "physiclaw.llm"
+        e["producer"]["plugin_id"] == "entity.llm"
         for e in events(run.tr, "response")
     )
 
@@ -515,7 +515,7 @@ async def test_invalid_plugin_output_falls_back_and_provider_retry_does_not_rear
     mocker,
     invalid_turn,
 ):
-    from physiclaw.common.provider_errors import ProviderTransientError
+    from entity.common.provider_errors import ProviderTransientError
 
     source = plugin(mocker)
     source.advance.return_value = (
@@ -539,7 +539,7 @@ async def test_invalid_plugin_output_falls_back_and_provider_retry_does_not_rear
 
     assert (
         result.message.tool_names() == ["note", "peek"]
-        and result.binding.id == "physiclaw.llm"
+        and result.binding.id == "entity.llm"
     )
     source.advance.assert_awaited_once()
     assert chat.await_count == 2
@@ -548,7 +548,7 @@ async def test_invalid_plugin_output_falls_back_and_provider_retry_does_not_rear
 async def test_declining_plugin_latency_is_not_charged_to_main_llm(mocker):
     clock = [0.0]
     mocker.patch(
-        "physiclaw.agent.engine.loop.time.perf_counter", side_effect=lambda: clock[0]
+        "entity.agent.engine.loop.time.perf_counter", side_effect=lambda: clock[0]
     )
     source = plugin(mocker)
 
@@ -577,21 +577,21 @@ async def test_declining_plugin_latency_is_not_charged_to_main_llm(mocker):
 @pytest.mark.parametrize(
     "name,grants,executed,producers",
     [
-        ("public", frozenset(), ["public"], ["optional", "physiclaw.llm"]),
+        ("public", frozenset(), ["public"], ["optional", "entity.llm"]),
         (
             "owner/leg",
             frozenset({"owner/leg"}),
             ["owner/leg"],
-            ["optional", "physiclaw.llm"],
+            ["optional", "entity.llm"],
         ),
-        ("owner/leg", frozenset(), [], ["physiclaw.llm"]),
+        ("owner/leg", frozenset(), [], ["entity.llm"]),
     ],
     ids=["public-macro", "granted-private-macro", "foreign-private-macro"],
 )
 async def test_bound_macro_proposal_requires_its_own_grant_before_winning_arbitration(
     mocker, observation_blocks, name, grants, executed, producers
 ):
-    from physiclaw.agent.engine.builtin_tool import LocalTool
+    from entity.agent.engine.builtin_tool import LocalTool
 
     session = Session()
     session.facts.observe(observation_blocks(), tool="peek")
@@ -638,7 +638,7 @@ async def test_bound_macro_proposal_requires_its_own_grant_before_winning_arbitr
 
 
 async def test_optional_producer_configuration_error_preserves_llm_fallback(mocker):
-    from physiclaw.common.provider_errors import ProviderConfigurationError
+    from entity.common.provider_errors import ProviderConfigurationError
 
     session = Session()
     source = plugin(mocker)
@@ -658,7 +658,7 @@ async def test_optional_producer_configuration_error_preserves_llm_fallback(mock
     assert session.sentinel_status == DONE
     assert len(provider.calls) == 1
     assert [event["producer"]["plugin_id"] for event in events(run.tr, "response")] == [
-        "physiclaw.llm"
+        "entity.llm"
     ]
     assert run.mcp.tool_calls == []
 

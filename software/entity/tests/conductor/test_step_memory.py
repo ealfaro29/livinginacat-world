@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import pytest
 
-from physiclaw.common import daylog, paths
-from physiclaw.common.text import write_text
-from physiclaw.conductor.spec import memory as memory_spec
-from physiclaw.conductor.steps import memory
+from entity.common import daylog, paths
+from entity.common.text import write_text
+from entity.conductor.spec import memory as memory_spec
+from entity.conductor.steps import memory
 
 MEMORY = "## shopping_prefs 购物偏好\n- 只买伊利\n\n## shopping_blacklist\n- 三无\n"
 

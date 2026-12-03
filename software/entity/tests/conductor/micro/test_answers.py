@@ -6,8 +6,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.conductor.micro.answers import parse_reply
-from physiclaw.conductor.micro.decision import AGENT_ACT
+from entity.conductor.micro.answers import parse_reply
+from entity.conductor.micro.decision import AGENT_ACT
 
 
 @pytest.mark.parametrize(

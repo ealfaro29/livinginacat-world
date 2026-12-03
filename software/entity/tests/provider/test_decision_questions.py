@@ -8,15 +8,15 @@ from email.parser import BytesParser
 
 import pytest
 
-from physiclaw.common.provider_errors import (
+from entity.common.provider_errors import (
     ProviderError,
     ProviderRequestError,
     ProviderTransientError,
 )
-from physiclaw.contract.decision import ActionCandidate, DecisionRequest
-from physiclaw.decision.policy import CONSERVATIVE_PROMPT, question_profile
-from physiclaw.provider import make_decision_provider
-from physiclaw.provider.decision import base as decision_base
+from entity.contract.decision import ActionCandidate, DecisionRequest
+from entity.decision.policy import CONSERVATIVE_PROMPT, question_profile
+from entity.provider import make_decision_provider
+from entity.provider.decision import base as decision_base
 
 
 @pytest.fixture(

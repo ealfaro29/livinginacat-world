@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.server.bridge` — bridge HTTP route registration.
+"""Tests for `entity.core.server.bridge` — bridge HTTP route registration.
 
 Routes are split across the two planes (see core/server/planes.py):
 `register` wires the control-plane routes onto the MCP app (loopback);
@@ -14,7 +14,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from physiclaw.core.server import bridge as bridge_reg
+from entity.core.server import bridge as bridge_reg
 
 
 def test_bridge_register_wires_control_routes_only(fake_mcp) -> None:
@@ -130,4 +130,4 @@ async def test_bridge_routes_forward_to_handlers(
     spies["handle_mode_switch"].assert_called_once_with(req, ph)
 
     await fake_mcp.get("/api/bridge/touch", "POST")(req)
-    spies["handle_calib_touch"].assert_called_once_with(req, cb)
+    spies["handle_calib_touch"].assert_called_once_with(req, cb, ph)

@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.calibration.validate` — full-chain checks.
+"""Tests for `entity.core.calibration.validate` — full-chain checks.
 
 `validate_calibration` runs with identity-ish affines and a mocked
 `_detect_orange_dot`, exercising the pass path, the undetected-dot and
@@ -15,7 +15,7 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-from physiclaw.core.calibration import validate as validate_mod
+from entity.core.calibration import validate as validate_mod
 from tests.core.calibration.conftest import make_cal as _make_cal
 
 
@@ -70,6 +70,115 @@ def test_validate_calibration_records_passed_when_touches_match(mocker) -> None:
 
     assert len(results) == 2
     assert all(r["passed"] for r in results)
+
+
+def test_visible_dots_need_no_camera_clearance_between_taps(mocker):
+    mocker.patch.object(validate_mod.time, "sleep")
+    mocker.patch.object(validate_mod.random, "random", return_value=0.5)
+    detect = mocker.patch.object(
+        validate_mod, "_detect_orange_dot", return_value=(50, 50)
+    )
+    arm, cam, cal = MagicMock(), MagicMock(), _make_cal()
+    cal.flush_touches.side_effect = [[], [{"x": 0.5, "y": 0.5}]] * 5
+    clear = MagicMock()
+
+    results = validate_mod.validate_calibration(
+        arm,
+        cam,
+        cal,
+        -1,
+        _identity_pct_to_grbl(),
+        _identity_pct_to_cam(),
+        cam_size=(100, 100),
+        park=clear,
+    )
+
+    assert all(r["passed"] for r in results)
+    assert detect.call_count == arm.rapid_to.call_count == 5
+    clear.assert_not_called()
+
+
+def test_obscured_dot_is_reread_once_after_clearance(mocker):
+    mocker.patch.object(validate_mod.time, "sleep")
+    mocker.patch.object(validate_mod.random, "random", return_value=0.5)
+    mocker.patch.object(
+        validate_mod, "_detect_orange_dot", side_effect=[None, (50, 50)]
+    )
+    arm, cam, cal = MagicMock(), MagicMock(), _make_cal()
+    clear = MagicMock()
+    # The camera must take a fresh frame after clearing the carriage.
+    cam.raw_frame.side_effect = lambda: "cleared" if clear.called else "occluded"
+    cal.flush_touches.side_effect = [[], [{"x": 0.5, "y": 0.5}]]
+
+    results = validate_mod.validate_calibration(
+        arm,
+        cam,
+        cal,
+        -1,
+        _identity_pct_to_grbl(),
+        _identity_pct_to_cam(),
+        cam_size=(100, 100),
+        num_tests=1,
+        park=clear,
+    )
+
+    assert results[0]["passed"]
+    clear.assert_called_once_with()
+    assert cam.raw_frame.call_count == 2
+    arm.rapid_to.assert_called_once_with(5, 10)
+
+
+def test_large_commanded_touch_error_stops_at_contact_with_no_origin_return(mocker):
+    mocker.patch.object(validate_mod.time, "sleep")
+    mocker.patch.object(validate_mod.random, "random", return_value=0.5)
+    mocker.patch.object(validate_mod, "_detect_orange_dot", return_value=(50, 50))
+    arm, cam, cal = MagicMock(), MagicMock(), _make_cal()
+    arm_affine = np.array([[64.0, 0, -32.0], [0, -141.0, 70.5]])
+    cal.flush_touches.side_effect = [
+        [],
+        [{"x": 0.5, "y": 0.5}],
+        [],
+        [{"x": 0.403, "y": 0.442}],
+    ]
+
+    results = validate_mod.validate_calibration(
+        arm,
+        cam,
+        cal,
+        -1,
+        arm_affine,
+        _identity_pct_to_cam(),
+        cam_size=(100, 100),
+    )
+
+    assert [r["passed"] for r in results] == [True, False]
+    assert results[-1]["reference_lost"]
+    assert results[-1]["command_offset_mm"] == pytest.approx(10.27, abs=0.01)
+    assert arm.rapid_to.call_count == arm.tap.call_count == 2
+    arm.return_to_origin.assert_not_called()
+
+
+def test_camera_error_without_commanded_touch_error_does_not_discard_arm_frame(mocker):
+    mocker.patch.object(validate_mod.time, "sleep")
+    mocker.patch.object(validate_mod.random, "random", return_value=0.5)
+    mocker.patch.object(validate_mod, "_detect_orange_dot", return_value=(50, 56))
+    arm, cam, cal = MagicMock(), MagicMock(), _make_cal()
+    cal.flush_touches.side_effect = [[], [{"x": 0.5, "y": 0.56}]] * 2
+
+    results = validate_mod.validate_calibration(
+        arm,
+        cam,
+        cal,
+        -1,
+        np.eye(2, 3) * 150.0,
+        _identity_pct_to_cam(),
+        cam_size=(100, 100),
+        num_tests=2,
+    )
+
+    assert len(results) == 2
+    assert all(not r["passed"] and not r["reference_lost"] for r in results)
+    assert all(r["command_offset_mm"] == 0 for r in results)
 
 
 def test_validate_calibration_falls_back_when_dot_undetected(mocker) -> None:

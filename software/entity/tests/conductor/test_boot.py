@@ -21,13 +21,13 @@ from conductor_fakes import feed as _feed
 from conductor_fakes import finish as _finish
 from conductor_fakes import history as _history
 
-from physiclaw.common import gesture_vocab, paths
-from physiclaw.common.listing import LISTING_HEADER
-from physiclaw.conductor.bench import runs
-from physiclaw.conductor.drive import setup
-from physiclaw.conductor.micro.decision import SCROLL_UP, MicroOutcome, MicroRequest
-from physiclaw.conductor.walk.program import Program
-from physiclaw.conductor.walk.walklog import Outcome
+from entity.common import gesture_vocab, paths
+from entity.common.listing import LISTING_HEADER
+from entity.conductor.bench import runs
+from entity.conductor.drive import setup
+from entity.conductor.micro.decision import SCROLL_UP, MicroOutcome, MicroRequest
+from entity.conductor.walk.program import Program
+from entity.conductor.walk.walklog import Outcome
 
 THREAD = thread_screen(("买牛奶", 0.25, 0.4))
 # y=0.93: where an iPhone actually prints the hint — the bottom band, not
@@ -322,7 +322,7 @@ def test_every_reading_logs_its_verdict(caplog: pytest.LogCaptureFixture) -> Non
     # The number-one debugging question of a walk is "what did it think
     # the screen was?" — answered in the runtime log after every
     # reading, with the page and both scores, not only on a mismatch.
-    caplog.set_level("INFO", logger="physiclaw.conductor")
+    caplog.set_level("INFO", logger="entity.conductor")
     o = _boot()
     h = _history()
     _feed(h, o.advance(h), THREAD)

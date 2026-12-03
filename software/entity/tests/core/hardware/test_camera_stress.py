@@ -11,10 +11,10 @@ import cv2
 import numpy as np
 import pytest
 
-from physiclaw.core.hardware import camera as camera_mod
-from physiclaw.core.hardware.camera import Camera
-from physiclaw.core.hardware.device import DeviceNotFound
-from physiclaw.port.backends import linux
+from entity.core.hardware import camera as camera_mod
+from entity.core.hardware.camera import Camera
+from entity.core.hardware.device import DeviceNotFound
+from entity.port.backends import linux
 
 
 @pytest.mark.parametrize("seed", [0, 42, 20261029])

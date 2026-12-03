@@ -15,16 +15,16 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.common.logger.evidence import (
+from entity.common.logger.evidence import (
     current_evidence,
     record_event,
     record_frame,
     record_upload,
 )
-from physiclaw.core.calibration._common import PreconditionError
-from physiclaw.core.setup import calibration_handlers, run_log
-from physiclaw.core.setup.errors import ManualPositionRequired
-from physiclaw.core.setup.run_log import SetupRecorder, run_setup_step
+from entity.core.calibration._common import PreconditionError
+from entity.core.setup import calibration_handlers, run_log
+from entity.core.setup.errors import ManualPositionRequired
+from entity.core.setup.run_log import SetupRecorder, run_setup_step
 from tests.core.conftest import stream_request
 from tests.timing_helpers import WAIT_TIMEOUT, wait_for
 
@@ -131,7 +131,7 @@ def test_warning_message_is_visible_in_run_attention(recorder, caplog):
     caplog.set_level(logging.WARNING)
 
     with recorder.operation("camera.mapping"):
-        logging.getLogger("physiclaw.core.hardware.camera").warning(
+        logging.getLogger("entity.core.hardware.camera").warning(
             "Focus readback missing"
         )
 
@@ -564,7 +564,7 @@ def test_cyclic_failed_result_preserves_return_value_and_finalizes_attempt(recor
 def test_log_format_error_cannot_fail_physical_operation(recorder):
     recorder.begin()
     malformed = logging.LogRecord(
-        "physiclaw.core.hardware.camera",
+        "entity.core.hardware.camera",
         logging.ERROR,
         __file__,
         1,
@@ -595,7 +595,7 @@ def test_old_background_log_handler_cannot_append_to_new_run(recorder):
         SimpleNamespace(setup_recording=recorder), "camera.connect", lambda: None
     )
     old_log = logging.LogRecord(
-        "physiclaw.core.hardware.camera",
+        "entity.core.hardware.camera",
         logging.ERROR,
         __file__,
         1,
@@ -614,10 +614,10 @@ def test_scoped_and_background_device_logs_survive_with_tracebacks(recorder, cap
     recorder.begin()
 
     with recorder.operation("camera.frame"):
-        logging.getLogger("physiclaw.core.calibration.camera_frame").debug(
+        logging.getLogger("entity.core.calibration.camera_frame").debug(
             "marker missing"
         )
-    logging.getLogger("physiclaw.core.hardware.frame_reader").error(
+    logging.getLogger("entity.core.hardware.frame_reader").error(
         "USB disconnected", extra={"device_id": "Camera-2"}
     )
 
@@ -633,7 +633,7 @@ def test_bridge_rejection_keeps_structured_status_without_arbitrary_extras(
     caplog.set_level(logging.INFO)
     recorder.begin()
 
-    logging.getLogger("physiclaw.core.bridge.handler").info(
+    logging.getLogger("entity.core.bridge.handler").info(
         "Phone bridge request rejected: upload window expired",
         extra={
             "event": "bridge.request_rejected",
@@ -657,7 +657,7 @@ def test_idle_background_warning_updates_summary_and_retry_run_resets_it(
 ):
     caplog.set_level(logging.WARNING)
     recorder.begin()
-    logger = logging.getLogger("physiclaw.core.hardware.frame_reader")
+    logger = logging.getLogger("entity.core.hardware.frame_reader")
 
     for i in range(23):
         logger.log(level, "Camera stalled %s", i)
@@ -687,7 +687,7 @@ def test_idle_background_journal_failure_refreshes_recording_health(
     recorder.begin()
     mocker.patch.object(run_log, "append_text", side_effect=OSError("disk full"))
     record = logging.LogRecord(
-        "physiclaw.core.hardware.frame_reader",
+        "entity.core.hardware.frame_reader",
         level,
         __file__,
         1,
@@ -708,7 +708,7 @@ def test_idle_background_journal_failure_refreshes_recording_health(
 def test_malformed_idle_log_refreshes_recording_health_without_failing_setup(recorder):
     recorder.begin()
     malformed = logging.LogRecord(
-        "physiclaw.core.hardware.frame_reader",
+        "entity.core.hardware.frame_reader",
         logging.ERROR,
         __file__,
         1,
@@ -735,7 +735,7 @@ def test_background_warning_freezes_fields_before_caller_mutates_them(recorder):
     recorder.begin()
     status = {"value": "stalled"}
     warning = logging.LogRecord(
-        "physiclaw.core.hardware.frame_reader",
+        "entity.core.hardware.frame_reader",
         logging.WARNING,
         __file__,
         1,
@@ -762,7 +762,7 @@ def test_cyclic_background_fields_cannot_poison_future_summaries(recorder):
     status = {}
     status["cycle"] = status
     warning = logging.LogRecord(
-        "physiclaw.core.hardware.frame_reader",
+        "entity.core.hardware.frame_reader",
         logging.WARNING,
         __file__,
         1,

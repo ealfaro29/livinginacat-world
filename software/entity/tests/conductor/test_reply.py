@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.conductor.spec.reply` — the gate's deterministic
+"""Tests for `entity.conductor.spec.reply` — the gate's deterministic
 reading: whole-message matching against the ask's own words, and
 new-incoming-bubble detection."""
 
@@ -7,8 +7,8 @@ from __future__ import annotations
 import pytest
 from conductor_fakes import make_screen
 
-from physiclaw.conductor.spec import reply
-from physiclaw.conductor.spec.reply import INCOMING_LEFT
+from entity.conductor.spec import reply
+from entity.conductor.spec.reply import INCOMING_LEFT
 
 YES = frozenset(map(reply.normalize, ["好的", "嗯", "ok", "go ahead", "confirm"]))
 NO = frozenset(map(reply.normalize, ["不用", "不要", "算了", "no thanks", "cancel"]))

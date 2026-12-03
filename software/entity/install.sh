@@ -1,30 +1,29 @@
 #!/usr/bin/env bash
 #
-# PhysiClaw installer (macOS + Linux). Windows users: use install.ps1.
+# Entity installer (macOS + Linux). Windows users: use install.ps1.
 #
 # Usage:
-#   curl -fsSL https://physiclaw.ai/install.sh | bash
+#   ./install.sh
 #
 # Options (pass after `bash -s --`):
-#   --version <v>   pin a physiclaw version (or set PHYSICLAW_VERSION)
+#   --version <v>   select a locally built Entity wheel by version (or set ENTITY_VERSION)
 #   --dry-run       print what would happen; make no changes
 #   --help, -h      show help
 #
 # Environment:
-#   PHYSICLAW_VERSION=0.0.3   pin a version
-#   PHYSICLAW_DRY_RUN=1       same as --dry-run (handy with `curl | bash`)
-#   PHYSICLAW_PYTHON=3.14     select Python (default: 3.12)
+#   ENTITY_INSTALL_SOURCE  local Entity checkout or wheel (default: this checkout)
+#   ENTITY_VERSION=0.0.3   select a wheel from dist/
+#   ENTITY_DRY_RUN=1       same as --dry-run (handy with `curl | bash`)
+#   ENTITY_PYTHON=3.14     select Python (default: 3.12)
 #   NO_COLOR=1                plain output
 #
 # What it does (hardware setup is still a separate step at the end):
 #   1. Checks you're on macOS or Linux.
 #   2. Installs `uv` if missing (hardened fetch of https://astral.sh/uv/install.sh).
 #   3. Ensures the selected Python is available (default: 3.12).
-#   4. Installs `physiclaw` (small — no heavy ML deps in the package).
-#   5. Runs `physiclaw setup local-vision-model` to install the icon-detector
-#      model. By default it fetches a prebuilt ONNX (fast, no extra deps); if
-#      that's unreachable it falls back to downloading the upstream PyTorch
-#      weights and converting them in an ephemeral `uv run --with` env.
+#   4. Installs `entity` (small — no heavy ML deps in the package).
+#   5. Runs `entity setup local-vision-model` to install the icon-detector
+#      model from Microsoft weights in a temporary conversion environment.
 #      Idempotent; no-ops if the ONNX is already cached.
 
 set -euo pipefail
@@ -48,30 +47,31 @@ trap cleanup EXIT
 
 usage() {
   cat <<EOF
-PhysiClaw installer (macOS + Linux)
+Entity installer (macOS + Linux)
 
 Usage:
-  curl -fsSL https://physiclaw.ai/install.sh | bash
-  curl -fsSL ... | bash -s -- [options]
+  ./install.sh
+  ./install.sh [options]
 
 Options:
-  --version <v>   pin a physiclaw version (or set PHYSICLAW_VERSION)
+  --version <v>   select a locally built Entity wheel by version (or set ENTITY_VERSION)
   --dry-run       print what would happen; make no changes
   --help, -h      show this help
 
 Environment:
-  PHYSICLAW_VERSION=<v>   pin a version
-  PHYSICLAW_DRY_RUN=1     same as --dry-run
-  PHYSICLAW_PYTHON=3.14   select Python (default: 3.12)
+  ENTITY_INSTALL_SOURCE  local Entity checkout or wheel (default: this checkout)
+  ENTITY_VERSION=<v>    select a wheel from dist/
+  ENTITY_DRY_RUN=1     same as --dry-run
+  ENTITY_PYTHON=3.14   select Python (default: 3.12)
   NO_COLOR=1              plain output
 EOF
 }
 
 # --- Args. ------------------------------------------------------------------
-VERSION="${PHYSICLAW_VERSION:-}"
-INSTALL_PYTHON="${PHYSICLAW_PYTHON:-3.12}"
+VERSION="${ENTITY_VERSION:-}"
+INSTALL_PYTHON="${ENTITY_PYTHON:-3.12}"
 DRY_RUN=0
-[[ "${PHYSICLAW_DRY_RUN:-}" == "1" ]] && DRY_RUN=1
+[[ "${ENTITY_DRY_RUN:-}" == "1" ]] && DRY_RUN=1
 # A bad invocation exits 2 (usage error) and prints help — distinct from die's
 # exit 1, which signals a runtime failure mid-install.
 usage_err() { err "$*"; usage >&2; exit 2; }
@@ -91,6 +91,25 @@ while (( $# > 0 )); do
 done
 # In --dry-run, announce a mutating action instead of running it.
 would() { printf '%s%s[dry-run]%s would %s\n' "$B" "$D" "$N" "$*"; }
+
+project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source_path="${ENTITY_INSTALL_SOURCE:-$project_dir}"
+if [[ -n "$VERSION" ]]; then
+  [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+((a|b|rc)[0-9]+)?$ ]] || usage_err "Invalid Entity version: $VERSION"
+  wheel_name="sentient_entity-$VERSION-py3-none-any.whl"
+  if [[ -d "$source_path" ]]; then
+    source_path="$source_path/dist/$wheel_name"
+  elif [[ "$(basename -- "$source_path")" != "$wheel_name" ]]; then
+    die "The local wheel does not match Entity $VERSION."
+  fi
+fi
+if [[ -d "$source_path" && -f "$source_path/pyproject.toml" && -f "$source_path/src/entity/__init__.py" ]]; then
+  SPEC_PLAIN="$(cd -- "$source_path" && pwd)"
+elif [[ -f "$source_path" && "$(basename -- "$source_path")" == sentient_entity-*.whl ]]; then
+  SPEC_PLAIN="$(cd -- "$(dirname -- "$source_path")" && pwd)/$(basename -- "$source_path")"
+else
+  die "Provide a local Entity checkout or sentient_entity wheel via ENTITY_INSTALL_SOURCE."
+fi
 
 case "$(uname -s)" in
   Darwin) PLATFORM=mac ;;
@@ -131,9 +150,9 @@ fetch() {
 # uv drops its tool shims under ~/.local/bin.
 export PATH="$HOME/.local/bin:$PATH"
 
-# git is only needed by `physiclaw skills install` (clones a repo with
+# git is only needed by `entity skills install` (clones a repo with
 # skills/<name>/SKILL.md layout). Warns-and-continues on miss so users
-# without git can still finish the physiclaw install.
+# without git can still finish the entity install.
 if ! command -v git >/dev/null 2>&1; then
   if [[ "$PLATFORM" == mac ]]; then
     # Escalation: native CLT installer (ships git) → brew if already present
@@ -146,7 +165,7 @@ if ! command -v git >/dev/null 2>&1; then
         xcode-select --install >/dev/null 2>&1 || true
       fi
       warn "Click Install in the popup and wait ~5 min, then re-run this script."
-      warn "Continuing — \`physiclaw skills install\` stays unavailable until CLT finishes."
+      warn "Continuing — \`entity skills install\` stays unavailable until CLT finishes."
     elif command -v brew >/dev/null 2>&1; then
       info "CLT present but git missing — installing via Homebrew…"
       if [[ $DRY_RUN == 1 ]]; then would "brew install git"; else brew install git >/dev/null; fi
@@ -159,7 +178,7 @@ if ! command -v git >/dev/null 2>&1; then
     # Linux — instruct (no auto-sudo; the user opts into mutating the system).
     warn "git not found. Install it, then re-run:"
     warn "    $(pkg_install_hint git git git)"
-    warn "Continuing — \`physiclaw skills install\` stays unavailable until git is on PATH."
+    warn "Continuing — \`entity skills install\` stays unavailable until git is on PATH."
   fi
 fi
 
@@ -189,32 +208,26 @@ if [[ -n "${UV_TOOL_BIN_DIR:-}" ]]; then
   export PATH="$UV_TOOL_BIN_DIR:$PATH"
 fi
 
-SPEC_PLAIN="physiclaw${VERSION:+==$VERSION}"
-
-# Step 4: install physiclaw. No [vision] extra — conversion deps live in
-# a uv-managed ephemeral env, not in the physiclaw install. `--refresh`
-# invalidates uv's cached PyPI metadata so re-runs always resolve to the
-# actual latest version of physiclaw, not whatever was in the cache from
-# the last `uv tool install` an hour ago.
 info "Installing ${SPEC_PLAIN}…"
 if [[ $DRY_RUN == 1 ]]; then
   would "uv tool install $SPEC_PLAIN --python $INSTALL_PYTHON --force --refresh"
 else
   uv tool install "$SPEC_PLAIN" --python "$INSTALL_PYTHON" --force --refresh >/dev/null
 
-  command -v physiclaw >/dev/null 2>&1 || {
+  command -v entity >/dev/null 2>&1 || {
     rc=$([[ "$PLATFORM" == mac ]] && echo "~/.zshrc" || echo "~/.bashrc")
-    warn "physiclaw CLI not on PATH. Add this to $rc and open a new terminal:"
+    warn "entity CLI not on PATH. Add this to $rc and open a new terminal:"
     warn "    export PATH=\"\$HOME/.local/bin:\$PATH\""
     die "Exiting."
   }
-  info "Installed: $(physiclaw --version)"
+  installed_version="$(entity --version)" || die "Entity version check failed."
+  info "Installed: $installed_version"
 fi
 
 # OpenCV's manylinux wheel links libGL + glib and imports them eagerly, so
-# `import cv2` fails on a minimal Linux without them (PhysiClaw itself uses no
+# `import cv2` fails on a minimal Linux without them (Entity itself uses no
 # cv2 GUI — these are pure load-time libs). Desktop installs almost always
-# have them; warn-and-instruct (no auto-sudo) if not. `physiclaw doctor` runs
+# have them; warn-and-instruct (no auto-sudo) if not. `entity doctor` runs
 # the same check with a real import.
 if [[ "$PLATFORM" == linux ]] && ! ldconfig -p 2>/dev/null | grep -q 'libGL\.so\.1'; then
   warn "OpenCV needs system graphics libs that aren't installed. If you later"
@@ -222,29 +235,28 @@ if [[ "$PLATFORM" == linux ]] && ! ldconfig -p 2>/dev/null | grep -q 'libGL\.so\
   warn "    $(pkg_install_hint 'libgl1 libglib2.0-0' 'mesa-libGL glib2' 'libglvnd glib2')"
 fi
 
-# Step 5: install the icon-detector model — fetch the prebuilt ONNX, or
-# fall back to download + convert. No-op if already cached.
+# Step 5: reuse the installed detector or convert the official Microsoft weights.
 info "Installing the vision model (one-time)…"
 if [[ $DRY_RUN == 1 ]]; then
-  would "physiclaw setup local-vision-model"
+  would "entity setup local-vision-model"
   printf '\n%s%s✓ Dry run complete.%s No changes made.\n' "$B" "$G" "$N"
   exit 0
 fi
-# Non-fatal: physiclaw itself is installed by now. The model download needs
+# Non-fatal: entity itself is installed by now. The model download needs
 # huggingface.co, which a locked-down network may block — warn and point to
 # the re-run rather than aborting an otherwise-complete install.
-if ! physiclaw setup local-vision-model; then
+if ! entity setup local-vision-model; then
   warn "Vision model not set up — the download or convert step failed (see above)."
-  warn "physiclaw itself is installed. Re-run this once your machine can reach"
+  warn "entity itself is installed. Re-run this once your machine can reach"
   warn "huggingface.co:"
-  warn "    physiclaw setup local-vision-model"
+  warn "    entity setup local-vision-model"
 fi
 
 printf '\n%s%s✓ Done.%s Next steps:\n' "$B" "$G" "$N"
-printf '    %sphysiclaw models key <provider>%s        add your LLM API key\n' "$B" "$N"
-printf '    %sphysiclaw models use <provider/model>%s  pick the model the agent runs on\n' "$B" "$N"
-printf '    %sphysiclaw doctor%s                       check your environment\n' "$B" "$N"
-printf '    %sphysiclaw%s                              start the server — opens the hardware-setup wizard\n' "$B" "$N"
+printf '    %sentity models key openai%s        add your LLM API key\n' "$B" "$N"
+printf '    %sentity models use openai/gpt-5-mini%s  pick the model the agent runs on\n' "$B" "$N"
+printf '    %sentity doctor%s                       check your environment\n' "$B" "$N"
+printf '    %sentity%s                              open the operator panel\n' "$B" "$N"
 if [[ "$FRESH_UV" == "1" ]]; then
   printf '\n%s%s!%s Open a new terminal so uv is on PATH in your interactive shell.\n' \
     "$B" "$Y" "$N"

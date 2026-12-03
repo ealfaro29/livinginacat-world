@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.hardware.exposure` — the convergence loop."""
+"""Tests for `entity.core.hardware.exposure` — the convergence loop."""
 
 from __future__ import annotations
 
@@ -6,9 +6,9 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.core.hardware import exposure
-from physiclaw.core.hardware.exposure import converge
-from physiclaw.core.vision.quality import QualityReport
+from entity.core.hardware import exposure
+from entity.core.hardware.exposure import converge
+from entity.core.vision.quality import QualityReport
 
 
 def _r(median: float, clip: float = 0.0, sharp: float = 500.0) -> QualityReport:

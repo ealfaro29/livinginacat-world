@@ -12,10 +12,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from physiclaw.common import config
-from physiclaw.common.logger import logger as logger_mod
-from physiclaw.common.logger.retention import purge_log_archives
-from physiclaw.port.locks import FileLockBusy, exclusive_file_lock
+from entity.common import config
+from entity.common.logger import logger as logger_mod
+from entity.common.logger.retention import purge_log_archives
+from entity.port.locks import FileLockBusy, exclusive_file_lock
 from tests.timing_helpers import PROCESS_TIMEOUT, WAIT_TIMEOUT
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -45,7 +45,7 @@ def sink(tmp_path, monkeypatch):
 
 def emit(sink, text):
     sink.handle(
-        logging.LogRecord("physiclaw.test", logging.INFO, __file__, 1, text, (), None)
+        logging.LogRecord("entity.test", logging.INFO, __file__, 1, text, (), None)
     )
 
 
@@ -154,7 +154,7 @@ def test_long_running_handler_purges_at_date_change(sink, monkeypatch):
 
 
 def test_retention_uses_the_rotation_lock(sink, monkeypatch):
-    from physiclaw.common.logger import retention
+    from entity.common.logger import retention
 
     checked = []
 
@@ -287,8 +287,8 @@ def test_concurrent_processes_rotate_without_losing_or_duplicating_records(tmp_p
     program = """
 import logging, sys, time
 from pathlib import Path
-from physiclaw.common.config import CONFIG
-from physiclaw.common.logger.logger import _ServiceFileHandler
+from entity.common.config import CONFIG
+from entity.common.logger.logger import _ServiceFileHandler
 directory, worker = Path(sys.argv[1]), sys.argv[2]
 CONFIG.retention.log_max_bytes = 128
 CONFIG.retention.log_backup_count = 128
@@ -301,13 +301,13 @@ while not (directory / 'start').exists():
         raise TimeoutError('writer start barrier')
     time.sleep(0.01)
 for i in range(60):
-    handler.handle(logging.LogRecord('physiclaw.test', logging.INFO, '', 0, f'{worker}:{i}:中文', (), None))
+    handler.handle(logging.LogRecord('entity.test', logging.INFO, '', 0, f'{worker}:{i}:中文', (), None))
 handler.close()
 """
     env = {
         **os.environ,
         "PYTHONPATH": str(ROOT / "src"),
-        "PHYSICLAW_HOME": str(tmp_path / "home"),
+        "ENTITY_HOME": str(tmp_path / "home"),
     }
     processes = []
     try:

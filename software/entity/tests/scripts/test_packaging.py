@@ -17,7 +17,7 @@ def test_sdist_skips_local_artifacts_and_rebuilds_wheel(tmp_path, monkeypatch):
     project.mkdir()
     static_files = tuple(
         path.relative_to(REPO_ROOT).as_posix()
-        for path in sorted((REPO_ROOT / "src/physiclaw/static").rglob("*"))
+        for path in sorted((REPO_ROOT / "src/entity/static").rglob("*"))
         if path.is_file()
     )
     source_files = (
@@ -27,8 +27,8 @@ def test_sdist_skips_local_artifacts_and_rebuilds_wheel(tmp_path, monkeypatch):
         "LICENSE",
         "THIRD_PARTY_NOTICES.md",
         "licenses/GPL-3.0.txt",
-        "src/physiclaw/__init__.py",
-        "src/physiclaw/agent/context/AGENT.md",
+        "src/entity/__init__.py",
+        "src/entity/agent/context/AGENT.md",
         *static_files,
     )
     for name in source_files:
@@ -88,8 +88,8 @@ def test_sdist_skips_local_artifacts_and_rebuilds_wheel(tmp_path, monkeypatch):
     wheel = output / build_wheel(str(output))
     with zipfile.ZipFile(wheel) as archive:
         members = set(archive.namelist())
-        assert "physiclaw/__init__.py" in members
-        assert "physiclaw/agent/context/AGENT.md" in members
+        assert "entity/__init__.py" in members
+        assert "entity/agent/context/AGENT.md" in members
         for name in static_files:
             assert (
                 archive.read(name.removeprefix("src/"))
@@ -101,6 +101,8 @@ def test_sdist_skips_local_artifacts_and_rebuilds_wheel(tmp_path, monkeypatch):
         assert metadata["Name"] == "sentient-entity"
         assert metadata["Version"] == version
         entry_points = archive.read(f"{metadata_root}/entry_points.txt").decode("utf-8")
-        assert "physiclaw = physiclaw.cli:app" in entry_points
-        assert "entity = physiclaw.entity.cli:main" in entry_points
+        assert entry_points.strip().splitlines() == [
+            "[console_scripts]",
+            "entity = entity.entity.cli:main",
+        ]
         assert not any("local-only.txt" in name for name in members)

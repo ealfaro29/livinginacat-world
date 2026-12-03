@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.engine.builtin_tool` — local tool handlers.
+"""Tests for `entity.agent.engine.builtin_tool` — local tool handlers.
 
 Handler tests cover input parsing, return strings, and session mutation.
 Persistence regressions use real temporary files and dispatch to verify
@@ -20,8 +20,8 @@ from types import SimpleNamespace
 import pytest
 from engine_fakes import _mk_run, _tc
 
-from physiclaw.agent.engine import memory, scratchpad
-from physiclaw.agent.engine.builtin_tool import (
+from entity.agent.engine import memory, scratchpad
+from entity.agent.engine.builtin_tool import (
     LocalTool,
     Session,
     _handle_add_pitfall,
@@ -42,10 +42,10 @@ from physiclaw.agent.engine.builtin_tool import (
     build_registry,
     schemas,
 )
-from physiclaw.agent.engine.dispatch import dispatch
-from physiclaw.agent.engine.plan import Plan
-from physiclaw.agent.engine.provenance import PluginBinding
-from physiclaw.agent.engine.skill import Skill
+from entity.agent.engine.dispatch import dispatch
+from entity.agent.engine.plan import Plan
+from entity.agent.engine.provenance import PluginBinding
+from entity.agent.engine.skill import Skill
 
 # ---------- Session ----------
 
@@ -144,7 +144,7 @@ async def test_update_progress_rejects_empty_update_without_mutation() -> None:
 
 @pytest.mark.asyncio
 async def test_append_log_calls_memory_append_log(mocker) -> None:
-    spy = mocker.patch("physiclaw.agent.engine.memory.append_log")
+    spy = mocker.patch("entity.agent.engine.memory.append_log")
 
     out = await _handle_append_log(Session(), {"entry": "did stuff"})
 
@@ -154,7 +154,7 @@ async def test_append_log_calls_memory_append_log(mocker) -> None:
 
 @pytest.mark.asyncio
 async def test_save_memory_calls_memory_save_fact(mocker) -> None:
-    spy = mocker.patch("physiclaw.agent.engine.memory.save_fact")
+    spy = mocker.patch("entity.agent.engine.memory.save_fact")
 
     s = Session()
     out = await _handle_save_memory(s, {"text": "user prefers metric"})
@@ -303,7 +303,7 @@ async def test_persistence_tool_schema_rejects_invalid_text_before_handler(
 
 @pytest.mark.asyncio
 async def test_create_job_calls_jobs_create_and_marks_session(mocker) -> None:
-    spy = mocker.patch("physiclaw.agent.engine.jobs.create_job")
+    spy = mocker.patch("entity.agent.engine.jobs.create_job")
     s = Session()
 
     out = await _handle_create_job(
@@ -329,7 +329,7 @@ async def test_create_job_calls_jobs_create_and_marks_session(mocker) -> None:
 
 @pytest.mark.asyncio
 async def test_create_job_uses_explicit_kind_when_provided(mocker) -> None:
-    spy = mocker.patch("physiclaw.agent.engine.jobs.create_job")
+    spy = mocker.patch("entity.agent.engine.jobs.create_job")
 
     await _handle_create_job(
         Session(),
@@ -361,7 +361,7 @@ async def test_get_job_renders_full_job_block(mocker) -> None:
     fake_job.last_fire_time = ""
     fake_job.execution_time = ""
     fake_job.execution_result = ""
-    mocker.patch("physiclaw.agent.engine.jobs.get_job", return_value=fake_job)
+    mocker.patch("entity.agent.engine.jobs.get_job", return_value=fake_job)
 
     out = await _handle_get_job(Session(), {"id": "x"})
 
@@ -378,7 +378,7 @@ async def test_get_job_renders_full_job_block(mocker) -> None:
 @pytest.mark.asyncio
 async def test_read_memory_returns_persistent_or_placeholder(mocker) -> None:
     mocker.patch(
-        "physiclaw.agent.engine.memory.load_persistent",
+        "entity.agent.engine.memory.load_persistent",
         return_value="user prefers metric\nuses AT",
     )
 
@@ -389,7 +389,7 @@ async def test_read_memory_returns_persistent_or_placeholder(mocker) -> None:
 
 @pytest.mark.asyncio
 async def test_read_memory_placeholder_when_empty(mocker) -> None:
-    mocker.patch("physiclaw.agent.engine.memory.load_persistent", return_value="")
+    mocker.patch("entity.agent.engine.memory.load_persistent", return_value="")
 
     out = await _handle_read_memory(Session(), {})
 
@@ -399,7 +399,7 @@ async def test_read_memory_placeholder_when_empty(mocker) -> None:
 @pytest.mark.asyncio
 async def test_read_logs_uses_default_entries_when_omitted(mocker) -> None:
     spy = mocker.patch(
-        "physiclaw.agent.engine.memory.load_recent_entries",
+        "entity.agent.engine.memory.load_recent_entries",
         return_value="line",
     )
 
@@ -412,7 +412,7 @@ async def test_read_logs_uses_default_entries_when_omitted(mocker) -> None:
 @pytest.mark.asyncio
 async def test_read_logs_uses_explicit_entries(mocker) -> None:
     spy = mocker.patch(
-        "physiclaw.agent.engine.memory.load_recent_entries",
+        "entity.agent.engine.memory.load_recent_entries",
         return_value="entries",
     )
 
@@ -423,7 +423,7 @@ async def test_read_logs_uses_explicit_entries(mocker) -> None:
 
 @pytest.mark.asyncio
 async def test_read_logs_placeholder_when_empty(mocker) -> None:
-    mocker.patch("physiclaw.agent.engine.memory.load_recent_entries", return_value="")
+    mocker.patch("entity.agent.engine.memory.load_recent_entries", return_value="")
 
     out = await _handle_read_logs(Session(), {})
 
@@ -435,7 +435,7 @@ async def test_read_logs_placeholder_when_empty(mocker) -> None:
 
 @pytest.mark.asyncio
 async def test_update_memory_calls_memory_update_fact(mocker) -> None:
-    spy = mocker.patch("physiclaw.agent.engine.memory.update_fact")
+    spy = mocker.patch("entity.agent.engine.memory.update_fact")
 
     out = await _handle_update_memory(Session(), {"old": "metric", "new": "imperial"})
 
@@ -449,7 +449,7 @@ async def test_update_memory_calls_memory_update_fact(mocker) -> None:
 
 @pytest.mark.asyncio
 async def test_list_jobs_returns_no_jobs_message_when_empty(mocker) -> None:
-    mocker.patch("physiclaw.agent.engine.builtin_tool.load_jobs", return_value=[])
+    mocker.patch("entity.agent.engine.builtin_tool.load_jobs", return_value=[])
 
     out = await _handle_list_jobs(Session(), {})
 
@@ -465,7 +465,7 @@ async def test_list_jobs_filters_by_status(mocker) -> None:
         j.description = "d"
         j.next_fire_time = ""
 
-    mocker.patch("physiclaw.agent.engine.builtin_tool.load_jobs", return_value=fake)
+    mocker.patch("entity.agent.engine.builtin_tool.load_jobs", return_value=fake)
 
     out = await _handle_list_jobs(Session(), {"status": "pend"})
 
@@ -480,7 +480,7 @@ async def test_list_jobs_no_match_message_when_filter_empty(mocker) -> None:
     fake[0].id, fake[0].kind, fake[0].status = "a", "periodic", "done"
     fake[0].description = "d"
     fake[0].next_fire_time = ""
-    mocker.patch("physiclaw.agent.engine.builtin_tool.load_jobs", return_value=fake)
+    mocker.patch("entity.agent.engine.builtin_tool.load_jobs", return_value=fake)
 
     out = await _handle_list_jobs(Session(), {"status": "fail"})
 
@@ -493,7 +493,7 @@ async def test_list_jobs_renders_job_lines(mocker) -> None:
     fake.id, fake.kind, fake.status = "x", "periodic", "pend"
     fake.description = "do things"
     fake.next_fire_time = "2026-04-28T07:00"
-    mocker.patch("physiclaw.agent.engine.builtin_tool.load_jobs", return_value=[fake])
+    mocker.patch("entity.agent.engine.builtin_tool.load_jobs", return_value=[fake])
 
     out = await _handle_list_jobs(Session(), {})
 
@@ -509,7 +509,7 @@ async def test_finish_job_calls_jobs_finish(mocker) -> None:
     # periodic job that reply carries the RE-ARMED warning the agent
     # must see (see jobs.finish_job).
     spy = mocker.patch(
-        "physiclaw.agent.engine.jobs.finish_job",
+        "entity.agent.engine.jobs.finish_job",
         return_value="finished job 'x' as done",
     )
 
@@ -580,7 +580,7 @@ async def test_end_session_raises_on_invalid_status() -> None:
 @pytest.mark.asyncio
 async def test_skill_handler_dispatches_via_skill_module(mocker) -> None:
     fake_dispatch = mocker.patch(
-        "physiclaw.agent.engine.skill.dispatch", return_value="skill body"
+        "entity.agent.engine.skill.dispatch", return_value="skill body"
     )
     handler = _handle_skill_factory({})
 
@@ -591,16 +591,16 @@ async def test_skill_handler_dispatches_via_skill_module(mocker) -> None:
 
 
 async def test_report_screen_layout_handler_delegates(mocker) -> None:
-    from physiclaw.agent.engine.builtin_tool import (
+    from entity.agent.engine.builtin_tool import (
         _handle_report_screen_layout,
     )
 
     rec = mocker.patch(
-        "physiclaw.agent.layout.record",
+        "entity.agent.layout.record",
         return_value="LAYOUT SAVED",
     )
     # Not the completing call → no session-ending / restart side effect.
-    mocker.patch("physiclaw.agent.layout.is_learned", return_value=False)
+    mocker.patch("entity.agent.layout.is_learned", return_value=False)
 
     session = Session()
     bbox = [0.03, 0.08, 0.88, 0.13]
@@ -615,18 +615,18 @@ async def test_report_screen_layout_handler_delegates(mocker) -> None:
 
 
 async def test_report_screen_layout_handler_restarts_on_completion(mocker) -> None:
-    from physiclaw.agent.engine.builtin_tool import (
+    from entity.agent.engine.builtin_tool import (
         _handle_report_screen_layout,
     )
-    from physiclaw.agent.runtime.sentinel import IDLE
+    from entity.agent.runtime.sentinel import IDLE
 
     mocker.patch(
-        "physiclaw.agent.layout.record",
+        "entity.agent.layout.record",
         return_value="done",
     )
     # is_learned: False before the call, True after → this call completed setup.
     mocker.patch(
-        "physiclaw.agent.layout.is_learned",
+        "entity.agent.layout.is_learned",
         side_effect=[False, True],
     )
 
@@ -648,13 +648,13 @@ async def test_report_screen_layout_handler_restarts_on_completion(mocker) -> No
 async def test_report_screen_layout_handler_no_restart_when_already_complete(
     mocker,
 ) -> None:
-    from physiclaw.agent.engine.builtin_tool import (
+    from entity.agent.engine.builtin_tool import (
         _handle_report_screen_layout,
     )
 
-    mocker.patch("physiclaw.agent.layout.record", return_value="updated")
+    mocker.patch("entity.agent.layout.record", return_value="updated")
     # Already complete before AND after → a correction, not a completing call.
-    mocker.patch("physiclaw.agent.layout.is_learned", return_value=True)
+    mocker.patch("entity.agent.layout.is_learned", return_value=True)
 
     session = Session()
     await _handle_report_screen_layout(
@@ -728,7 +728,7 @@ def test_build_registry_returns_local_tool_instances() -> None:
 
 
 def _macro_spec(name: str = "demo"):
-    from physiclaw.macros.parse import parse_macro
+    from entity.macros.parse import parse_macro
 
     return parse_macro(
         f"kind: macro\nschema: 1\nname: {name}\ndescription: d\nenabled: true\n"
@@ -761,14 +761,14 @@ async def test_run_macro_handler_unknown_name_raises_with_available() -> None:
 
 @pytest.mark.asyncio
 async def test_run_macro_handler_runs_and_records_success(mocker) -> None:
-    from physiclaw.macros import stats as macro_stats
+    from entity.macros import stats as macro_stats
 
     class OkMcp:
         async def call_tool(self, name, args=None):
             return [{"type": "text", "text": f"{name} ok | screen: changed"}]
 
     mocker.patch(
-        "physiclaw.agent.engine.mcp_tool.get_mcp",
+        "entity.agent.engine.mcp_tool.get_mcp",
         new=mocker.AsyncMock(return_value=OkMcp()),
     )
     reg = build_registry({}, {"demo": _macro_spec()})
@@ -786,14 +786,14 @@ async def test_run_macro_handler_runs_and_records_success(mocker) -> None:
 
 @pytest.mark.asyncio
 async def test_run_macro_handler_records_abort(mocker) -> None:
-    from physiclaw.macros import stats as macro_stats
+    from entity.macros import stats as macro_stats
 
     class DownMcp:
         async def call_tool(self, name, args=None):
             raise RuntimeError("arm busy")
 
     mocker.patch(
-        "physiclaw.agent.engine.mcp_tool.get_mcp",
+        "entity.agent.engine.mcp_tool.get_mcp",
         new=mocker.AsyncMock(return_value=DownMcp()),
     )
     reg = build_registry({}, {"demo": _macro_spec()})
@@ -818,7 +818,7 @@ async def test_run_macro_zero_gesture_abort_does_not_burn(mocker) -> None:
     # "Failed before acting" is not "burned": a first-guard miss moved
     # nothing, the abort header says a retry is safe, and the one-strike
     # rule must stand down (the conductor's leg retry depends on it).
-    from physiclaw.macros.parse import parse_macro
+    from entity.macros.parse import parse_macro
 
     guarded = parse_macro(
         'kind: macro\nschema: 1\nname: demo\ndescription: d\nsteps:\n  - tap: t\n    at: [0.1, 0.2, 0.3, 0.4]\n    require: "Home"\n',
@@ -830,7 +830,7 @@ async def test_run_macro_zero_gesture_abort_does_not_burn(mocker) -> None:
             return [{"type": "text", "text": "Lock screen"}]
 
     mocker.patch(
-        "physiclaw.agent.engine.mcp_tool.get_mcp",
+        "entity.agent.engine.mcp_tool.get_mcp",
         new=mocker.AsyncMock(return_value=PeekMcp()),
     )
     reg = build_registry({}, {"demo": guarded})
@@ -845,11 +845,11 @@ async def test_run_macro_zero_gesture_abort_does_not_burn(mocker) -> None:
 
 @pytest.mark.asyncio
 async def test_run_macro_handler_bad_input_records_and_raises(mocker) -> None:
-    from physiclaw.macros import stats as macro_stats
-    from physiclaw.macros.model import MacroError
+    from entity.macros import stats as macro_stats
+    from entity.macros.model import MacroError
 
     mocker.patch(
-        "physiclaw.agent.engine.mcp_tool.get_mcp",
+        "entity.agent.engine.mcp_tool.get_mcp",
         new=mocker.AsyncMock(return_value=object()),
     )
     reg = build_registry({}, {"demo": _macro_spec()})
@@ -867,11 +867,11 @@ class _DownMcp:
 
 @pytest.mark.asyncio
 async def test_macro_abort_halts_the_server_when_flagged(mocker, monkeypatch) -> None:
-    from physiclaw.common import runtime_state
-    from physiclaw.common.config import MACRO_FAILURE_ENV_VAR
+    from entity.common import runtime_state
+    from entity.common.config import MACRO_FAILURE_ENV_VAR
 
     mocker.patch(
-        "physiclaw.agent.engine.mcp_tool.get_mcp",
+        "entity.agent.engine.mcp_tool.get_mcp",
         new=mocker.AsyncMock(return_value=_DownMcp()),
     )
     monkeypatch.setenv(MACRO_FAILURE_ENV_VAR, "1")
@@ -885,10 +885,10 @@ async def test_macro_abort_halts_the_server_when_flagged(mocker, monkeypatch) ->
 
 @pytest.mark.asyncio
 async def test_macro_abort_without_the_flag_never_signals(mocker) -> None:
-    from physiclaw.common import runtime_state
+    from entity.common import runtime_state
 
     mocker.patch(
-        "physiclaw.agent.engine.mcp_tool.get_mcp",
+        "entity.agent.engine.mcp_tool.get_mcp",
         new=mocker.AsyncMock(return_value=_DownMcp()),
     )
     shutdown = mocker.patch.object(runtime_state, "request_shutdown")
@@ -903,12 +903,12 @@ async def test_macro_abort_without_the_flag_never_signals(mocker) -> None:
 async def test_halt_with_no_live_server_degrades_to_the_log(
     mocker, monkeypatch
 ) -> None:
-    from physiclaw.agent.engine import builtin_tool
-    from physiclaw.common import runtime_state
-    from physiclaw.common.config import MACRO_FAILURE_ENV_VAR
+    from entity.agent.engine import builtin_tool
+    from entity.common import runtime_state
+    from entity.common.config import MACRO_FAILURE_ENV_VAR
 
     mocker.patch(
-        "physiclaw.agent.engine.mcp_tool.get_mcp",
+        "entity.agent.engine.mcp_tool.get_mcp",
         new=mocker.AsyncMock(return_value=_DownMcp()),
     )
     monkeypatch.setenv(MACRO_FAILURE_ENV_VAR, "1")
@@ -926,15 +926,15 @@ async def test_halt_with_no_live_server_degrades_to_the_log(
 
 @pytest.mark.asyncio
 async def test_macro_success_never_consults_the_halt(mocker, monkeypatch) -> None:
-    from physiclaw.common import runtime_state
-    from physiclaw.common.config import MACRO_FAILURE_ENV_VAR
+    from entity.common import runtime_state
+    from entity.common.config import MACRO_FAILURE_ENV_VAR
 
     class OkMcp:
         async def call_tool(self, name, args=None):
             return [{"type": "text", "text": f"{name} ok | screen: changed"}]
 
     mocker.patch(
-        "physiclaw.agent.engine.mcp_tool.get_mcp",
+        "entity.agent.engine.mcp_tool.get_mcp",
         new=mocker.AsyncMock(return_value=OkMcp()),
     )
     monkeypatch.setenv(MACRO_FAILURE_ENV_VAR, "1")
@@ -948,7 +948,7 @@ async def test_macro_success_never_consults_the_halt(mocker, monkeypatch) -> Non
 
 @pytest.mark.asyncio
 async def test_add_pitfall_handler_appends_and_sets_flag() -> None:
-    from physiclaw.agent.engine import pitfalls
+    from entity.agent.engine import pitfalls
 
     s = Session()
     out = await _handle_add_pitfall(
@@ -974,9 +974,9 @@ async def test_add_pitfall_handler_sets_flag_even_when_nothing_added() -> None:
 
 
 def test_build_registry_includes_all_tool_categories(mocker) -> None:
-    mocker.patch("physiclaw.agent.engine.builtin_tool.CONFIG.pitfalls.enabled", True)
+    mocker.patch("entity.agent.engine.builtin_tool.CONFIG.pitfalls.enabled", True)
     # First run (layout not learned): the setup tool is present.
-    mocker.patch("physiclaw.agent.layout.is_learned", return_value=False)
+    mocker.patch("entity.agent.layout.is_learned", return_value=False)
     keys = set(build_registry({}).keys())
 
     assert keys == {
@@ -999,7 +999,7 @@ def test_build_registry_includes_all_tool_categories(mocker) -> None:
 
 
 def test_build_registry_drops_report_screen_layout_once_learned(mocker) -> None:
-    mocker.patch("physiclaw.agent.layout.is_learned", return_value=True)
+    mocker.patch("entity.agent.layout.is_learned", return_value=True)
     keys = set(build_registry({}).keys())
 
     assert "report_screen_layout" not in keys
@@ -1020,14 +1020,14 @@ def test_build_registry_registers_run_macro_for_pack_macros_alone() -> None:
 
 @pytest.mark.asyncio
 async def test_run_macro_pack_macro_only_runs_for_its_owner(mocker) -> None:
-    from physiclaw.macros import stats as macro_stats
+    from entity.macros import stats as macro_stats
 
     class OkMcp:
         async def call_tool(self, name, args=None):
             return [{"type": "text", "text": f"{name} ok | screen: changed"}]
 
     mocker.patch(
-        "physiclaw.agent.engine.mcp_tool.get_mcp",
+        "entity.agent.engine.mcp_tool.get_mcp",
         new=mocker.AsyncMock(return_value=OkMcp()),
     )
     reg = build_registry({}, {}, {"demo/leg": _macro_spec("leg")})
@@ -1063,7 +1063,7 @@ async def test_run_macro_pack_macro_abort_burns_the_called_name(mocker) -> None:
             raise RuntimeError("arm busy")
 
     mocker.patch(
-        "physiclaw.agent.engine.mcp_tool.get_mcp",
+        "entity.agent.engine.mcp_tool.get_mcp",
         new=mocker.AsyncMock(return_value=DownMcp()),
     )
     reg = build_registry({}, {}, {"demo/leg": _macro_spec("leg")})
@@ -1092,7 +1092,7 @@ async def test_plan_progress_reports_only_a_changed_active_step(caplog):
 
     session = Session()
     steps = [{"content": "Find the requested item", "status": "in_progress"}]
-    with caplog.at_level(logging.INFO, logger="physiclaw.agent.engine.builtin_tool"):
+    with caplog.at_level(logging.INFO, logger="entity.agent.engine.builtin_tool"):
         await _handle_update_progress(session, {"steps": steps})
         await _handle_update_progress(session, {"steps": steps})
         await _handle_update_progress(
@@ -1123,7 +1123,7 @@ async def test_plan_shows_upcoming_steps_once_then_only_changed_progress(caplog)
         {"content": "Compare options", "status": "pending"},
         {"content": "Report the result", "status": "pending"},
     ]
-    with caplog.at_level(logging.INFO, logger="physiclaw.agent.engine.builtin_tool"):
+    with caplog.at_level(logging.INFO, logger="entity.agent.engine.builtin_tool"):
         await _handle_update_progress(session, {"steps": steps})
         await _handle_update_progress(session, {"steps": steps})
         steps = [
@@ -1147,7 +1147,7 @@ async def test_plan_summary_focuses_on_remaining_work_and_bounds_long_plans(capl
     steps = [{"content": "Already finished", "status": "completed"}] + [
         {"content": f"Upcoming step {i}", "status": "pending"} for i in range(1, 6)
     ]
-    with caplog.at_level(logging.INFO, logger="physiclaw.agent.engine.builtin_tool"):
+    with caplog.at_level(logging.INFO, logger="entity.agent.engine.builtin_tool"):
         await _handle_update_progress(Session(), {"steps": steps})
     (record,) = [r for r in caplog.records if getattr(r, "console", False)]
     assert (

@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.bridge.handler` — Starlette route handlers.
+"""Tests for `entity.core.bridge.handler` — Starlette route handlers.
 
 Each handler takes a Starlette `request` plus state objects. Tests
 construct minimal fake requests (with streamed bodies) and use real
@@ -14,9 +14,9 @@ from typing import Any
 
 import pytest
 
-from physiclaw.core.bridge import handler
-from physiclaw.core.bridge.calib import CalibrationState
-from physiclaw.core.bridge.handler import (
+from entity.core.bridge import handler
+from entity.core.bridge.calib import CalibrationState
+from entity.core.bridge.handler import (
     handle_calib_touch,
     handle_clipboard_copied,
     handle_clipboard_fetch,
@@ -25,15 +25,15 @@ from physiclaw.core.bridge.handler import (
     handle_screen_dimension,
     handle_screenshot_upload,
 )
-from physiclaw.core.bridge.page import PageState
-from physiclaw.core.bridge.state import BridgeState
-from physiclaw.core.calibration.transforms import ViewportShift
+from entity.core.bridge.page import PageState
+from entity.core.bridge.state import BridgeState
+from entity.core.calibration.transforms import ViewportShift
 from tests.core.conftest import stream_request
 
 
 @pytest.fixture(autouse=True)
 def _no_real_save_screenshot(mocker) -> None:
-    mocker.patch("physiclaw.core.bridge.state.save_screenshot")
+    mocker.patch("entity.core.bridge.state.save_screenshot")
 
 
 def _fake_request(
@@ -114,7 +114,7 @@ async def test_json_stream_accepts_exact_limit_and_split_utf8(monkeypatch):
 def test_oversized_json_returns_http_413_without_mutating_bridge(monkeypatch):
     from starlette.testclient import TestClient
 
-    from physiclaw.core.server.app import build_server
+    from entity.core.server.app import build_server
 
     monkeypatch.setattr(handler, "MAX_JSON_BYTES", 32)
     bundle = build_server()
@@ -169,6 +169,7 @@ async def test_handle_clipboard_copied_marks_event() -> None:
 @pytest.mark.asyncio
 async def test_handle_screen_dimension_records_into_calib() -> None:
     cal = CalibrationState()
+    assert not cal.wait_for_screen_dimension(0)
 
     resp = await handle_screen_dimension(
         _fake_request(
@@ -185,6 +186,7 @@ async def test_handle_screen_dimension_records_into_calib() -> None:
     import json
 
     assert json.loads(resp.body) == {"ok": True}
+    assert cal.wait_for_screen_dimension(0)
     assert cal.screen_dimension == {
         "width": 1170,
         "height": 2532,
@@ -220,6 +222,7 @@ async def test_handle_screen_dimension_rejects_zero_viewport() -> None:
 
     assert resp.status_code == 400
     assert cal.screen_dimension is None
+    assert not cal.wait_for_screen_dimension(0)
 
 
 # ---------- handle_screenshot_upload ----------
@@ -344,7 +347,7 @@ async def test_handle_recent_screenshots_returns_base64_oldest_to_newest() -> No
     import base64
     import json
 
-    from physiclaw.core.bridge.handler import handle_recent_screenshots
+    from entity.core.bridge.handler import handle_recent_screenshots
 
     bridge = BridgeState()
     for p in (b"a", b"b"):
@@ -360,7 +363,7 @@ async def test_handle_recent_screenshots_returns_base64_oldest_to_newest() -> No
 async def test_handle_recent_screenshots_honours_n_param() -> None:
     import json
 
-    from physiclaw.core.bridge.handler import handle_recent_screenshots
+    from entity.core.bridge.handler import handle_recent_screenshots
 
     bridge = BridgeState()
     for p in (b"a", b"b", b"c"):
@@ -375,7 +378,7 @@ async def test_handle_recent_screenshots_honours_n_param() -> None:
 async def test_handle_recent_screenshots_defaults_on_bad_n() -> None:
     import json
 
-    from physiclaw.core.bridge.handler import handle_recent_screenshots
+    from entity.core.bridge.handler import handle_recent_screenshots
 
     bridge = BridgeState()
     bridge.receive_screenshot(b"a")
@@ -826,3 +829,29 @@ async def test_nonfinite_touch_is_bad_input_even_before_viewport_calibration():
 
     assert response.status_code == 400
     assert cal.flush_touches() == []
+
+
+@pytest.mark.asyncio
+async def test_startup_touch_must_come_from_iphone_that_acknowledged_the_painted_dot():
+    cal = _touch_ready_cal()
+    phone = PageState(BridgeState(), cal)
+    phone.set_mode("calibrate", "dot", require_visible=True)
+    viewer = "f" * 24
+    snapshot = phone.poll_view(viewer, "", "")
+    body = {
+        "clientX": 12,
+        "clientY": 63,
+        "phase_id": snapshot["phase_id"],
+        "viewer": viewer,
+    }
+
+    async def send(value):
+        return await handle_calib_touch(_fake_request(json_obj=value), cal, phone)
+
+    assert (await send(body)).status_code == 409
+    phone.poll_view(viewer, snapshot["view_challenge"], "")
+    assert (await send({**body, "viewer": "a" * 24})).status_code == 409
+    assert (await send(body)).status_code == 200
+    assert len(cal.flush_touches()) == 1
+    phone.poll_view("", "", viewer)
+    assert (await send(body)).status_code == 409

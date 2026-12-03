@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.provider.vendors.deepseek.chat` — DeepSeek (V4.1
+"""Tests for `entity.provider.vendors.deepseek.chat` — DeepSeek (V4.1
 Flash) declaration.
 
 Pure pins plus the declared knobs: cache markers OFF and the thinking
@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import pytest
 
-from physiclaw.provider.chat.history import NO_CACHE_MARKERS
-from physiclaw.provider.chat.openai_compat import OpenAICompatibleProvider
-from physiclaw.provider.vendors.deepseek.chat import (
+from entity.provider.chat.history import NO_CACHE_MARKERS
+from entity.provider.chat.openai_compat import OpenAICompatibleProvider
+from entity.provider.vendors.deepseek.chat import (
     DeepSeekChatProvider,
 )
 
@@ -95,7 +95,7 @@ def test_off_sends_the_switch_for_every_id(model) -> None:
 
 
 def test_reasoning_metadata_is_not_replayed_by_other_models():
-    from physiclaw.contract.dto import AssistantMessage, FinishReason
+    from entity.contract.dto import AssistantMessage, FinishReason
 
     provider = DeepSeekChatProvider(model="deepseek-flash")
     message = AssistantMessage(

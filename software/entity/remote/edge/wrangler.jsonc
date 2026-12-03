@@ -9,6 +9,10 @@
     "database_name": "entity-alfonsito-sessions",
     "database_id": "fc14a8e8-7996-4816-a976-df997cba95bd"
   }],
+  "r2_buckets": [{
+    "binding": "MEDIA",
+    "bucket_name": "entity-alfonsito-media"
+  }],
   "ratelimits": [{
     "name": "LOGIN_LIMIT",
     "namespace_id": "135412",

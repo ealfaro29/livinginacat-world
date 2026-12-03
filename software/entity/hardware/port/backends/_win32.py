@@ -115,7 +115,7 @@ class ProcessTree:
             return
         try:
             if self.process.poll() is None:
-                marker = os.environ.get("PHYSICLAW_HW_CANCEL_FILE")
+                marker = os.environ.get("ENTITY_HW_CANCEL_FILE")
                 try:
                     # An inherited marker is not proof that a child polls it.
                     # Only known cooperative children can avoid CTRL_BREAK,

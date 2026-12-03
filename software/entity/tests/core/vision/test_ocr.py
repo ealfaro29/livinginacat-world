@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.vision.ocr`."""
+"""Tests for `entity.core.vision.ocr`."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.core.vision.ocr import (
+from entity.core.vision.ocr import (
     OCRReader,
     TextResult,
     annotate,

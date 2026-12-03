@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-from physiclaw.core.bridge.calib import CalibrationState
-from physiclaw.core.geometry import ViewportShift
+from entity.core.bridge.calib import CalibrationState
+from entity.core.geometry import ViewportShift
 
 
 def make_cal(*, viewport_shift="identity") -> MagicMock:

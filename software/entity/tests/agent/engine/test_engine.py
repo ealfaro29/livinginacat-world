@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.engine.engine` — the session lifecycle:
+"""Tests for `entity.agent.engine.engine` — the session lifecycle:
 `_run_session` (wiring, teardown, crash handling) and `run` (the
 outcome-contract driver: STUCK retries, WAIT follow-up, setup restart,
 budget). The turn driver's tests live in `test_loop.py`; tool-call
@@ -23,32 +23,32 @@ from engine_fakes import (
     patch_loop_tails,
 )
 
-from physiclaw.agent.engine import (
+from entity.agent.engine import (
     builtin_tool as builtin_tool_mod,
 )
-from physiclaw.agent.engine import (
+from entity.agent.engine import (
     compact as compact_mod,
 )
-from physiclaw.agent.engine import engine as engine_mod
-from physiclaw.agent.engine import (
+from entity.agent.engine import engine as engine_mod
+from entity.agent.engine import (
     jobs as jobs_mod,
 )
-from physiclaw.agent.engine import (
+from entity.agent.engine import (
     memory as memory_mod,
 )
-from physiclaw.agent.engine import pitfalls
-from physiclaw.agent.engine import (
+from entity.agent.engine import pitfalls
+from entity.agent.engine import (
     prompt as prompt_mod,
 )
-from physiclaw.agent.engine import (
+from entity.agent.engine import (
     skill as skill_mod,
 )
-from physiclaw.agent.engine.provenance import PluginBinding
-from physiclaw.agent.engine.session import Session
-from physiclaw.agent.runtime.hook import Trigger
-from physiclaw.agent.runtime.sentinel import DONE, IDLE, STUCK, WAIT
-from physiclaw.contract.dto import UserMessage
-from physiclaw.contract.plugin import ProposedTurn
+from entity.agent.engine.provenance import PluginBinding
+from entity.agent.engine.session import Session
+from entity.agent.runtime.hook import Trigger
+from entity.agent.runtime.sentinel import DONE, IDLE, STUCK, WAIT
+from entity.contract.dto import UserMessage
+from entity.contract.plugin import ProposedTurn
 from tests.timing_helpers import wait_for
 
 # ---------- _run_session ----------
@@ -69,7 +69,7 @@ async def test_task_start_names_the_work_without_dumping_the_wake_prompt(
 
     trigger = Trigger(description="private wake context", source=source, label=label)
     with caplog.at_level(logging.INFO):
-        await engine_mod.run([trigger], model_ref="fake/model")
+        await engine_mod.run([trigger], model_ref="openai/model")
     record = next(
         r for r in caplog.records if getattr(r, "event", "") == "session.started"
     )
@@ -90,14 +90,14 @@ async def test_session_logs_carry_context_through_turns_and_restore_it(
     import json
     import logging
 
-    from physiclaw.common.logger.context import record_fields
-    from physiclaw.common.logger.structured import JsonLogFormatter
+    from entity.common.logger.context import record_fields
+    from entity.common.logger.structured import JsonLogFormatter
 
     captured = []
 
     class Capture(logging.Handler):
         def emit(self, record):
-            if record.name.startswith("physiclaw."):
+            if record.name.startswith("entity."):
                 captured.append(json.loads(JsonLogFormatter("runtime").format(record)))
 
     mocker.patch.object(engine_mod, "new_sid", return_value="correlated-session")
@@ -107,11 +107,11 @@ async def test_session_logs_carry_context_through_turns_and_restore_it(
     root.addHandler(handler)
     root.setLevel(logging.DEBUG)
     completed_run.plugin.aclose.side_effect = lambda: logging.getLogger(
-        "physiclaw.plugin"
+        "entity.plugin"
     ).info("closing plugin")
     try:
         outcome = await engine_mod.run(
-            [Trigger(description="t")], model_ref="fake/model"
+            [Trigger(description="t")], model_ref="openai/model"
         )
     finally:
         root.removeHandler(handler)
@@ -135,7 +135,7 @@ async def test_regression_private_macro_dispatch_survives_hidden_schema(
 ):
     state = private_macro_run
 
-    outcome = await engine_mod.run([Trigger(description="t")], model_ref="fake/model")
+    outcome = await engine_mod.run([Trigger(description="t")], model_ref="openai/model")
 
     assert outcome.status == DONE
     assert ("home_screen", {}) in state.mcp.tool_calls
@@ -156,7 +156,7 @@ async def test_private_macro_hidden_schema_still_validates_arguments(private_mac
     hand = _asst(tool_calls=[_tc("run_macro", {"name": 123})])
     state.plugin.advance.side_effect = [ProposedTurn(hand), None]
 
-    outcome = await engine_mod.run([Trigger(description="t")], model_ref="fake/model")
+    outcome = await engine_mod.run([Trigger(description="t")], model_ref="openai/model")
 
     assert outcome.status == DONE
     assert state.mcp.tool_calls == []
@@ -174,7 +174,7 @@ async def test_private_macro_setup_preserves_remote_tool_dispatch(private_macro_
         _reply({"summary": "remote check"}, {"remote_probe": {"value": 5}}),
     )
 
-    outcome = await engine_mod.run([Trigger(description="t")], model_ref="fake/model")
+    outcome = await engine_mod.run([Trigger(description="t")], model_ref="openai/model")
 
     assert outcome.status == DONE
     assert ("remote_probe", {"value": 5}) in state.mcp.tool_calls
@@ -190,7 +190,7 @@ def _async_returning(value):
 def _patch_session_deps(mocker):
     """Stub everything _run_session pulls beyond the loop."""
     mocker.patch(
-        "physiclaw.common.config.parse_model_ref", return_value=("fake", "fake-model")
+        "entity.common.config.parse_model_ref", return_value=("fake", "fake-model")
     )
     mocker.patch.object(
         engine_mod, "get_mcp", side_effect=_async_returning(FakeMcpClient())
@@ -261,8 +261,8 @@ def recorded_run(completed_run, monkeypatch, caplog):
     """The real session writers with the same isolated provider/MCP boundaries."""
     import logging
 
-    from physiclaw.agent.trace import RawLog, Trace
-    from physiclaw.common import paths
+    from entity.agent.trace import RawLog, Trace
+    from entity.common import paths
 
     monkeypatch.setattr(engine_mod, "Trace", Trace)
     monkeypatch.setattr(engine_mod, "RawLog", RawLog)
@@ -275,14 +275,14 @@ def recorded_run(completed_run, monkeypatch, caplog):
 async def test_provider_setup_failure_is_saved_before_session_capture_closes(
     recorded_run,
 ):
-    from physiclaw.common.provider_errors import ProviderConfigurationError
+    from entity.common.provider_errors import ProviderConfigurationError
 
     recorded_run.factory.side_effect = ProviderConfigurationError(
         "API credential is missing"
     )
 
     with pytest.raises(ProviderConfigurationError, match="API credential is missing"):
-        await engine_mod.run([Trigger(description="t")], model_ref="fake/model")
+        await engine_mod.run([Trigger(description="t")], model_ref="openai/model")
 
     text = (recorded_run.directory / "runtime.log").read_text(encoding="utf-8")
     assert "ProviderConfigurationError: API credential is missing" in text
@@ -293,7 +293,7 @@ async def test_provider_setup_failure_is_saved_before_session_capture_closes(
 async def test_late_provider_configuration_failure_propagates_without_retry(
     completed_run, mocker, phase
 ):
-    from physiclaw.common.provider_errors import ProviderConfigurationError
+    from entity.common.provider_errors import ProviderConfigurationError
 
     failure = mocker.patch.object(
         completed_run.provider,
@@ -302,7 +302,7 @@ async def test_late_provider_configuration_failure_propagates_without_retry(
     )
 
     with pytest.raises(ProviderConfigurationError, match="fix setup"):
-        await engine_mod.run([Trigger(description="t")], model_ref="fake/model")
+        await engine_mod.run([Trigger(description="t")], model_ref="openai/model")
 
     failure.assert_called_once()
     completed_run.factory.assert_called_once()
@@ -320,7 +320,7 @@ async def test_disabled_pitfalls_skip_curation(completed_run, mocker):
         session.added_pitfalls = True
 
     mocker.patch.object(engine_mod.loop, "drive", side_effect=finish)
-    outcome = await engine_mod.run([Trigger(description="t")], model_ref="fake/model")
+    outcome = await engine_mod.run([Trigger(description="t")], model_ref="openai/model")
 
     assert outcome.status == DONE
     curate.assert_not_awaited()
@@ -329,7 +329,7 @@ async def test_disabled_pitfalls_skip_curation(completed_run, mocker):
 async def test_shutdown_after_last_action_skips_curation_and_preserves_done(
     completed_run, mocker
 ):
-    from physiclaw.agent.runtime.stopping import stop_event
+    from entity.agent.runtime.stopping import stop_event
 
     event = asyncio.Event()
     token = stop_event.set(event)
@@ -345,7 +345,7 @@ async def test_shutdown_after_last_action_skips_curation_and_preserves_done(
     mocker.patch.object(engine_mod.loop, "drive", side_effect=finish)
     try:
         with pytest.raises(asyncio.CancelledError):
-            await engine_mod.run([Trigger(description="t")], model_ref="fake/model")
+            await engine_mod.run([Trigger(description="t")], model_ref="openai/model")
     finally:
         stop_event.reset(token)
 
@@ -362,7 +362,7 @@ async def test_shutdown_after_last_action_skips_curation_and_preserves_done(
 async def test_wire_close_failure_stays_in_the_session_diagnostics(
     recorded_run, monkeypatch
 ):
-    from physiclaw.agent.trace import RawLog
+    from entity.agent.trace import RawLog
 
     close = RawLog.close
 
@@ -371,7 +371,7 @@ async def test_wire_close_failure_stays_in_the_session_diagnostics(
         raise OSError("wire close failure detail")
 
     monkeypatch.setattr(RawLog, "close", fail_close)
-    outcome = await engine_mod.run([Trigger(description="t")], model_ref="fake/model")
+    outcome = await engine_mod.run([Trigger(description="t")], model_ref="openai/model")
 
     assert outcome.status == DONE
     text = (recorded_run.directory / "runtime.log").read_text(encoding="utf-8")
@@ -382,7 +382,7 @@ async def test_wire_close_failure_stays_in_the_session_diagnostics(
 async def test_regression_failed_plugin_setup_is_skipped_but_closed(completed_run):
     completed_run.plugin.session_setup.side_effect = RuntimeError("setup failed")
 
-    outcome = await engine_mod.run([Trigger(description="t")], model_ref="fake/model")
+    outcome = await engine_mod.run([Trigger(description="t")], model_ref="openai/model")
 
     assert outcome.status == DONE
     completed_run.plugin.advance.assert_not_awaited()
@@ -392,7 +392,7 @@ async def test_regression_failed_plugin_setup_is_skipped_but_closed(completed_ru
 async def test_run_plugin_without_setup_contribution_still_advances(completed_run):
     plugin = completed_run.plugin
 
-    outcome = await engine_mod.run([Trigger(description="t")], model_ref="fake/model")
+    outcome = await engine_mod.run([Trigger(description="t")], model_ref="openai/model")
 
     assert outcome.status == DONE
     plugin.advance.assert_awaited_once()
@@ -402,17 +402,22 @@ async def test_run_plugin_without_setup_contribution_still_advances(completed_ru
 async def test_engine_supplies_lazy_decision_factory_without_selecting_a_model(
     completed_run, mocker, monkeypatch
 ):
-    monkeypatch.setattr(engine_mod.CONFIG.decision, "model", "fake/shadow")
+    monkeypatch.setattr(engine_mod.CONFIG.decision, "model", "openai/shadow")
     monkeypatch.setattr(engine_mod.CONFIG.decision, "mode", "shadow")
     factory = mocker.patch.object(engine_mod, "make_decision_provider")
 
-    outcome = await engine_mod.run([Trigger(description="t")], model_ref="fake/model")
+    outcome = await engine_mod.run([Trigger(description="t")], model_ref="openai/model")
 
     assert outcome.status == DONE
     services = completed_run.plugin.session_setup.call_args.args[0]
     assert services.session_provider is completed_run.provider
-    assert services.decision_provider_factory is factory
+    assert services.decision_provider_factory is not None
     factory.assert_not_called()
+    with pytest.raises(ValueError, match="unknown provider"):
+        services.decision_provider_factory("other", "model", require_images=True)
+    factory.assert_not_called()
+    services.decision_provider_factory("openai", "gpt-6-luna", require_images=True)
+    factory.assert_called_once_with("openai", "gpt-6-luna", require_images=True)
 
 
 async def test_session_closes_pending_shadow_before_trace_and_chat_provider(
@@ -420,11 +425,11 @@ async def test_session_closes_pending_shadow_before_trace_and_chat_provider(
 ):
     import time
 
-    from physiclaw.contract.decision import DecisionCapabilities
-    from physiclaw.contract.observation import OBSERVATION_META
-    from physiclaw.decision.plugin import DecisionPlugin
+    from entity.contract.decision import DecisionCapabilities
+    from entity.contract.observation import OBSERVATION_META
+    from entity.decision.plugin import DecisionPlugin
 
-    monkeypatch.setattr(engine_mod.CONFIG.decision, "model", "fake/shadow")
+    monkeypatch.setattr(engine_mod.CONFIG.decision, "model", "openai/shadow")
     monkeypatch.setattr(engine_mod.CONFIG.decision, "mode", "shadow")
     completed_run.tr.write.return_value = True
     started, cancelled = asyncio.Event(), asyncio.Event()
@@ -456,7 +461,7 @@ async def test_session_closes_pending_shadow_before_trace_and_chat_provider(
     mocker.patch.object(
         engine_mod.plugin_loader,
         "load_plugins",
-        return_value=(PluginBinding("physiclaw.decision", plugin, name="Decision"),),
+        return_value=(PluginBinding("entity.decision", plugin, name="Decision"),),
     )
     mocker.patch.object(
         engine_mod,
@@ -482,7 +487,7 @@ async def test_session_closes_pending_shadow_before_trace_and_chat_provider(
     session.facts.observe(blocks, tool="peek")
 
     await engine_mod._run_session(
-        [Trigger(description="t")], model_ref="fake/model", session=session
+        [Trigger(description="t")], model_ref="openai/model", session=session
     )
 
     assert session.sentinel_status == DONE
@@ -502,7 +507,7 @@ async def test_plugin_cleanup_keeps_the_borrowed_provider_open(completed_run):
 
     completed_run.plugin.aclose.side_effect = close_plugin
 
-    outcome = await engine_mod.run([Trigger(description="t")], model_ref="fake/model")
+    outcome = await engine_mod.run([Trigger(description="t")], model_ref="openai/model")
 
     assert outcome.status == DONE
     assert provider_open_during_cleanup == [True]
@@ -525,7 +530,7 @@ async def test_regression_cancelled_close_finishes_remaining_cleanup(
 
     with pytest.raises(asyncio.CancelledError, match="stop"):
         await asyncio.create_task(
-            engine_mod.run([Trigger(description="t")], model_ref="fake/model")
+            engine_mod.run([Trigger(description="t")], model_ref="openai/model")
         )
 
     close.assert_awaited_once()
@@ -544,7 +549,7 @@ async def test_regression_close_error_preserves_done_and_closes_other_resources(
     target = getattr(completed_run, resource)
     mocker.patch.object(target, method, side_effect=OSError("close failed"))
 
-    outcome = await engine_mod.run([Trigger(description="t")], model_ref="fake/model")
+    outcome = await engine_mod.run([Trigger(description="t")], model_ref="openai/model")
 
     assert outcome.status == DONE
     completed_run.factory.assert_called_once()
@@ -560,7 +565,7 @@ async def test_run_log_construction_failure_closes_only_opened_resources(
     mocker.patch.object(engine_mod, sink, side_effect=OSError("cannot open log"))
     mocker.patch.object(engine_mod.CONFIG.engine, "max_attempts", 1)
 
-    outcome = await engine_mod.run([Trigger(description="t")], model_ref="fake/model")
+    outcome = await engine_mod.run([Trigger(description="t")], model_ref="openai/model")
 
     assert outcome.status == STUCK
     assert "cannot open log" in outcome.recap
@@ -585,7 +590,7 @@ async def test_regression_curate_read_error_does_not_retry_completed_task(
     mocker.patch.object(builtin_tool_mod, "build_registry", return_value=registry)
     mocker.patch.object(engine_mod.CONFIG.pitfalls, "enabled", True)
 
-    outcome = await engine_mod.run([Trigger(description="t")], model_ref="fake/model")
+    outcome = await engine_mod.run([Trigger(description="t")], model_ref="openai/model")
 
     assert outcome.status == DONE
     completed_run.factory.assert_called_once()
@@ -603,7 +608,7 @@ async def test_run_session_closes_provider_in_finally(mocker) -> None:
     session = Session()
     await engine_mod._run_session(
         [Trigger(description="t")],
-        model_ref="fake/fake-model",
+        model_ref="openai/fake-model",
         session=session,
     )
 
@@ -625,7 +630,7 @@ async def test_run_session_crash_marks_stuck(mocker) -> None:
     session = Session()
     await engine_mod._run_session(
         [Trigger(description="t")],
-        model_ref="fake/fake-model",
+        model_ref="openai/fake-model",
         session=session,
     )
 
@@ -637,7 +642,7 @@ async def test_run_session_crash_marks_stuck(mocker) -> None:
 async def test_run_session_cancellation_propagates(mocker) -> None:
     import logging
 
-    from physiclaw.common.logger.context import record_fields
+    from entity.common.logger.context import record_fields
 
     _patch_session_deps(mocker)
     mocker.patch.object(
@@ -649,7 +654,7 @@ async def test_run_session_cancellation_propagates(mocker) -> None:
     with pytest.raises(asyncio.CancelledError):
         await engine_mod._run_session(
             [Trigger(description="t")],
-            model_ref="fake/fake-model",
+            model_ref="openai/fake-model",
             session=Session(),
         )
     assert "session_id" not in record_fields(logging.makeLogRecord({}))
@@ -662,7 +667,7 @@ async def test_run_session_cancellation_propagates(mocker) -> None:
 async def test_run_wait_without_create_job_auto_schedules(mocker) -> None:
     # The follow-up now lives in the outcome contract; run() must feed it
     # the session's created-job flag so a jobless WAIT gets the singleton.
-    upsert = mocker.patch("physiclaw.agent.engine.jobs.upsert_auto_wait_check")
+    upsert = mocker.patch("entity.agent.engine.jobs.upsert_auto_wait_check")
 
     async def fake_session(triggers, *, model_ref, session: Session, settings=None):
         session.sentinel_status = WAIT
@@ -670,14 +675,14 @@ async def test_run_wait_without_create_job_auto_schedules(mocker) -> None:
 
     mocker.patch.object(engine_mod, "_run_session", side_effect=fake_session)
 
-    await engine_mod.run([Trigger(description="t")], model_ref="x/y")
+    await engine_mod.run([Trigger(description="t")], model_ref="openai/y")
 
     upsert.assert_called_once()
 
 
 @pytest.mark.asyncio
 async def test_run_wait_with_create_job_skips_auto_schedule(mocker) -> None:
-    upsert = mocker.patch("physiclaw.agent.engine.jobs.upsert_auto_wait_check")
+    upsert = mocker.patch("entity.agent.engine.jobs.upsert_auto_wait_check")
 
     async def fake_session(triggers, *, model_ref, session: Session, settings=None):
         session.sentinel_status = WAIT
@@ -686,7 +691,7 @@ async def test_run_wait_with_create_job_skips_auto_schedule(mocker) -> None:
 
     mocker.patch.object(engine_mod, "_run_session", side_effect=fake_session)
 
-    await engine_mod.run([Trigger(description="t")], model_ref="x/y")
+    await engine_mod.run([Trigger(description="t")], model_ref="openai/y")
 
     upsert.assert_not_called()
 
@@ -706,7 +711,7 @@ async def test_run_retries_on_stuck(mocker) -> None:
         side_effect=fake_session,
     )
 
-    await engine_mod.run([Trigger(description="t")], model_ref="x/y")
+    await engine_mod.run([Trigger(description="t")], model_ref="openai/y")
 
     assert spy.call_count == 3
 
@@ -724,7 +729,7 @@ async def test_run_stops_after_done(mocker) -> None:
         side_effect=fake_session,
     )
 
-    await engine_mod.run([Trigger(description="t")], model_ref="x/y")
+    await engine_mod.run([Trigger(description="t")], model_ref="openai/y")
 
     assert spy.call_count == 1
 
@@ -743,7 +748,7 @@ async def test_run_gives_up_after_max_stucks(mocker) -> None:
         side_effect=fake_session,
     )
 
-    await engine_mod.run([Trigger(description="t")], model_ref="x/y")
+    await engine_mod.run([Trigger(description="t")], model_ref="openai/y")
 
     assert spy.call_count == 2
 
@@ -760,7 +765,7 @@ async def test_run_restarts_once_after_setup_completes(mocker) -> None:
 
     spy = mocker.patch.object(engine_mod, "_run_session", side_effect=fake_session)
 
-    await engine_mod.run([Trigger(description="t")], model_ref="x/y")
+    await engine_mod.run([Trigger(description="t")], model_ref="openai/y")
 
     assert spy.call_count == 2  # setup session + task session
 
@@ -779,7 +784,7 @@ async def test_run_no_restart_when_only_first_run_trigger(mocker) -> None:
 
     await engine_mod.run(
         [Trigger(description="learn the layout", source="first-run")],
-        model_ref="x/y",
+        model_ref="openai/y",
     )
 
     assert spy.call_count == 1  # no restart — nothing real to resume
@@ -803,7 +808,7 @@ async def test_run_restarts_when_real_trigger_accompanies_first_run(mocker) -> N
             Trigger(description="phone IM arrived", source="phone"),
             Trigger(description="learn the layout", source="first-run"),
         ],
-        model_ref="x/y",
+        model_ref="openai/y",
     )
 
     assert spy.call_count == 2  # restarted to handle the phone request
@@ -822,7 +827,7 @@ async def test_run_setup_restart_does_not_consume_stuck_attempt(mocker) -> None:
 
     spy = mocker.patch.object(engine_mod, "_run_session", side_effect=fake_session)
 
-    await engine_mod.run([Trigger(description="t")], model_ref="x/y")
+    await engine_mod.run([Trigger(description="t")], model_ref="openai/y")
 
     assert spy.call_count == 2
 
@@ -838,7 +843,7 @@ async def test_run_setup_restart_fires_at_most_once(mocker) -> None:
 
     spy = mocker.patch.object(engine_mod, "_run_session", side_effect=fake_session)
 
-    await engine_mod.run([Trigger(description="t")], model_ref="x/y")
+    await engine_mod.run([Trigger(description="t")], model_ref="openai/y")
 
     # 1 setup restart (uncounted) + then the guard blocks further restarts and
     # the DONE session ends the loop → 2 total.
@@ -858,7 +863,7 @@ async def test_run_budget_exhausted_stuck_not_retried(mocker) -> None:
 
     spy = mocker.patch.object(engine_mod, "_run_session", side_effect=fake_session)
 
-    await engine_mod.run([Trigger(description="t")], model_ref="x/y")
+    await engine_mod.run([Trigger(description="t")], model_ref="openai/y")
 
     assert spy.call_count == 1
 
@@ -867,7 +872,7 @@ async def test_run_budget_exhausted_stuck_not_retried(mocker) -> None:
 async def test_permanent_provider_failure_does_not_restart_session(
     completed_run, mocker, status
 ):
-    from physiclaw.common.provider_errors import ProviderPermanentError
+    from entity.common.provider_errors import ProviderPermanentError
 
     mocker.patch.object(engine_mod.CONFIG.engine, "max_attempts", 3)
     generate = mocker.patch.object(
@@ -876,7 +881,7 @@ async def test_permanent_provider_failure_does_not_restart_session(
         side_effect=ProviderPermanentError(f"HTTP {status}", status_code=status),
     )
 
-    outcome = await engine_mod.run([Trigger(description="t")], model_ref="fake/model")
+    outcome = await engine_mod.run([Trigger(description="t")], model_ref="openai/model")
 
     assert outcome.status == "FAIL"
     assert f"HTTP {status}" in outcome.recap
@@ -902,7 +907,7 @@ async def test_done_is_recorded_before_the_curation_pass(mocker) -> None:
 
     with pytest.raises(asyncio.CancelledError):
         await engine_mod._run_session(
-            [Trigger(description="t")], model_ref="fake/fake-model", session=session
+            [Trigger(description="t")], model_ref="openai/fake-model", session=session
         )
 
     curate.assert_awaited_once()

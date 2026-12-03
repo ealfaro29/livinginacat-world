@@ -11,14 +11,14 @@ from __future__ import annotations
 
 import pytest
 
-from physiclaw.conductor import plugin as plugin_mod
-from physiclaw.contract.plugin import (
+from entity.conductor import plugin as plugin_mod
+from entity.contract.plugin import (
     PluginRegistration,
     PluginServices,
     SessionSetup,
     TurnPlugin,
 )
-from physiclaw.contract.turn import TurnInput, TurnMetadata
+from entity.contract.turn import TurnInput, TurnMetadata
 
 TURN_METADATA = TurnMetadata("session", 0, None, 300)
 
@@ -30,7 +30,7 @@ def _ctx(provider=None) -> PluginServices:
 def test_build_satisfies_the_protocol() -> None:
     registration = plugin_mod.build()
     assert isinstance(registration, PluginRegistration)
-    assert (registration.name, registration.id) == ("Playbook", "physiclaw.playbook")
+    assert (registration.name, registration.id) == ("Playbook", "entity.playbook")
     assert isinstance(registration.create(), TurnPlugin)
 
 
@@ -92,9 +92,9 @@ def test_wire_micro_none_when_nothing_can_need_one() -> None:
 
 
 def test_wire_micro_builds_the_configured_cheap_tier(mocker, monkeypatch) -> None:
-    from physiclaw.common.config import CONFIG
+    from entity.common.config import CONFIG
 
-    monkeypatch.setattr(CONFIG.conductor, "micro_model", "moonshot/kimi-test")
+    monkeypatch.setattr(CONFIG.conductor, "micro_model", "openai/gpt-5-mini")
     build_spy = mocker.patch.object(plugin_mod, "make_chat_provider")
 
     caller = plugin_mod._wire_micro(mocker.MagicMock(), _ctx())
@@ -109,7 +109,7 @@ def test_wire_micro_builds_the_configured_cheap_tier(mocker, monkeypatch) -> Non
 def test_wire_micro_bad_ref_falls_back_to_the_session_model(
     mocker, monkeypatch, caplog
 ) -> None:
-    from physiclaw.common.config import CONFIG
+    from entity.common.config import CONFIG
 
     monkeypatch.setattr(CONFIG.conductor, "micro_model", "not-a-ref")
     provider = mocker.MagicMock()
@@ -175,8 +175,8 @@ async def test_aclose_survives_both_closers_failing(mocker) -> None:
 
 
 async def test_playbook_projects_only_its_own_results_from_neutral_input(mocker):
-    from physiclaw.agent.engine.facts import FactualState
-    from physiclaw.contract.dto import AssistantMessage, FinishReason, ToolCall
+    from entity.agent.engine.facts import FactualState
+    from entity.contract.dto import AssistantMessage, FinishReason, ToolCall
 
     action = ToolCall("owned", "peek", {})
     message = AssistantMessage(

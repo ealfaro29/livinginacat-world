@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.provider.services.registry` — id → class lookups.
+"""Tests for `entity.provider.services.registry` — id → class lookups.
 
 The registry is a tiny dispatch table; tests pin the membership and
 exercise provider construction, validation, and unknown-provider errors.
@@ -8,27 +8,27 @@ from __future__ import annotations
 
 import pytest
 
-from physiclaw.provider.services import registry
-from physiclaw.provider.services.factory import make_chat_provider, provider_key_status
-from physiclaw.provider.services.registry import (
+from entity.provider.services import registry
+from entity.provider.services.factory import make_chat_provider, provider_key_status
+from entity.provider.services.registry import (
     chat_provider_ids,
     is_known,
     provider_class,
     validate_chat_model_ref,
 )
-from physiclaw.provider.vendors.anthropic.chat import (
+from entity.provider.vendors.anthropic.chat import (
     AnthropicChatProvider,
 )
-from physiclaw.provider.vendors.deepseek.chat import (
+from entity.provider.vendors.deepseek.chat import (
     DeepSeekChatProvider,
 )
-from physiclaw.provider.vendors.google.chat import GoogleChatProvider
-from physiclaw.provider.vendors.moonshot.chat import (
+from entity.provider.vendors.google.chat import GoogleChatProvider
+from entity.provider.vendors.moonshot.chat import (
     MoonshotChatProvider,
 )
-from physiclaw.provider.vendors.openai.chat import OpenAIChatProvider
-from physiclaw.provider.vendors.openrouter.chat import OpenRouterChatProvider
-from physiclaw.provider.vendors.qwen.chat import QwenChatProvider
+from entity.provider.vendors.openai.chat import OpenAIChatProvider
+from entity.provider.vendors.openrouter.chat import OpenRouterChatProvider
+from entity.provider.vendors.qwen.chat import QwenChatProvider
 
 # ---------- constants ----------
 
@@ -128,7 +128,7 @@ def test_provider_key_status_returns_none_source_when_unset(
     for var in ["OPENAI_API_KEY", "OPENAI_KEY"]:
         monkeypatch.delenv(var, raising=False)
 
-    from physiclaw.common import config
+    from entity.common import config
 
     monkeypatch.setattr(config, "CONFIG", config.Config())
 
@@ -166,7 +166,7 @@ def test_make_chat_provider_applies_the_configured_read_timeout(
 ) -> None:
     # A reasoning model can spend minutes on one decision; the ceiling is
     # the operator's knob, not a constant buried in the client.
-    from physiclaw.common.config import CONFIG
+    from entity.common.config import CONFIG
 
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     monkeypatch.setattr(CONFIG.engine, "provider_timeout_seconds", 42.0)

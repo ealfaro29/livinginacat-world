@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.cli.testdrive` — the post-flash bring-up check.
+"""Tests for `entity.cli.testdrive` — the post-flash bring-up check.
 
 The arm is faked at the lazy-import boundary (`StylusArm` is imported
 inside the command body) and the interactive command loop is fed through
@@ -19,9 +19,9 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from typer.testing import CliRunner
 
-from physiclaw.core.hardware.device import DeviceNotFound, DeviceTimeout, ProtocolError
+from entity.core.hardware.device import DeviceNotFound, DeviceTimeout, ProtocolError
 
-testdrive_mod = importlib.import_module("physiclaw.cli.testdrive")
+testdrive_mod = importlib.import_module("entity.cli.testdrive")
 
 app = typer.Typer()
 app.command()(testdrive_mod.testdrive)
@@ -59,8 +59,8 @@ class FakeArm:
 def fake_arm(mocker) -> FakeArm:
     """A FakeArm wired in place of StylusArm; no live server recorded."""
     arm = FakeArm()
-    mocker.patch("physiclaw.core.hardware.arm.StylusArm", return_value=arm)
-    mocker.patch("physiclaw.common.runtime_state.read_live", return_value=None)
+    mocker.patch("entity.core.hardware.arm.StylusArm", return_value=arm)
+    mocker.patch("entity.common.runtime_state.read_live", return_value=None)
     return arm
 
 
@@ -221,8 +221,8 @@ def test_empty_and_zero_moves_do_not_send_hardware_commands(fake_arm, command) -
 
 
 def test_refuses_when_server_live(mocker) -> None:
-    mocker.patch("physiclaw.common.runtime_state.read_live", return_value={"pid": 42})
-    arm_spy = mocker.patch("physiclaw.core.hardware.arm.StylusArm")
+    mocker.patch("entity.common.runtime_state.read_live", return_value={"pid": 42})
+    arm_spy = mocker.patch("entity.core.hardware.arm.StylusArm")
 
     result = runner.invoke(app, [])
 
@@ -233,9 +233,9 @@ def test_refuses_when_server_live(mocker) -> None:
 
 
 def test_exits_plainly_when_board_missing(mocker) -> None:
-    mocker.patch("physiclaw.common.runtime_state.read_live", return_value=None)
+    mocker.patch("entity.common.runtime_state.read_live", return_value=None)
     mocker.patch(
-        "physiclaw.core.hardware.arm.StylusArm",
+        "entity.core.hardware.arm.StylusArm",
         side_effect=DeviceNotFound("GRBL device not found — no serial ports"),
     )
 
@@ -263,8 +263,8 @@ def test_board_dying_midrun_closes_port(fake_arm, mocker) -> None:
     "error", [OSError("serial disconnected"), DeviceTimeout("timeout")]
 )
 def test_regression_testdrive_connection_failure_is_a_clean_error(mocker, error):
-    mocker.patch("physiclaw.common.runtime_state.read_live", return_value=None)
-    factory = mocker.patch("physiclaw.core.hardware.arm.StylusArm", side_effect=error)
+    mocker.patch("entity.common.runtime_state.read_live", return_value=None)
+    factory = mocker.patch("entity.core.hardware.arm.StylusArm", side_effect=error)
 
     result = runner.invoke(app, ["--port", "fake-port"])
 
@@ -476,8 +476,8 @@ def test_testdrive_malformed_moves_never_reach_hardware(fake_arm, command):
 @given(x=st.integers(-200, 200), y=st.integers(-500, 500))
 def test_testdrive_valid_decimal_moves_preserve_signed_distances(mocker, x, y):
     arm = FakeArm()
-    mocker.patch("physiclaw.core.hardware.arm.StylusArm", return_value=arm)
-    mocker.patch("physiclaw.common.runtime_state.read_live", return_value=None)
+    mocker.patch("entity.core.hardware.arm.StylusArm", return_value=arm)
+    mocker.patch("entity.common.runtime_state.read_live", return_value=None)
     commands = _cmds(f"X{x / 10} Y{y / 10}", "q")
 
     result = runner.invoke(app, [], input=commands)
@@ -495,8 +495,8 @@ def test_testdrive_valid_decimal_moves_preserve_signed_distances(mocker, x, y):
 )
 def test_testdrive_out_of_range_moves_never_reach_hardware(mocker, axis, sign, excess):
     arm = FakeArm()
-    mocker.patch("physiclaw.core.hardware.arm.StylusArm", return_value=arm)
-    mocker.patch("physiclaw.common.runtime_state.read_live", return_value=None)
+    mocker.patch("entity.core.hardware.arm.StylusArm", return_value=arm)
+    mocker.patch("entity.common.runtime_state.read_live", return_value=None)
     cap = {"x": 20, "y": 50}[axis]
     commands = _cmds(f"{axis}{sign * (cap + excess / 10)}", "q")
 

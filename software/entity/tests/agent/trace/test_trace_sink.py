@@ -20,11 +20,11 @@ from freezegun import freeze_time
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.agent.trace import Trace, viewer
-from physiclaw.agent.trace.store import Images
-from physiclaw.agent.trace.trace import fold_usage
-from physiclaw.common import paths
-from physiclaw.contract.dto import USAGE_BUCKETS
+from entity.agent.trace import Trace, viewer
+from entity.agent.trace.store import Images
+from entity.agent.trace.trace import fold_usage
+from entity.common import paths
+from entity.contract.dto import USAGE_BUCKETS
 
 
 @pytest.mark.parametrize(
@@ -73,7 +73,7 @@ def test_regression_trace_events_preserve_unpaired_surrogates(text):
 
 
 def test_event_image_preserves_exact_observation_bytes(observation_blocks):
-    from physiclaw.contract.observation import read_observation
+    from entity.contract.observation import read_observation
 
     blocks = observation_blocks()
     observation = read_observation(blocks)
@@ -159,7 +159,7 @@ def test_regression_trace_close_keeps_surrogate_recap_and_completed_outcome(text
 def test_trace_summary_write_failure_still_detaches_session(mocker):
     trace = Trace("failed-summary", Images("failed-summary"))
     mocker.patch(
-        "physiclaw.agent.trace.trace.write_json_atomic",
+        "entity.agent.trace.trace.write_json_atomic",
         side_effect=OSError("disk full"),
     )
 
@@ -436,8 +436,8 @@ def test_note_header_failure_closes_stream_and_keeps_trace_usable(
         opened.append(file)
         return _FaultyFile(file, fault)
 
-    mocker.patch("physiclaw.agent.trace.trace.open", open_file, create=True)
-    with caplog.at_level(logging.DEBUG, logger="physiclaw.agent.trace.trace"):
+    mocker.patch("entity.agent.trace.trace.open", open_file, create=True)
+    with caplog.at_level(logging.DEBUG, logger="entity.agent.trace.trace"):
         trace = Trace("header-failure", Images("header-failure"))
     try:
         assert all(file.closed for file in opened if file.name.endswith("notes.md"))
@@ -468,7 +468,7 @@ def test_trace_file_failure_preserves_session_and_closes_other_files(
         opened.append(file)
         return _FaultyFile(file, fault)
 
-    mocker.patch("physiclaw.agent.trace.trace.open", open_file, create=True)
+    mocker.patch("entity.agent.trace.trace.open", open_file, create=True)
     trace = Trace("io-failure", Images("io-failure"))
     fault["armed"] = True
 
@@ -511,7 +511,7 @@ def test_unserializable_event_reports_failure_and_preserves_following_events():
 
 @pytest.mark.parametrize("raises", [False, True])
 def test_tool_result_image_failure_is_acknowledged(mocker, raises):
-    from physiclaw.contract.dto import ImageBlock
+    from entity.contract.dto import ImageBlock
 
     images = Images("tool-image-failure")
     trace = Trace("tool-image-failure", images)
@@ -568,7 +568,7 @@ def _write_all(trace, events):
 
 @pytest.mark.parametrize("turns, expected", [([], None), ([0], 0), ([3, 1], 3)])
 def test_usage_records_follow_the_highest_started_turn(turns, expected, caplog):
-    caplog.set_level("INFO", logger="physiclaw.agent.trace")
+    caplog.set_level("INFO", logger="entity.agent.trace")
     trace = Trace("usage-turn", Images("usage-turn"))
     _write_all(trace, [{"event": "request", "turn": turn} for turn in turns])
 

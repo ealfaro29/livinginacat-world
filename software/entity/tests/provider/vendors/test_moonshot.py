@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.provider.vendors.moonshot.chat` — Moonshot/K2
+"""Tests for `entity.provider.vendors.moonshot.chat` — Moonshot/K2
 declaration.
 
 The vendor is a pure declaration: K2's top-level `usage.cached_tokens`
@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import pytest
 
-from physiclaw.provider.chat.history import NO_CACHE_MARKERS
-from physiclaw.provider.chat.openai_compat import OpenAICompatibleProvider
-from physiclaw.provider.vendors.moonshot.chat import (
+from entity.provider.chat.history import NO_CACHE_MARKERS
+from entity.provider.chat.openai_compat import OpenAICompatibleProvider
+from entity.provider.vendors.moonshot.chat import (
     MoonshotChatProvider,
 )
 

@@ -1,0 +1,80 @@
+{
+  "STL": {
+    "file": "01_Soporte_C922.stl",
+    "solids": 1,
+    "watertight": true,
+    "bounds_mm": [
+      39.774,
+      88.162,
+      63.1
+    ],
+    "volume_mm3": 57192.57
+  },
+  "rear_tab": {
+    "thickness_mm": 1.8,
+    "hand_pull_mm": 3.2,
+    "nominal_latch_underlap_mm": 1.55,
+    "nominal_vertical_play_mm": 0.28,
+    "nominal_pocket_index_side_clearance_mm": 0.45,
+    "ideal_tip_loaded_cantilever_outer_fiber_strain_percent": 0.84
+  },
+  "camera_lip_gauge": {
+    "illustrative_connected_L_and_camera_head_gauge": true,
+    "lip_width_length_thickness_mm": [
+      44,
+      14.55,
+      3
+    ],
+    "spine_height_mm": 56.8,
+    "head_exclusion_width_mm": 95,
+    "head_exclusion_below_lip_mm": 10,
+    "shelf_inward_fall_degrees": 4.5,
+    "clearance_mm3": 0.0,
+    "loaded_down_0.25_mm3": 101.838,
+    "lateral_8.8_mm3": 9.813,
+    "connected_L_and_head_entry_max_intersection_mm3": 0.0
+  },
+  "REV01": {
+    "source": "FT412_Marco_Camara_Adafruit_REV01.step",
+    "world_origin_of_local_frame_mm": [
+      0,
+      -17.0,
+      174.0
+    ],
+    "seated_interference_mm3": 0.0,
+    "tab_held_open_continuous_entry_envelope_interference_mm3": 0.0,
+    "actual_step_at_ten_entry_heights_max_interference_mm3": 0.0,
+    "retention_and_seating_virtual_interference_mm3": {
+      "seat_down_0.05": 99.305,
+      "retention_up_0.75": 45.417,
+      "key_left_0.85": 0.669,
+      "key_right_0.85": 0.669,
+      "front_0.65": 425.029,
+      "back_0.65": 181.097
+    }
+  },
+  "REV02": {
+    "source": "FT412_Marco_Camara_Adafruit_REV02.step",
+    "world_origin_of_local_frame_mm": [
+      0,
+      -22.0,
+      174.0
+    ],
+    "seated_interference_mm3": 0.0,
+    "tab_held_open_continuous_entry_envelope_interference_mm3": 0.0,
+    "actual_step_at_ten_entry_heights_max_interference_mm3": 0.0,
+    "retention_and_seating_virtual_interference_mm3": {
+      "seat_down_0.05": 99.305,
+      "retention_up_0.75": 45.417,
+      "key_left_0.85": 0.669,
+      "key_right_0.85": 0.669,
+      "front_0.65": 425.029,
+      "back_0.65": 181.097
+    }
+  },
+  "STEP": {
+    "file": "FT412_Soporte_C922_Encaje_REV02.step",
+    "solids": 1,
+    "pose": "mounted on REV02"
+  }
+}

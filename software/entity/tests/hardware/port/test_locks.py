@@ -27,7 +27,7 @@ def test_regression_empty_locked_file_reports_contention(tmp_path, acquire):
 
 def test_windows_startup_failure_restores_handle_inheritability(mocker, monkeypatch):
     native_os = SimpleNamespace(
-        environ={"PHYSICLAW_HW_LOCK_HANDLE": "123"},
+        environ={"ENTITY_HW_LOCK_HANDLE": "123"},
         get_handle_inheritable=mocker.Mock(return_value=False),
         set_handle_inheritable=mocker.Mock(),
     )
@@ -56,7 +56,7 @@ def test_recycled_pipe_handle_is_not_an_inherited_output_lock(tmp_path, monkeypa
     path = tmp_path / "output.lock"
     with os.fdopen(read_fd, "rb", buffering=0), os.fdopen(write_fd, "wb", buffering=0):
         monkeypatch.setenv(
-            "PHYSICLAW_HW_LOCK_HANDLE", str(msvcrt.get_osfhandle(read_fd))
+            "ENTITY_HW_LOCK_HANDLE", str(msvcrt.get_osfhandle(read_fd))
         )
 
         with locks.output_lock(path):

@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.conductor.bench.replay` (behind `playbooks replay`) —
+"""Tests for `entity.conductor.bench.replay` (behind `playbooks replay`) —
 the real walk over recorded screens, writing nothing."""
 
 from __future__ import annotations
@@ -16,9 +16,9 @@ from conductor_fakes import (
 )
 from typer.testing import CliRunner
 
-from physiclaw.cli.playbooks import playbooks_app
-from physiclaw.conductor.bench import replay
-from physiclaw.conductor.walk import suspension, walklog
+from entity.cli.playbooks import playbooks_app
+from entity.conductor.bench import replay
+from entity.conductor.walk import suspension, walklog
 
 AGENT_FLOW = """\
 description: parse then walk
@@ -165,8 +165,8 @@ def test_a_replay_stops_at_an_acting_agent_it_cannot_answer() -> None:
     # only a model can answer it, so the replay must STOP and say where,
     # not fall through and report a handover. The rule is read off the
     # call's own declaration (`micro.calltable.has_fallback`).
-    from physiclaw.conductor.micro.calltable import has_fallback
-    from physiclaw.conductor.micro.decision import (
+    from entity.conductor.micro.calltable import has_fallback
+    from entity.conductor.micro.decision import (
         AGENT_ACT,
         AGENT_FIELDS,
         PARSE_TASK,

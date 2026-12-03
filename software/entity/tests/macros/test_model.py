@@ -1,18 +1,18 @@
-"""Tests for `physiclaw.macros.model` — the shapes: display
+"""Tests for `entity.macros.model` — the shapes: display
 methods, the required-input rule, and the shared name check."""
 
 from __future__ import annotations
 
 import pytest
 
-from physiclaw.macros.model import (
+from entity.macros.model import (
     MacroError,
     MacroInput,
     OrClause,
     TextClause,
     check_name,
 )
-from physiclaw.macros.steps import GestureStep
+from entity.macros.steps import GestureStep
 
 # ---------- display ----------
 

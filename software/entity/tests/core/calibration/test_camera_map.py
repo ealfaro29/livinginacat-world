@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.calibration.camera_map` — Mapping B.
+"""Tests for `entity.core.calibration.camera_map` — Mapping B.
 
 `compute_camera_mapping` is driven with synthetic frames: red dots
 rendered at the canonical grid positions (optionally pre-rotated, with
@@ -15,9 +15,9 @@ import cv2
 import numpy as np
 import pytest
 
-from physiclaw.core.bridge.calib import CalibrationState
-from physiclaw.core.calibration import camera_map as camera_map_mod
-from physiclaw.core.calibration.transforms import ViewportShift
+from entity.core.bridge.calib import CalibrationState
+from entity.core.calibration import camera_map as camera_map_mod
+from entity.core.calibration.transforms import ViewportShift
 from tests.core.calibration.conftest import make_cal as _make_cal
 
 

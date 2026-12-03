@@ -2,8 +2,8 @@
 
 import pytest
 
-from physiclaw.contract.dto import AssistantMessage, FinishReason
-from physiclaw.contract.structured import (
+from entity.contract.dto import AssistantMessage, FinishReason
+from entity.contract.structured import (
     OutputSpec,
     StructuredCompletion,
     StructuredFailure,

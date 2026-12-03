@@ -4,14 +4,14 @@ from dataclasses import FrozenInstanceError, fields
 
 import pytest
 
-from physiclaw.contract.decision import ActionCandidate
-from physiclaw.contract.observation import (
+from entity.contract.decision import ActionCandidate
+from entity.contract.observation import (
     COORDINATE_SPACE,
     OBSERVATION_META,
     read_observation,
 )
-from physiclaw.contract.plugin import ProposedTurn
-from physiclaw.contract.turn import ActionEvent, TurnInput
+from entity.contract.plugin import ProposedTurn
+from entity.contract.turn import ActionEvent, TurnInput
 
 
 def test_image_and_canonical_elements_share_one_observation(observation_blocks):
@@ -105,7 +105,7 @@ def test_older_view_metadata_without_quality_warning_is_supported(observation_bl
 def test_rejects_invalid_geometry_and_duplicate_element_ids(
     observation_blocks, rows, message
 ):
-    from physiclaw.common.listing import LISTING_HEADER
+    from entity.common.listing import LISTING_HEADER
 
     blocks = observation_blocks(listing=f"{LISTING_HEADER}\n{rows}")
     with pytest.raises(ValueError, match=message):

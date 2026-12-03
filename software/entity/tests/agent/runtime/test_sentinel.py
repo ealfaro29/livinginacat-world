@@ -1,10 +1,10 @@
-"""Tests for `physiclaw.agent.runtime.sentinel`."""
+"""Tests for `entity.agent.runtime.sentinel`."""
 
 from __future__ import annotations
 
 import pytest
 
-from physiclaw.agent.runtime.sentinel import (
+from entity.agent.runtime.sentinel import (
     STATUSES,
 )
 
@@ -20,7 +20,7 @@ from physiclaw.agent.runtime.sentinel import (
     ],
 )
 def test_status_constants(name: str, expected: str) -> None:
-    from physiclaw.agent.runtime import sentinel
+    from entity.agent.runtime import sentinel
 
     assert getattr(sentinel, name) == expected
 

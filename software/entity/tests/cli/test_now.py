@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.cli.now` — the hot-start alias command.
+"""Tests for `entity.cli.now` — the hot-start alias command.
 
 `now` is a thin alias: it starts the server with `hot_start=True` and the
 server's own tested branches drive the rest. We assert the delegation and
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import importlib
 
-now_mod = importlib.import_module("physiclaw.cli.now")
+now_mod = importlib.import_module("entity.cli.now")
 
 
 def test_now_invokes_server_with_hot_start(mocker) -> None:

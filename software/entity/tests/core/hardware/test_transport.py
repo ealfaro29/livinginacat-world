@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.hardware.transport` — SerialTransport.
+"""Tests for `entity.core.hardware.transport` — SerialTransport.
 
 The public transport API is exercised with fragmented serial replies, bounded
 clocks and I/O faults. Assertions protect acknowledgment ownership, motion
@@ -16,15 +16,15 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.core.hardware import transport as transport_mod
-from physiclaw.core.hardware.device import (
+from entity.core.hardware import transport as transport_mod
+from entity.core.hardware.device import (
     DeviceAlarm,
     DeviceNotFound,
     DeviceTimeout,
     HardwareError,
     ProtocolError,
 )
-from physiclaw.core.hardware.transport import SerialTransport
+from entity.core.hardware.transport import SerialTransport
 
 
 class _FakeSerial:
@@ -89,6 +89,7 @@ def test_send_raises_typed_timeout() -> None:
 
     with pytest.raises(DeviceTimeout, match="GRBL not responding"):
         t.send("G0 X0 Y0")
+    assert not t.command_channel_ready
 
 
 def test_send_raises_typed_protocol_error() -> None:
@@ -96,6 +97,7 @@ def test_send_raises_typed_protocol_error() -> None:
 
     with pytest.raises(ProtocolError, match="GRBL error"):
         t.send("G0 X0 Y0")
+    assert t.command_channel_ready
 
 
 def test_send_raises_typed_alarm() -> None:
@@ -103,6 +105,7 @@ def test_send_raises_typed_alarm() -> None:
 
     with pytest.raises(DeviceAlarm, match="GRBL alarm"):
         t.send("G0 X0 Y0")
+    assert not t.command_channel_ready
 
 
 def test_regression_unsolicited_alarm_cannot_shift_later_acknowledgments() -> None:
@@ -341,6 +344,7 @@ def test_send_serializes_against_concurrent_sender() -> None:
         first = pool.submit(t.send, "G0 X1 Y1")
         try:
             assert reading.wait(WAIT_TIMEOUT)
+            assert t.command_channel_ready
             second = pool.submit(t.send, "G0 X2 Y2")
             assert t._lock.contended.wait(WAIT_TIMEOUT)
             assert not second.done()
@@ -361,6 +365,7 @@ def test_close_closes_port() -> None:
     t.close()
 
     assert fake.closed is True
+    assert not t.command_channel_ready
 
 
 # ---------- send_bounded (teardown path) ----------
@@ -473,6 +478,7 @@ def test_input_reset_and_healthy_status_cannot_restore_lost_ack_ownership(mocker
         transport.send("G0 X1")
 
     assert status == "<Idle|WPos:0,0>"
+    assert not transport.command_channel_ready
     assert ser.writes == [b"G90\n", b"?"]
 
 
@@ -489,6 +495,7 @@ def test_serial_io_failure_blocks_followup_motion_but_allows_emergency_release(
     )
     with pytest.raises(OSError, match="serial disconnected"):
         transport.send("G90")
+    assert not transport.command_channel_ready
     fault.side_effect = native
     writes_after_failure = list(ser.writes)
 
@@ -498,6 +505,21 @@ def test_serial_io_failure_blocks_followup_motion_but_allows_emergency_release(
         transport.send("M5")
 
     assert ser.writes == writes_after_failure + [b"M5\n"]
+
+
+@pytest.mark.parametrize("operation", ["read", "write"])
+def test_realtime_status_usb_failure_invalidates_future_commands(mocker, operation):
+    ser = _FakeSerial([b"<Idle>\n"])
+    transport = SerialTransport(ser)
+    mocker.patch.object(transport_mod.time, "sleep")
+    fault = mocker.patch.object(ser, operation, side_effect=OSError("USB disconnected"))
+    with pytest.raises(OSError, match="USB disconnected"):
+        transport.query_status()
+    fault.side_effect = None
+    assert not transport.command_channel_ready
+    with pytest.raises(ProtocolError, match="unsynchronized; reconnect"):
+        transport.send("G90")
+    assert b"G90\n" not in ser.writes
 
 
 def test_diagnostic_chatter_stops_at_default_twelve_second_budget(mocker):

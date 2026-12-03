@@ -1,6 +1,6 @@
 """Tests for chat contracts, shared orchestration and inherited client behavior.
 
-Chat contracts live in `physiclaw.contract.chat`. BaseChatProvider owns
+Chat contracts live in `entity.contract.chat`. BaseChatProvider owns
 attempts and usage accounting, and inherits client setup from BaseAPIProvider.
 Tests use a small `_TestProvider(BaseChatProvider)` stub to exercise those
 shared behaviors without a vendor transport.
@@ -14,19 +14,20 @@ Accepted equivalent mutmut survivors:
 from __future__ import annotations
 
 import asyncio
+import re
 
 import httpx
 import pytest
 
-from physiclaw.common.provider_errors import (
+from entity.common.provider_errors import (
     ProviderConfigurationError,
     ProviderError,
     ProviderPermanentError,
     ProviderRequestError,
     ProviderTransientError,
 )
-from physiclaw.contract.chat import ChatProvider
-from physiclaw.contract.dto import (
+from entity.contract.chat import ChatProvider
+from entity.contract.dto import (
     AssistantMessage,
     FinishReason,
     ImageBlock,
@@ -38,9 +39,9 @@ from physiclaw.contract.dto import (
     Usage,
     UserMessage,
 )
-from physiclaw.contract.structured import OutputSpec
-from physiclaw.provider.chat.base import BaseChatProvider
-from physiclaw.provider.chat.history import (
+from entity.contract.structured import OutputSpec
+from entity.provider.chat.base import BaseChatProvider
+from entity.provider.chat.history import (
     EPHEMERAL_CACHE_CONTROL,
     NO_CACHE_MARKERS,
     CacheMarkers,
@@ -182,7 +183,7 @@ def test_init_raises_with_missing_key_message_when_no_credential(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.delenv("STUB_API_KEY", raising=False)
-    from physiclaw.common import config
+    from entity.common import config
 
     monkeypatch.setattr(config, "CONFIG", config.Config())
 
@@ -190,7 +191,7 @@ def test_init_raises_with_missing_key_message_when_no_credential(
         ProviderConfigurationError,
         match=(
             r"^stub credential not found\. Set STUB_API_KEY env var "
-            r"or \[provider\] stub_api_key in ~/\.physiclaw/config\.toml\.$"
+            rf"or \[provider\] stub_api_key in {re.escape(str(config.config_path()))}\.$"
         ),
     ):
         _TestProvider()
@@ -272,7 +273,7 @@ def test_build_client_honours_system_proxy() -> None:
 def test_resolved_base_url_returns_class_default_when_no_override(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from physiclaw.common import config
+    from entity.common import config
 
     monkeypatch.setattr(config, "provider_base_url_override", lambda pid: None)
 
@@ -282,7 +283,7 @@ def test_resolved_base_url_returns_class_default_when_no_override(
 def test_resolved_base_url_uses_config_override_when_present(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from physiclaw.common import config
+    from entity.common import config
 
     monkeypatch.setattr(
         config, "provider_base_url_override", lambda pid: "https://proxy/v3"
@@ -329,9 +330,11 @@ def test_missing_key_message_lists_each_env_var_with_slashes() -> None:
         BASE_URL = "https://x"
         API_KEY_ENV_VARS = ("MULTI_KEY", "ALT_MULTI_KEY")
 
+    from entity.common import config
+
     assert _Multi.credentials().missing_message("multi") == (
         "multi credential not found. Set MULTI_KEY / ALT_MULTI_KEY env var "
-        "or [provider] multi_api_key in ~/.physiclaw/config.toml."
+        f"or [provider] multi_api_key in {config.config_path()}."
     )
 
 
@@ -551,7 +554,7 @@ def test_serialize_history_handles_list_form_from_encode() -> None:
 
 @pytest.mark.parametrize("with_tail", [False, True])
 def test_split_images_follow_all_parallel_tool_receipts(with_tail, monkeypatch):
-    from physiclaw.provider.vendors.google.chat import GoogleChatProvider
+    from entity.provider.vendors.google.chat import GoogleChatProvider
 
     monkeypatch.setenv("GOOGLE_API_KEY", "test-key")
     provider = GoogleChatProvider()

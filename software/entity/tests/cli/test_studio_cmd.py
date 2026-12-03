@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.cli.studio` — public commands and real ASGI routes.
+"""Tests for `entity.cli.studio` — public commands and real ASGI routes.
 
 Whole-module mutation review detects 48 of 60 variants. Accepted variants
 only change display text, bounded polling/join timing, or equivalent strip
@@ -25,7 +25,7 @@ from typer.testing import CliRunner
 
 from tests.timing_helpers import WAIT_TIMEOUT
 
-studio_mod = importlib.import_module("physiclaw.cli.studio")
+studio_mod = importlib.import_module("entity.cli.studio")
 
 BASE = "http://127.0.0.1:8048"
 STUDIO_URL = "http://127.0.0.1:8058"
@@ -35,7 +35,7 @@ runner = CliRunner()
 
 
 @pytest.fixture
-def launched(mocker, physiclaw_home):
+def launched(mocker, entity_home):
     """Capture the real ASGI app without binding a port or opening a browser."""
     servers = []
 
@@ -49,9 +49,9 @@ def launched(mocker, physiclaw_home):
             pass
 
     mocker.patch("uvicorn.Server", Server)
-    mocker.patch("physiclaw.common.runtime_state.read_live", return_value=None)
-    mocker.patch("physiclaw.common.config.server_url", return_value=BASE)
-    mocker.patch("physiclaw.common.ready.check_ready_once", return_value=False)
+    mocker.patch("entity.common.runtime_state.read_live", return_value=None)
+    mocker.patch("entity.common.config.server_url", return_value=BASE)
+    mocker.patch("entity.common.ready.check_ready_once", return_value=False)
     return servers
 
 
@@ -80,7 +80,7 @@ def _printed_path(result) -> str:
 def test_regression_studio_review_serves_selected_directory(
     launched, tmp_path, dirname
 ):
-    from physiclaw.common import paths
+    from entity.common import paths
 
     _recording(paths.sessions_dir() / "20261015-000000-abc123", "WRONG_INTERNAL")
     selected = _recording(tmp_path / "export" / dirname, "SELECTED_EXTERNAL")
@@ -101,7 +101,7 @@ def test_regression_studio_review_serves_selected_directory(
 def test_studio_selected_recording_does_not_replace_internal_browsing(
     launched, tmp_path
 ):
-    from physiclaw.common import paths
+    from entity.common import paths
 
     internal = _recording(paths.sessions_dir() / "20261015-000000-abc123", "INTERNAL")
     selected = _recording(tmp_path / "export" / internal.name, "EXTERNAL")
@@ -125,11 +125,11 @@ def _state(launched):
 
 def test_live_server_record_wins_without_probing(launched, mocker):
     mocker.patch(
-        "physiclaw.common.runtime_state.read_live",
+        "entity.common.runtime_state.read_live",
         return_value={"pid": 1, "host": "0.0.0.0", "port": 9999},
     )
     probe = mocker.patch(
-        "physiclaw.common.ready.check_ready_once",
+        "entity.common.ready.check_ready_once",
         side_effect=AssertionError("must not probe"),
     )
 
@@ -151,9 +151,9 @@ def test_live_server_record_wins_without_probing(launched, mocker):
 )
 def test_studio_accepts_listening_server_before_it_is_ready(launched, mocker, reply):
     probe = mocker.patch(
-        "physiclaw.common.ready.check_ready_once", side_effect=_reply(reply)
+        "entity.common.ready.check_ready_once", side_effect=_reply(reply)
     )
-    mocker.patch("physiclaw.common.config.server_url", return_value=BASE + "/")
+    mocker.patch("entity.common.config.server_url", return_value=BASE + "/")
 
     result = runner.invoke(app, ["--no-open"])
 
@@ -175,18 +175,18 @@ def _reply(value):
     "error", [httpx.ConnectError("refused"), httpx.ConnectTimeout("timeout")]
 )
 def test_studio_requires_existing_mcp_server(launched, mocker, error):
-    mocker.patch("physiclaw.common.ready.check_ready_once", side_effect=error)
+    mocker.patch("entity.common.ready.check_ready_once", side_effect=error)
 
     result = runner.invoke(app, ["--no-open"])
 
     assert result.exit_code == 1
-    assert "physiclaw mcp" in result.stderr
+    assert "entity mcp" in result.stderr
     assert BASE in result.stderr
     assert launched == []
 
 
 def test_studio_explicit_address_and_port_are_preserved(launched, mocker):
-    probe = mocker.patch("physiclaw.common.ready.check_ready_once")
+    probe = mocker.patch("entity.common.ready.check_ready_once")
 
     result = runner.invoke(
         app, ["--mcp-url", "http://127.0.0.1:9998", "--port", "8123", "--no-open"]
@@ -211,11 +211,11 @@ def test_studio_explicit_address_and_port_are_preserved(launched, mocker):
 def test_studio_review_preserves_driver_address_without_probing(
     launched, mocker, arguments, live, expected
 ):
-    mocker.patch("physiclaw.common.runtime_state.read_live", return_value=live)
+    mocker.patch("entity.common.runtime_state.read_live", return_value=live)
     mocker.patch(
-        "physiclaw.common.config.server_url", return_value="http://127.0.0.1:9995"
+        "entity.common.config.server_url", return_value="http://127.0.0.1:9995"
     )
-    probe = mocker.patch("physiclaw.common.ready.check_ready_once")
+    probe = mocker.patch("entity.common.ready.check_ready_once")
 
     result = runner.invoke(app, ["--review", "--no-open", *arguments])
 
@@ -234,10 +234,10 @@ def test_studio_rejects_invalid_listening_ports(launched, port):
 
 
 def test_studio_review_without_selection_opens_newest_without_mcp(launched, mocker):
-    from physiclaw.common import paths
+    from entity.common import paths
 
     recording = _recording(paths.sessions_dir() / "20260908-100000-abc123", "LATEST")
-    probe = mocker.patch("physiclaw.common.ready.check_ready_once")
+    probe = mocker.patch("entity.common.ready.check_ready_once")
 
     result = runner.invoke(app, ["--review", "--no-open"])
     with TestClient(launched[0].config.app, base_url=STUDIO_URL) as client:
@@ -250,7 +250,7 @@ def test_studio_review_without_selection_opens_newest_without_mcp(launched, mock
 
 
 def test_studio_session_suffix_resolves_to_selected_recording(launched):
-    from physiclaw.common import paths
+    from entity.common import paths
 
     _recording(paths.sessions_dir() / "20260908-100000-abc123", "SUFFIX_SELECTED")
 
@@ -281,7 +281,7 @@ def test_studio_recorded_driver_requires_screen_frames(launched, tmp_path):
 def test_studio_recorded_driver_uses_selected_frames_without_mcp(
     launched, tmp_path, mocker
 ):
-    from physiclaw.common.listing import LISTING_HEADER
+    from entity.common.listing import LISTING_HEADER
 
     selected = _recording(tmp_path / "recorded", "RECORDED")
     (selected / "events.jsonl").write_text(
@@ -295,7 +295,7 @@ def test_studio_recorded_driver_uses_selected_frames_without_mcp(
         + "\n",
         encoding="utf-8",
     )
-    probe = mocker.patch("physiclaw.common.ready.check_ready_once")
+    probe = mocker.patch("entity.common.ready.check_ready_once")
 
     result = runner.invoke(app, ["--session", str(selected), "--no-open"])
 
@@ -311,7 +311,7 @@ def test_studio_recorded_driver_uses_selected_frames_without_mcp(
 def test_studio_recorded_read_failure_is_a_parameter_error(
     launched, tmp_path, mocker, error
 ):
-    mocker.patch("physiclaw.studio.mock.session_frames", side_effect=error)
+    mocker.patch("entity.studio.mock.session_frames", side_effect=error)
 
     result = runner.invoke(app, ["--session", str(tmp_path), "--no-open"])
 

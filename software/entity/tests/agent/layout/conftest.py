@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from physiclaw.common import paths
+from entity.common import paths
 
 
 @pytest.fixture

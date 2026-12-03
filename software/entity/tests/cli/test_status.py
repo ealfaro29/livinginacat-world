@@ -16,9 +16,9 @@ from hypothesis import strategies as st
 from symlink_helpers import symlink_to
 from typer.testing import CliRunner
 
-from physiclaw.cli import app
+from entity.cli import app
 
-status_mod = importlib.import_module("physiclaw.cli.status")
+status_mod = importlib.import_module("entity.cli.status")
 status = status_mod.status
 
 
@@ -249,7 +249,7 @@ def test_status_shows_doctor_hint_on_tty(
     status()
     out = capsys.readouterr().out
 
-    assert "physiclaw doctor" in out
+    assert "entity doctor" in out
 
 
 def test_status_suppresses_doctor_hint_on_pipe(
@@ -269,7 +269,7 @@ def test_status_suppresses_doctor_hint_on_pipe(
     status()
     out = capsys.readouterr().out
 
-    assert "physiclaw doctor" not in out
+    assert "entity doctor" not in out
 
 
 @pytest.mark.parametrize("resource", ["omniparser_onnx", "jobs_file"])

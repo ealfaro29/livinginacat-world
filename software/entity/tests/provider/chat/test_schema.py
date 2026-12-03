@@ -5,11 +5,11 @@ from copy import deepcopy
 import pytest
 from jsonschema import Draft202012Validator
 
-from physiclaw.agent.engine.assemble import build_prompt_bundle
-from physiclaw.agent.engine.validator import ValidationError
-from physiclaw.common.provider_errors import ProviderConfigurationError
-from physiclaw.contract.decision import decision_json
-from physiclaw.provider.chat.schema import strict_output_schema
+from entity.agent.engine.assemble import build_prompt_bundle
+from entity.agent.engine.validator import ValidationError
+from entity.common.provider_errors import ProviderConfigurationError
+from entity.contract.decision import decision_json
+from entity.provider.chat.schema import strict_output_schema
 
 
 def test_optional_default_and_null_are_distinct_without_rewriting():

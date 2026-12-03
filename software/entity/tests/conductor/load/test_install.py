@@ -18,16 +18,16 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from symlink_helpers import symlink_to
 
-from physiclaw.common import paths
-from physiclaw.common.placeholders import (
+from entity.common import paths
+from entity.common.placeholders import (
     PLACEHOLDER_VALUES_FILENAME,
     placeholder_values,
     write_placeholder_values,
 )
-from physiclaw.conductor.load.install import install_template, read_template
-from physiclaw.conductor.load.pack import load_pack
-from physiclaw.conductor.spec.model import PlaybookError
-from physiclaw.port.locks import FileLockBusy, exclusive_file_lock
+from entity.conductor.load.install import install_template, read_template
+from entity.conductor.load.pack import load_pack
+from entity.conductor.spec.model import PlaybookError
+from entity.port.locks import FileLockBusy, exclusive_file_lock
 
 
 def _values_path():
@@ -57,7 +57,7 @@ def _fail_renames(mocker, fail_at, *, after=False, interruption=OSError):
         if calls in fail_at and after:
             raise interruption("rename interrupted")
 
-    mocker.patch("physiclaw.conductor.load.install.os.replace", replace)
+    mocker.patch("entity.conductor.load.install.os.replace", replace)
 
 
 @pytest.mark.parametrize("point", [1, 2, 3, 4])
@@ -130,7 +130,7 @@ def test_interrupted_failed_restore_keeps_backup_without_swallowing_interrupt(
             raise OSError("restore blocked")
         original(src, dst)
 
-    mocker.patch("physiclaw.conductor.load.install.os.replace", replace)
+    mocker.patch("entity.conductor.load.install.os.replace", replace)
 
     with pytest.raises(KeyboardInterrupt, match="stopped"):
         install_template(template, {"CONTACT": "Replacement"}, force=True)
@@ -164,7 +164,7 @@ def test_second_interrupt_during_restore_preserves_backups(template, mocker, cap
             raise KeyboardInterrupt("restore interrupted")
         original(src, dst)
 
-    mocker.patch("physiclaw.conductor.load.install.os.replace", replace)
+    mocker.patch("entity.conductor.load.install.os.replace", replace)
 
     with pytest.raises(KeyboardInterrupt, match="restore interrupted"):
         install_template(template, {"CONTACT": "Replacement"}, force=True)
@@ -194,7 +194,7 @@ def test_install_rejects_competing_writer_without_mutation(template):
 
 
 def test_install_rechecks_new_destination_after_staging(template, mocker):
-    from physiclaw.conductor.load import install
+    from entity.conductor.load import install
 
     writer = install.write_placeholder_values
     marker = paths.playbooks_dir() / "demo" / "other.md"
@@ -229,8 +229,8 @@ def test_forced_symlink_replacement_does_not_modify_link_target(template, tmp_pa
 
 
 def test_staged_loader_uses_supplied_values_across_manifest_and_macro(template_root):
-    from physiclaw.conductor.load.prints import save_learned
-    from physiclaw.conductor.spec.pages import LearnedPage
+    from entity.conductor.load.prints import save_learned
+    from entity.conductor.spec.pages import LearnedPage
 
     write_placeholder_values({"CONTACT": "Installed"})
     save_learned("demo", {"home": LearnedPage(anchors={}, observations=3)})
@@ -373,8 +373,8 @@ def test_install_preserves_deeply_nested_notes(template_root):
 
 
 def test_install_does_not_borrow_installed_calibration(template_root):
-    from physiclaw.conductor.load.prints import save_learned
-    from physiclaw.conductor.spec.pages import LearnedPage
+    from entity.conductor.load.prints import save_learned
+    from entity.conductor.spec.pages import LearnedPage
 
     save_learned("demo", {"home": LearnedPage(anchors={}, observations=3)})
     manifest = template_root / "APP.yml"
@@ -390,8 +390,8 @@ def test_install_does_not_borrow_installed_calibration(template_root):
 
 
 def test_normal_pack_load_keeps_installed_calibration(template_root):
-    from physiclaw.conductor.load.prints import save_learned
-    from physiclaw.conductor.spec.pages import LearnedPage
+    from entity.conductor.load.prints import save_learned
+    from entity.conductor.spec.pages import LearnedPage
 
     geometry = LearnedPage(anchors={}, observations=3)
     save_learned("demo", {"home": geometry})
@@ -409,7 +409,7 @@ def test_normal_pack_load_keeps_installed_calibration(template_root):
 
 
 def test_pack_load_uses_one_values_snapshot_when_file_changes(template_root, mocker):
-    from physiclaw.conductor.load import files
+    from entity.conductor.load import files
 
     install_template(read_template(template_root), {"CONTACT": "Original"})
     read = files.read_text
@@ -419,7 +419,7 @@ def test_pack_load_uses_one_values_snapshot_when_file_changes(template_root, moc
         write_placeholder_values({"CONTACT": "Changed"})
         return body
 
-    mocker.patch("physiclaw.conductor.load.files.read_text", side_effect=changing_read)
+    mocker.patch("entity.conductor.load.files.read_text", side_effect=changing_read)
 
     pack = load_pack("demo")
 

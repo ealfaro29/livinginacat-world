@@ -33,7 +33,7 @@ test('MCP indicator waits for a live response before showing connected', async (
   const pending = Promise.withResolvers();
   let probes = 0;
   const ui = await createSetup({noRuntime: true, responses: {
-    '/api/status': () => ++probes === 1 ? {ready: true} : pending.promise,
+    '/api/status': () => ++probes === 1 ? {ready:true,arm:true,camera:true,calibrated:true,origin_pinned:true} : pending.promise,
   }});
   const indicator = ui.el('mcpStatus').closest('.mcp-connect');
 
@@ -190,7 +190,7 @@ test('saved calibration completes the automatic setup in order, once per action'
     '/api/calibrate/viewport-shift', '/api/bridge/switch', '/api/calibrate/arm',
     '/api/calibrate/camera', '/api/calibrate/camera-mapping', '/api/calibrate/validate',
     '/api/calibrate/assistive-touch/show', '/api/calibrate/assistive-touch/verify',
-    '/api/phone/home', '/api/ready',
+    '/api/phone/home',
   ]);
   assert.equal(calls(ui, '/api/calibrate/arm')[0].body.from_park, true);
   assert.match(ui.el('panel').textContent, /Entity is ready/);
@@ -397,7 +397,7 @@ test('failure to return home prevents readiness and displays its cause', async (
 
 test('readiness acknowledgement alone does not show success', async () => {
   const ui = await createSetup();
-  ui.overrides.set('/api/ready', () => ({ok: true}));
+  ui.overrides.set('/api/phone/home', () => ({ok: true,finish_setup:true}));
 
   await ui.startAuto();
 
@@ -441,7 +441,7 @@ test('Back waits for the previous target request and ignores stale Start handler
   assert.deepEqual(calls(ui, '/api/bridge/switch').map(request => request.body.phase), ['center', 'screenshot_cal']);
 });
 
-test('leaving Finish during the home request cancels its readiness request', async () => {
+test('leaving Finish after sending the completion intent does not submit a second request', async () => {
   const ui = await createSetup();
   const pending = Promise.withResolvers();
   ui.overrides.set('/api/phone/home', () => pending.promise);
@@ -494,4 +494,86 @@ test('a partially visible set of targets points to the camera when all five touc
   assert.match(message, /El teléfono registró 5 de 5 toques/);
   assert.match(message, /La cámara localizó 1 de 5 blancos/);
   assert.match(message, /vista de la cámara/);
+});
+
+for (const [language, failure, label, realign] of [
+  ['es', 'GRBL reply stream is unsynchronized; reconnect', 'Reconectar brazo', /Brazo reconectado.*centro del iPhone/],
+  ['en', 'device reports readiness to read but returned no data (device disconnected)', 'Reconnect arm', /Arm reconnected.*center of the iPhone/],
+]) {
+  test('step 6 offers a manual USB reconnection without retrying calibration in ' + language, async () => {
+    const ui = await createSetup({language, initial:{bridge:true,arm:true,camera:true,steps:{viewport_shift:'OK'}},
+      responses:{'/api/calibrate/arm':() => ({status:'error',message:failure})}});
+    assert.equal(ui.state().current,5);
+    await ui.click('go');
+    assert.equal(ui.el('reconnect-arm').textContent,label);
+    assert.equal(calls(ui,'/api/connect-arm').length,0);
+    ui.overrides.set('/api/connect-arm',() => ({status:'error', error:'arm_usb_missing'}));
+    await ui.click('reconnect-arm');
+    assert.equal(ui.el('reconnect-arm').disabled,false);
+    ui.overrides.delete('/api/connect-arm');
+    await Promise.all([ui.click('reconnect-arm'),ui.click('reconnect-arm')]);
+    await ui.advance(6000);
+    assert.equal(calls(ui,'/api/connect-arm').length,2);
+    assert.equal(calls(ui,'/api/calibrate/arm').length,1);
+    assert.equal(ui.state().current,5);
+    assert.match(ui.el('st').textContent,realign);
+    assert.equal(ui.el('go').disabled,false);
+  });
+}
+test('a non-transport failure of arm calibration retains its normal retry', async () => {
+  const ui = await createSetup({initial:{arm:true,camera:true,steps:{viewport_shift:'OK'}},
+    responses:{'/api/calibrate/arm':() => ({status:'error',message:'Too few confirmed touches'})}});
+  await ui.click('go');
+  assert.equal(ui.el('reconnect-arm'),null);
+  assert.equal(ui.el('go').disabled,false);
+  assert.equal(calls(ui,'/api/connect-arm').length,0);
+});
+
+test('a completion timeout polls for the committed intent without repeating Home', async () => {
+  const ui = await createSetup();
+  ui.overrides.set('/api/phone/home', () => new Promise(() => {}));
+  await ui.startAuto();
+  assert.equal(ui.state().current,9);
+  const home = calls(ui,'/api/phone/home')[0];
+  assert.equal(home.body.finish_setup,true);
+  assert.match(home.body.request_id,/^[0-9a-f]{32}$/);
+  ui.status.ready = true;
+  await ui.advance(60001);
+  assert.match(ui.el('panel').textContent,/Entity is ready/);
+  assert.equal(calls(ui,'/api/phone/home').length,1);
+  assert.equal(calls(ui,'/api/ready').length,0);
+});
+
+test('Retry after a ready failure resubmits the same finish ID', async () => {
+  const ui = await createSetup();
+  ui.overrides.set('/api/phone/home', () => ({finish_setup:true,phase:'ready',error:'not_ready'}));
+  await ui.startAuto();
+  assert.match(ui.el('panel').querySelector('.note.err').textContent,/confirm that Entity is ready/);
+  ui.overrides.delete('/api/phone/home');
+  await ui.current().click(); await ui.drain();
+  const homes = calls(ui,'/api/phone/home');
+  assert.equal(homes.length,2);
+  assert.equal(homes[1].body.request_id,homes[0].body.request_id);
+  assert.equal(ui.status.ready,true);
+  assert.equal(calls(ui,'/api/ready').length,0);
+});
+
+test('a legacy server is finalized separately and a ready retry skips its completed Home', async () => {
+  const ui = await createSetup();
+  ui.overrides.set('/api/phone/home', () => ({ok:true}));
+  ui.overrides.set('/api/ready', () => ({ok:true}));
+  await ui.startAuto();
+  assert.match(ui.el('panel').querySelector('.note.err').textContent,/confirm that Entity is ready/);
+  ui.overrides.delete('/api/ready');
+  await ui.current().click(); await ui.drain();
+  assert.equal(calls(ui,'/api/phone/home').length,1);
+  assert.equal(calls(ui,'/api/ready').length,2);
+  assert.equal(ui.status.ready,true);
+});
+
+test('an old ready flag cannot show completed setup with unverified precision', async () => {
+  const ui = await createSetup({initial:{ready:true,calibrated:false,steps:{}}});
+  assert.notEqual(ui.state().current,9);
+  assert.doesNotMatch(ui.el('panel').textContent,/Entity is ready/);
+  assert.equal(calls(ui,'/api/phone/home').length,0);
 });

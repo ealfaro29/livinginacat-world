@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.trace` — engine session logging.
+"""Tests for `entity.agent.trace` — engine session logging.
 
 Covers public formatting helpers, summarize_event dispatch, Trace
 file writes + day rollover, RawLog session-start/request/response
@@ -20,8 +20,8 @@ from pathlib import Path
 import pytest
 from freezegun import freeze_time
 
-from physiclaw.agent import trace
-from physiclaw.agent.trace import (
+from entity.agent import trace
+from entity.agent.trace import (
     RawLog,
     Trace,
     brief,
@@ -30,10 +30,10 @@ from physiclaw.agent.trace import (
     format_call_args,
     format_call_result,
 )
-from physiclaw.agent.trace.store import Images
-from physiclaw.common import paths
-from physiclaw.contract import wire
-from physiclaw.contract.dto import ImageBlock, TextBlock
+from entity.agent.trace.store import Images
+from entity.common import paths
+from entity.contract import wire
+from entity.contract.dto import ImageBlock, TextBlock
 
 
 @pytest.fixture(autouse=True)
@@ -473,11 +473,11 @@ def test_trace_writes_per_turn_note_history(_trace_dirs: Path) -> None:
 def test_trace_mirrors_process_log_into_session_runtime_log(_trace_dirs: Path) -> None:
     import logging
 
-    from physiclaw.common.logger import setup_logging
+    from entity.common.logger import setup_logging
 
     setup_logging("runtime", level=logging.INFO)  # permissive root, console INFO
     t = Trace("s1", Images("s1"))
-    logging.getLogger("physiclaw.test.trace").debug("captured-debug-line")
+    logging.getLogger("entity.test.trace").debug("captured-debug-line")
     t.close()
 
     runtime_log = (_trace_dirs / "sessions" / "s1" / "runtime.log").read_text(
@@ -487,7 +487,7 @@ def test_trace_mirrors_process_log_into_session_runtime_log(_trace_dirs: Path) -
 
 
 def test_trace_publishes_and_clears_active_session_marker(_trace_dirs: Path) -> None:
-    from physiclaw.common import paths
+    from entity.common import paths
 
     marker = paths.active_session_marker()
     t = Trace("s1", Images("s1"))  # SessionLogSidecars publishes the active session id
@@ -599,7 +599,7 @@ def test_rawlog_files_a_micro_records_frame_like_a_turns(_trace_dirs: Path) -> N
     # the latest turn's name — the same file a tool result already
     # filed when the bytes match — so the record stays text and the
     # viewer finds the frame where every other frame is.
-    from physiclaw.contract.dto import MicroRecord
+    from entity.contract.dto import MicroRecord
 
     log = RawLog("sess-MICRO", Images("sess-MICRO"))
     raw_bytes = b"micro jpeg"
@@ -1152,7 +1152,7 @@ def test_first_event_of_every_session_is_the_env_snapshot(_trace_dirs: Path) -> 
 
     e = _events(_trace_dirs, "s1")[0]
     assert e["event"] == "env"
-    for key in ("physiclaw", "python", "os", "platform", "host", "utc_offset"):
+    for key in ("entity", "python", "os", "platform", "host", "utc_offset"):
         assert e[key]
     assert "auto_exposure" in e["config"]["camera"]
     assert "max_image_edge_px" in e["config"]["compact"]
@@ -1322,8 +1322,8 @@ def test_micro_decisions_are_mirrored_into_the_process_log(
 ) -> None:
     # The conductor logs no line of its own for a decision: the trace
     # renders the `micro_call` event once and mirrors that one line, so
-    # runtime.log and `physiclaw logs` can never disagree about it.
-    caplog.set_level("INFO", logger="physiclaw.agent.trace")
+    # runtime.log and `entity logs` can never disagree about it.
+    caplog.set_level("INFO", logger="entity.agent.trace")
     t = Trace("s1", Images("s1"))
     t.write(
         {

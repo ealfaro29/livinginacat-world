@@ -11,13 +11,13 @@ import pytest
 from conductor_fakes import channel_root, write_active, write_channel
 from typer.testing import CliRunner
 
-from physiclaw.cli import app
-from physiclaw.common import paths
-from physiclaw.conductor.load import pack as pb
-from physiclaw.conductor.load import prints, scaffold
-from physiclaw.conductor.load.channel import load_channel
-from physiclaw.conductor.spec.model import PlaybookError
-from physiclaw.conductor.spec.reply import INCOMING_LEFT, incoming_box
+from entity.cli import app
+from entity.common import paths
+from entity.conductor.load import pack as pb
+from entity.conductor.load import prints, scaffold
+from entity.conductor.load.channel import load_channel
+from entity.conductor.spec.model import PlaybookError
+from entity.conductor.spec.reply import INCOMING_LEFT, incoming_box
 
 runner = CliRunner()
 

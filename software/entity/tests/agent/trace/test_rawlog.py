@@ -9,10 +9,10 @@ import json
 import pytest
 from freezegun import freeze_time
 
-from physiclaw.agent.trace import RawLog
-from physiclaw.agent.trace.store import Images
-from physiclaw.contract.dto import MicroRecord
-from physiclaw.contract.plugin import TurnProducer
+from entity.agent.trace import RawLog
+from entity.agent.trace.store import Images
+from entity.contract.dto import MicroRecord
+from entity.contract.plugin import TurnProducer
 
 
 @pytest.mark.parametrize(
@@ -76,7 +76,7 @@ def test_wire_unserializable_response_does_not_hide_next_response():
 @pytest.mark.parametrize(
     "producer, presentation",
     [
-        (TurnProducer("physiclaw.llm"), "model"),
+        (TurnProducer("entity.llm"), "model"),
         (TurnProducer("decision-slot"), "plugin"),
         (TurnProducer("conductor-slot"), "playbook"),
     ],

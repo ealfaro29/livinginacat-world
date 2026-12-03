@@ -7,25 +7,25 @@ from types import SimpleNamespace
 
 import pytest
 
-from physiclaw.common import config
-from physiclaw.common.provider_errors import (
+from entity.common import config
+from entity.common.provider_errors import (
     ProviderConfigurationError,
     ProviderPermanentError,
     ProviderRequestError,
     ProviderTransientError,
 )
-from physiclaw.contract.decision import DecisionAnswer, DecisionResult, DecisionUsage
-from physiclaw.contract.observation import read_observation
-from physiclaw.contract.plugin import PluginServices
-from physiclaw.contract.turn import (
+from entity.contract.decision import DecisionAnswer, DecisionResult, DecisionUsage
+from entity.contract.observation import read_observation
+from entity.contract.plugin import PluginServices
+from entity.contract.turn import (
     ActionEvent,
     ProgressSnapshot,
     ProgressStep,
     TurnInput,
     TurnMetadata,
 )
-from physiclaw.decision import plugin as plugin_mod
-from physiclaw.decision.plugin import DecisionPlugin
+from entity.decision import plugin as plugin_mod
+from entity.decision.plugin import DecisionPlugin
 from tests.timing_helpers import WAIT_TIMEOUT, ManualTimeouts, wait_for
 
 
@@ -234,7 +234,7 @@ async def test_shadow_requires_model_and_reports_bad_config_once(
 async def test_off_bypasses_all_decision_work_even_with_model_configured(
     shadow, turn, metadata, monkeypatch, mocker, ref
 ):
-    from physiclaw.decision import plugin as plugin_module
+    from entity.decision import plugin as plugin_module
 
     monkeypatch.setattr(config.CONFIG.decision, "mode", "off")
     monkeypatch.setattr(config.CONFIG.decision, "model", ref)
@@ -793,7 +793,7 @@ async def test_view_that_ages_during_inference_never_becomes_proposal(
     scored_provider, turn, metadata, monkeypatch
 ):
     clock = [turn.observation.observed_after]
-    monkeypatch.setattr("physiclaw.decision.plugin.time.time", lambda: clock[0])
+    monkeypatch.setattr("entity.decision.plugin.time.time", lambda: clock[0])
 
     def evaluate(request, **kw):
         clock[0] += 11
@@ -812,7 +812,7 @@ async def test_view_that_ages_during_inference_never_becomes_proposal(
 async def test_view_expiry_cancels_inference_without_cooling_down_fresh_views(
     scored_provider, turn, metadata, monkeypatch, controlled_time
 ):
-    monkeypatch.setattr("physiclaw.decision.plugin._MAX_VIEW_AGE_SECONDS", 0.05)
+    monkeypatch.setattr("entity.decision.plugin._MAX_VIEW_AGE_SECONDS", 0.05)
     turn = replace(
         turn,
         observation=replace(turn.observation, observed_after=plugin_mod.time.time()),
@@ -849,7 +849,7 @@ async def test_view_expiry_cancels_inference_without_cooling_down_fresh_views(
 async def test_early_view_expiry_timer_does_not_impose_provider_cooldown(
     shadow, turn, metadata, monkeypatch, controlled_time
 ):
-    monkeypatch.setattr("physiclaw.decision.plugin._MAX_VIEW_AGE_SECONDS", 1.0)
+    monkeypatch.setattr("entity.decision.plugin._MAX_VIEW_AGE_SECONDS", 1.0)
     turn = replace(
         turn,
         observation=replace(turn.observation, observed_after=plugin_mod.time.time()),
@@ -1036,8 +1036,8 @@ async def test_active_requires_writable_trace(scored_provider, turn, metadata, w
 async def test_active_yields_when_real_trace_cannot_persist_evidence(
     scored_provider, turn, metadata, mocker, when, operation
 ):
-    from physiclaw.agent.trace import Trace
-    from physiclaw.agent.trace.store import Images
+    from entity.agent.trace import Trace
+    from entity.agent.trace.store import Images
 
     images = Images("decision-write-failure")
     trace = Trace("decision-write-failure", images)

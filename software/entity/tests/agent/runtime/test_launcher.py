@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.runtime.launcher`.
+"""Tests for `entity.agent.runtime.launcher`.
 
 Accepted mutation variants only change help, error, or log wording.
 """
@@ -11,8 +11,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from physiclaw.agent.runtime import launcher
-from physiclaw.agent.runtime.launcher import (
+from entity.agent.runtime import launcher
+from entity.agent.runtime.launcher import (
     engine_label,
     resolve,
 )
@@ -21,8 +21,8 @@ from physiclaw.agent.runtime.launcher import (
 
 
 def test_engine_label_for_chat_provider() -> None:
-    assert engine_label("qwen/qwen3-plus") == (
-        "engine=physiclaw, provider=qwen, model=qwen3-plus"
+    assert engine_label("openai/gpt-5-mini") == (
+        "engine=entity, provider=openai, model=gpt-5-mini"
     )
 
 
@@ -30,23 +30,23 @@ def test_engine_label_for_chat_provider() -> None:
 
 
 def test_resolve_returns_ref_and_source(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("PHYSICLAW_MODEL", "qwen/qwen3-plus")
+    monkeypatch.setenv("ENTITY_MODEL", "openai/gpt-5-mini")
 
     ref, source = resolve()
 
-    assert ref == "qwen/qwen3-plus"
-    assert source == "PHYSICLAW_MODEL env"
+    assert ref == "openai/gpt-5-mini"
+    assert source == "ENTITY_MODEL env"
 
 
 def test_resolve_raises_for_unknown_provider(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("PHYSICLAW_MODEL", "mystery/x")
+    monkeypatch.setenv("ENTITY_MODEL", "mystery/x")
 
     with pytest.raises(RuntimeError, match=r"^unknown provider 'mystery'") as error:
         resolve()
 
-    assert "qwen" in str(error.value)
+    assert "openai" in str(error.value)
 
 
 def test_resolve_raises_runtime_error_for_slashless_ref(
@@ -55,7 +55,7 @@ def test_resolve_raises_runtime_error_for_slashless_ref(
     # parse_model_ref's ValueError must normalize to RuntimeError — every
     # resolve() caller guards with `except RuntimeError` (server startup's
     # non-fatal fallback, doctor's diagnosis line).
-    monkeypatch.setenv("PHYSICLAW_MODEL", "gpt-4o")
+    monkeypatch.setenv("ENTITY_MODEL", "gpt-4o")
 
     with pytest.raises(RuntimeError, match="must be 'provider/model'"):
         resolve()
@@ -65,9 +65,9 @@ def test_resolve_raises_runtime_error_for_slashless_ref(
 
 
 def test_launch_rejects_invalid_config_before_resolving_model(
-    physiclaw_home, monkeypatch, mocker, capsys
+    entity_home, monkeypatch, mocker, capsys
 ):
-    (physiclaw_home / "config.toml").write_text(
+    (entity_home / "config.toml").write_text(
         "[server]\nportt = 9000\n", encoding="utf-8"
     )
     monkeypatch.setattr("sys.argv", ["runtime"])
@@ -86,7 +86,7 @@ def test_launch_rejects_invalid_config_before_resolving_model(
 @pytest.mark.parametrize("interval", ["-1", "nan", "inf", "-inf"])
 def test_launch_rejects_invalid_interval_before_startup(monkeypatch, capsys, interval):
     monkeypatch.setattr("sys.argv", ["runtime", f"--interval={interval}"])
-    monkeypatch.delenv("PHYSICLAW_MODEL", raising=False)
+    monkeypatch.delenv("ENTITY_MODEL", raising=False)
 
     with pytest.raises(SystemExit) as error:
         launcher.launch()
@@ -102,8 +102,8 @@ def test_launch_runs_engine_path_for_chat_provider(
     caplog,
     interval,
 ) -> None:
-    caplog.set_level("INFO", logger="physiclaw.agent.runtime.launcher")
-    monkeypatch.setenv("PHYSICLAW_MODEL", "qwen/qwen3-plus")
+    caplog.set_level("INFO", logger="entity.agent.runtime.launcher")
+    monkeypatch.setenv("ENTITY_MODEL", "openai/gpt-5-mini")
     monkeypatch.setattr(
         "sys.argv",
         ["runtime", "--server", "http://x:9000", "--interval", str(interval)],
@@ -131,7 +131,7 @@ def test_launch_runs_engine_path_for_chat_provider(
     fake_engine_run = mocker.MagicMock()
     mocker.patch.dict(
         "sys.modules",
-        {"physiclaw.agent.engine.engine": mocker.MagicMock(run=fake_engine_run)},
+        {"entity.agent.engine.engine": mocker.MagicMock(run=fake_engine_run)},
     )
 
     launcher.launch()
@@ -139,22 +139,22 @@ def test_launch_runs_engine_path_for_chat_provider(
     runtime_cls.assert_called_once()
     kwargs = runtime_cls.call_args.kwargs
     assert kwargs["interval"] == interval
-    assert kwargs["label"].startswith("engine=physiclaw")
+    assert kwargs["label"].startswith("engine=entity")
     assert kwargs["react"].func is fake_engine_run
-    assert kwargs["react"].keywords == {"model_ref": "qwen/qwen3-plus"}
+    assert kwargs["react"].keywords == {"model_ref": "openai/gpt-5-mini"}
     (selected,) = [
         r for r in caplog.records if getattr(r, "event", None) == "model.selected"
     ]
     assert selected.console is True
-    assert selected.console_message == "Model: qwen/qwen3-plus"
-    assert selected.model_ref == "qwen/qwen3-plus"
+    assert selected.console_message == "Model: openai/gpt-5-mini"
+    assert selected.model_ref == "openai/gpt-5-mini"
 
 
 def test_launch_normalizes_proxy_env_first(
     mocker,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A direct `python -m physiclaw.agent.runtime` skips the CLI root
+    """A direct `python -m entity.agent.runtime` skips the CLI root
     callback, so launch() must normalize `socks://` proxy env itself —
     before anything builds an httpx client (regression: on Linux with a
     VPN on, the poll hook's client raised `Unknown scheme for proxy URL`
@@ -163,8 +163,8 @@ def test_launch_normalizes_proxy_env_first(
     import os
 
     monkeypatch.setenv("all_proxy", "socks://127.0.0.1:7897")
-    monkeypatch.delenv("PHYSICLAW_MODEL", raising=False)
-    from physiclaw.common import config as _cfg
+    monkeypatch.delenv("ENTITY_MODEL", raising=False)
+    from entity.common import config as _cfg
 
     monkeypatch.setattr(_cfg.CONFIG.agent, "model", "")
     monkeypatch.setattr("sys.argv", ["runtime"])
@@ -197,9 +197,9 @@ def test_launch_exits_cleanly_when_no_model_configured(
     """First-run UX: runtime subprocess shouldn't dump a Python stack
     trace into the parent shell when no model is set — print a friendly
     message to stderr and exit 1."""
-    monkeypatch.delenv("PHYSICLAW_MODEL", raising=False)
+    monkeypatch.delenv("ENTITY_MODEL", raising=False)
     # Ensure the in-config default is also empty.
-    from physiclaw.common import config as _cfg
+    from entity.common import config as _cfg
 
     monkeypatch.setattr(_cfg.CONFIG.agent, "model", "")
     monkeypatch.setattr("sys.argv", ["runtime"])
@@ -209,21 +209,21 @@ def test_launch_exits_cleanly_when_no_model_configured(
 
     assert exc_info.value.code == 1
     captured = capsys.readouterr()
-    assert "no model configured" in captured.err
-    assert "physiclaw models" in captured.err
+    assert "No model configured" in captured.err
+    assert "entity models" in captured.err
 
 
 def test_missing_credentials_stop_runtime_without_traceback_or_retries(
     mocker, monkeypatch, capsys, caplog
 ) -> None:
-    from physiclaw.agent.engine import engine
-    from physiclaw.agent.runtime import runtime
-    from physiclaw.agent.runtime.hook import Trigger
-    from physiclaw.common.config import CONFIG
+    from entity.agent.engine import engine
+    from entity.agent.runtime import runtime
+    from entity.agent.runtime.hook import Trigger
+    from entity.common.config import CONFIG
 
-    monkeypatch.setenv("PHYSICLAW_MODEL", "deepseek/deepseek-flash")
-    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
-    monkeypatch.setattr(CONFIG.provider, "deepseek_api_key", "")
+    monkeypatch.setenv("ENTITY_MODEL", "openai/gpt-5-mini")
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setattr(CONFIG.provider, "openai_api_key", "")
     monkeypatch.setattr(CONFIG.engine, "max_attempts", 3)
     monkeypatch.setattr("sys.argv", ["runtime"])
     mocker.patch.object(launcher, "setup_logging")
@@ -249,9 +249,9 @@ def test_missing_credentials_stop_runtime_without_traceback_or_retries(
     message = capsys.readouterr().err
     assert len(message.splitlines()) == 1
     assert "ERROR [" in message
-    assert "deepseek credential not found" in message
-    assert "DEEPSEEK_API_KEY" in message
-    assert "deepseek_api_key" in message
+    assert "openai credential not found" in message
+    assert "OPENAI_API_KEY" in message
+    assert "openai_api_key" in message
     make.assert_called_once()
     hooks.assert_awaited_once()
     mcp.assert_not_awaited()
@@ -265,38 +265,38 @@ def test_launch_swallows_keyboard_interrupt(
     mocker,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("PHYSICLAW_MODEL", "qwen/qwen3-plus")
+    monkeypatch.setenv("ENTITY_MODEL", "openai/gpt-5-mini")
     monkeypatch.setattr("sys.argv", ["runtime"])
     mocker.patch.object(launcher, "setup_logging")
     _stub_asyncio_run(mocker, raise_kbd_interrupt=True)
     mocker.patch.dict(
         "sys.modules",
-        {"physiclaw.agent.engine.engine": mocker.MagicMock(run=mocker.MagicMock())},
+        {"entity.agent.engine.engine": mocker.MagicMock(run=mocker.MagicMock())},
     )
 
     # Must not raise.
     launcher.launch()
 
 
-def test_launch_seeds_physiclaw_server_env(
+def test_launch_seeds_entity_server_env(
     mocker,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("PHYSICLAW_MODEL", "qwen/qwen3-plus")
-    monkeypatch.delenv("PHYSICLAW_SERVER", raising=False)
+    monkeypatch.setenv("ENTITY_MODEL", "openai/gpt-5-mini")
+    monkeypatch.delenv("ENTITY_SERVER", raising=False)
     monkeypatch.setattr("sys.argv", ["runtime", "--server", "http://h:42"])
     mocker.patch.object(launcher, "setup_logging")
     _stub_asyncio_run(mocker)
     mocker.patch.dict(
         "sys.modules",
-        {"physiclaw.agent.engine.engine": mocker.MagicMock(run=mocker.MagicMock())},
+        {"entity.agent.engine.engine": mocker.MagicMock(run=mocker.MagicMock())},
     )
 
     launcher.launch()
 
     import os
 
-    assert os.environ.get("PHYSICLAW_SERVER") == "http://h:42"
+    assert os.environ.get("ENTITY_SERVER") == "http://h:42"
 
 
 def test_launch_verbose_flag_sets_debug_level(
@@ -305,18 +305,18 @@ def test_launch_verbose_flag_sets_debug_level(
 ) -> None:
     import logging as _logging
 
-    monkeypatch.setenv("PHYSICLAW_MODEL", "qwen/qwen3-plus")
+    monkeypatch.setenv("ENTITY_MODEL", "openai/gpt-5-mini")
     monkeypatch.setattr("sys.argv", ["runtime", "--verbose"])
     setup_spy = mocker.patch.object(launcher, "setup_logging")
     _stub_asyncio_run(mocker)
     mocker.patch.dict(
         "sys.modules",
-        {"physiclaw.agent.engine.engine": mocker.MagicMock(run=mocker.MagicMock())},
+        {"entity.agent.engine.engine": mocker.MagicMock(run=mocker.MagicMock())},
     )
 
     launcher.launch()
 
-    from physiclaw.common import paths
+    from entity.common import paths
 
     setup_spy.assert_called_once_with(
         "runtime",
@@ -364,7 +364,7 @@ async def test_native_preload_before_managed_reader(
     mocker, platform, managed, expected
 ):
     # Exercise the platform branches without changing Python's own sys.platform.
-    from physiclaw.port.backends import posix, windows
+    from entity.port.backends import posix, windows
 
     mocker.patch.object(
         launcher.process_port, "_native", windows if platform == "win32" else posix
@@ -392,7 +392,7 @@ async def test_native_preload_before_managed_reader(
 
 
 async def test_native_preload_failure_surfaces_before_managed_startup(mocker):
-    from physiclaw.port.backends import windows
+    from entity.port.backends import windows
 
     mocker.patch.object(launcher.process_port, "_native", windows)
     failure = ImportError("numpy initialization failed")

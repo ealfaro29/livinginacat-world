@@ -25,36 +25,36 @@ from engine_fakes import (
 )
 from freezegun import freeze_time
 
-from physiclaw.agent.engine import compact as compact_mod
-from physiclaw.agent.engine import loop as loop_mod
-from physiclaw.agent.engine import memory as memory_mod
-from physiclaw.agent.engine import scratchpad
-from physiclaw.agent.engine.builtin_tool import LocalTool, build_registry
-from physiclaw.agent.engine.loop import (
+from entity.agent.engine import compact as compact_mod
+from entity.agent.engine import loop as loop_mod
+from entity.agent.engine import memory as memory_mod
+from entity.agent.engine import scratchpad
+from entity.agent.engine.builtin_tool import LocalTool, build_registry
+from entity.agent.engine.loop import (
     _advance,
     _call_producer,
     _dispatch_turn,
     drive,
     log_external_stop,
 )
-from physiclaw.agent.engine.provenance import PluginBinding
-from physiclaw.agent.engine.runspec import EngineRun
-from physiclaw.agent.engine.session import Session
-from physiclaw.agent.llm import producer as producer_mod
-from physiclaw.agent.llm.context_policy import CollapsePolicy
-from physiclaw.agent.llm.producer import CORRECTIVE_LIMIT
-from physiclaw.agent.runtime.sentinel import DONE, FAIL, IDLE, STUCK
-from physiclaw.agent.trace import Trace
-from physiclaw.common import config
-from physiclaw.common.provider_errors import ProviderError, ProviderTransientError
-from physiclaw.contract.dto import (
+from entity.agent.engine.provenance import PluginBinding
+from entity.agent.engine.runspec import EngineRun
+from entity.agent.engine.session import Session
+from entity.agent.llm import producer as producer_mod
+from entity.agent.llm.context_policy import CollapsePolicy
+from entity.agent.llm.producer import CORRECTIVE_LIMIT
+from entity.agent.runtime.sentinel import DONE, FAIL, IDLE, STUCK
+from entity.agent.trace import Trace
+from entity.common import config
+from entity.common.provider_errors import ProviderError, ProviderTransientError
+from entity.contract.dto import (
     AssistantMessage,
     FinishReason,
     OutputResultMessage,
     SystemMessage,
     UserMessage,
 )
-from physiclaw.contract.plugin import ProposedTurn
+from entity.contract.plugin import ProposedTurn
 from tests.timing_helpers import ManualTimeouts, wait_for
 
 # ---------- drive ----------
@@ -930,7 +930,7 @@ async def test_disabled_pitfalls_skip_close_gate_and_trajectory(
 @pytest.mark.asyncio
 async def test_loop_forces_pitfall_on_long_done(patched_loop_deps, monkeypatch) -> None:
     # A long DONE → force add_pitfall, then the re-issued close passes.
-    from physiclaw.agent.engine import pitfalls
+    from entity.agent.engine import pitfalls
 
     _floor0(monkeypatch)
     registry = _registry_with_pitfall()
@@ -1638,7 +1638,7 @@ async def test_plugin_turn_skips_model_gates_and_binds_dispatch(
     patched_loop_deps, mocker
 ) -> None:
     """The selected plugin owns dispatch; the next LLM turn is gated normally."""
-    from physiclaw.agent.engine import policy as policy_mod
+    from entity.agent.engine import policy as policy_mod
 
     seen_gate_turns: list[list[str]] = []
 
@@ -1739,7 +1739,7 @@ async def test_producer_trace_and_model_wire_log_are_separate(
     ]
     assert [e["producer"]["plugin_id"] for e in response_events] == [
         "conductor",
-        "physiclaw.llm",
+        "entity.llm",
     ]
     # The loop writes no usage event of its own (the provider does, per
     # call) — and a synthesized turn made no call.

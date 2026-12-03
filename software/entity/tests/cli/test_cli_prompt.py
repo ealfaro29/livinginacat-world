@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.cli.prompt` — the SYSTEM prompt / request dump.
+"""Tests for `entity.cli.prompt` — the SYSTEM prompt / request dump.
 
 The headline test (`test_cli_request_matches_engine_turn0`) runs the REAL
 engine for one turn with only MCP + provider mocked, captures the exact
@@ -25,13 +25,13 @@ from hypothesis import strategies as st
 from symlink_helpers import symlink_to
 from typer.testing import CliRunner
 
-from physiclaw.agent.engine import assemble as assemble_mod
-from physiclaw.agent.engine import engine as engine_mod
-from physiclaw.agent.engine.session import Session
-from physiclaw.agent.runtime.hook import Trigger
-from physiclaw.agent.runtime.sentinel import DONE
-from physiclaw.cli.prompt import prompt_app
-from physiclaw.contract.dto import (
+from entity.agent.engine import assemble as assemble_mod
+from entity.agent.engine import engine as engine_mod
+from entity.agent.engine.session import Session
+from entity.agent.runtime.hook import Trigger
+from entity.agent.runtime.sentinel import DONE
+from entity.cli.prompt import prompt_app
+from entity.contract.dto import (
     AssistantMessage,
     FinishReason,
     ImageBlock,
@@ -39,7 +39,7 @@ from physiclaw.contract.dto import (
     ToolCall,
     UserMessage,
 )
-from physiclaw.provider.chat.structured import decode_completion
+from entity.provider.chat.structured import decode_completion
 
 runner = CliRunner()
 
@@ -186,12 +186,12 @@ async def test_cli_request_matches_engine_turn0(schema_args, monkeypatch) -> Non
     monkeypatch.setattr(engine_mod, "Trace", lambda *_a, **_k: MagicMock())
     monkeypatch.setattr(engine_mod, "RawLog", lambda *_a, **_k: MagicMock())
     # CLI resolves the provider id from config; align it with the engine's.
-    monkeypatch.setattr("physiclaw.common.config.model_ref", lambda: "qwen/fake-model")
+    monkeypatch.setattr("entity.common.config.model_ref", lambda: "openai/fake-model")
 
     trigger = Trigger(description="phone screen changed", source="phone")
     await engine_mod._run_session(
         [trigger],
-        model_ref="qwen/fake-model",
+        model_ref="openai/fake-model",
         session=Session(),
     )
 
@@ -215,7 +215,7 @@ async def test_cli_request_matches_engine_turn0(schema_args, monkeypatch) -> Non
         + expected
         + "\n===== [TurnOutput schema] =====\n"
         + json.dumps(
-            assemble_mod.build_prompt_bundle("qwen", mcp_schemas=[]).catalog.schema,
+            assemble_mod.build_prompt_bundle("openai", mcp_schemas=[]).catalog.schema,
             ensure_ascii=True,
             indent=2,
         )
@@ -447,10 +447,10 @@ def test_prompt_cleanup_error_does_not_hide_write_error(schema_args, tmp_path, m
 
 @pytest.mark.parametrize(
     ("model", "provider"),
-    [("openai/example", "openai"), ("qwen/nested/model", "qwen")],
+    [("openai/example", "openai"), ("openai/nested/model", "openai")],
 )
 def test_prompt_uses_resolved_provider_id(schema_args, mocker, model, provider):
-    mocker.patch("physiclaw.common.config.model_ref", return_value=model)
+    mocker.patch("entity.common.config.model_ref", return_value=model)
     build = mocker.patch.object(
         assemble_mod,
         "build_prompt_bundle",
@@ -530,7 +530,7 @@ def test_prompt_save_writes_the_allocated_temporary_file(schema_args, tmp_path, 
 def test_prompt_invalid_model_preserves_previous_dump(
     schema_args, mocker, tmp_path, command, model
 ):
-    mocker.patch("physiclaw.common.config.model_ref", return_value=model)
+    mocker.patch("entity.common.config.model_ref", return_value=model)
     destination = tmp_path / "prompt.txt"
     destination.write_text("previous dump", encoding="utf-8")
 

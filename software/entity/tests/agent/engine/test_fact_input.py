@@ -22,26 +22,26 @@ from engine_fakes import (
 )
 from mcp.server.mcpserver import MCPServer
 
-from physiclaw.agent.engine import engine, mcp_tool
-from physiclaw.agent.engine.dispatch import dispatch
-from physiclaw.agent.engine.facts import FactualState
-from physiclaw.agent.engine.loop import _advance, drive
-from physiclaw.agent.engine.provenance import PluginBinding
-from physiclaw.agent.engine.session import Session
-from physiclaw.agent.runtime.hook import Trigger
-from physiclaw.agent.runtime.sentinel import DONE
-from physiclaw.common.verdict import MACRO_OK_META
-from physiclaw.contract.decision import ActionCandidate
-from physiclaw.contract.dto import (
+from entity.agent.engine import engine, mcp_tool
+from entity.agent.engine.dispatch import dispatch
+from entity.agent.engine.facts import FactualState
+from entity.agent.engine.loop import _advance, drive
+from entity.agent.engine.provenance import PluginBinding
+from entity.agent.engine.session import Session
+from entity.agent.runtime.hook import Trigger
+from entity.agent.runtime.sentinel import DONE
+from entity.common.verdict import MACRO_OK_META
+from entity.contract.decision import ActionCandidate
+from entity.contract.dto import (
     ImageBlock,
     ToolResultMessage,
     UserMessage,
 )
-from physiclaw.contract.observation import OBSERVATION_META, read_observation
-from physiclaw.contract.plugin import PluginServices, ProposedTurn
-from physiclaw.core.orchestration import GestureResult, ViewResult
-from physiclaw.core.server import tools as tools_mod
-from physiclaw.decision.plugin import DecisionPlugin
+from entity.contract.observation import OBSERVATION_META, read_observation
+from entity.contract.plugin import PluginServices, ProposedTurn
+from entity.core.orchestration import GestureResult, ViewResult
+from entity.core.server import tools as tools_mod
+from entity.decision.plugin import DecisionPlugin
 
 
 def tap_schema():
@@ -136,9 +136,9 @@ async def test_real_server_client_and_dispatch_preserve_a_single_view(
 def test_camera_quality_warning_cannot_become_eligible_decision_evidence(
     observation_blocks,
 ):
-    from physiclaw.contract.turn import ProgressSnapshot, ProgressStep
-    from physiclaw.core.vision.quality import QualityMonitor, QualityReport
-    from physiclaw.decision.context import project
+    from entity.contract.turn import ProgressSnapshot, ProgressStep
+    from entity.core.vision.quality import QualityMonitor, QualityReport
+    from entity.decision.context import project
 
     warning = QualityMonitor().observe(
         QualityReport(sharpness=1, clip_pct=0, median_luma=100, p99_luma=180)
@@ -181,7 +181,7 @@ async def test_four_pipeline_configurations_preserve_baseline_requests_and_actio
         "dt",
         SimpleNamespace(datetime=SimpleNamespace(now=lambda: stamp)),
     )
-    no_decision_api = mocker.patch("physiclaw.provider.make_decision_provider")
+    no_decision_api = mocker.patch("entity.provider.make_decision_provider")
 
     async def run_configuration(facts_enabled):
         requests = []
@@ -248,7 +248,7 @@ async def test_four_pipeline_configurations_preserve_baseline_requests_and_actio
 
         outcome = await engine.run(
             [Trigger(description="private task and semantic context")],
-            model_ref="fake/model",
+            model_ref="openai/model",
         )
 
         assert outcome.status == DONE
@@ -378,7 +378,7 @@ async def test_invalid_fact_proposal_yields_before_dispatch(
 
     result = await _advance(run, session, _turn_metadata())
 
-    assert result.binding.id == "physiclaw.llm" and result.message.tool_names() == [
+    assert result.binding.id == "entity.llm" and result.message.tool_names() == [
         "note",
         "peek",
     ]
@@ -451,7 +451,7 @@ async def test_fact_plugin_mutation_and_exception_preserve_llm_fallback(
 
 
 async def test_transport_retry_does_not_repeat_fact_arbitration(mocker):
-    from physiclaw.common.provider_errors import ProviderTransientError
+    from entity.common.provider_errors import ProviderTransientError
 
     plugin = SimpleNamespace(advance=mocker.AsyncMock(return_value=None))
     answer = _reply(None, {"peek": {}})
@@ -543,8 +543,8 @@ async def test_fact_action_uses_common_guards_and_remains_visible_to_llm(
 
 
 async def test_factual_view_precedes_llm_image_resizing(observation_blocks, mocker):
-    from physiclaw.common.config import CONFIG
-    from physiclaw.common.image import image_dimensions
+    from entity.common.config import CONFIG
+    from entity.common.image import image_dimensions
 
     blocks = observation_blocks()
     mocker.patch.object(CONFIG.compact, "max_image_edge_px", 60)
@@ -612,7 +612,7 @@ async def test_fact_plugin_lifecycle_failure_preserves_llm_and_closes_once(
         PluginBinding("decision", probe, "Decision"),
     )
 
-    outcome = await engine.run([Trigger(description="task")], model_ref="fake/model")
+    outcome = await engine.run([Trigger(description="task")], model_ref="openai/model")
 
     assert outcome.status == DONE
     assert isinstance(probe.session_setup.call_args.args[0], PluginServices)
@@ -682,7 +682,7 @@ async def test_result_observer_failure_records_one_actual_attempt(
 async def test_context_write_errors_never_expose_escaped_private_values(
     tool, arguments
 ):
-    from physiclaw.agent.engine.builtin_tool import build_registry
+    from entity.agent.engine.builtin_tool import build_registry
 
     registry = build_registry({})
     run = _mk_run(local_registry=registry, tool_schemas=_schemas(registry))

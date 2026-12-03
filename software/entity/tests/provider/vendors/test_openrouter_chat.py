@@ -5,11 +5,11 @@ from copy import deepcopy
 
 import pytest
 
-from physiclaw.common.provider_errors import (
+from entity.common.provider_errors import (
     ProviderPermanentError,
     ProviderTransientError,
 )
-from physiclaw.contract.dto import (
+from entity.contract.dto import (
     AssistantMessage,
     FinishReason,
     ImageBlock,
@@ -19,8 +19,8 @@ from physiclaw.contract.dto import (
     ToolResultMessage,
     UserMessage,
 )
-from physiclaw.contract.turn import TurnMetadata
-from physiclaw.provider import make_chat_provider, make_decision_provider
+from entity.contract.turn import TurnMetadata
+from entity.provider import make_chat_provider, make_decision_provider
 
 URL = "https://openrouter.ai/api/v1/chat/completions"
 MODEL = "qwen/chat-model"
@@ -40,7 +40,7 @@ MODEL = "qwen/chat-model"
 async def test_openai_cache_protocol_is_model_gated_and_preserves_moving_prefix(
     provider, model, explicit
 ):
-    from physiclaw.agent.engine.compact import drop_stale_screens
+    from entity.agent.engine.compact import drop_stale_screens
 
     instance = make_chat_provider("openrouter", model)
     history = [SystemMessage("Stable instructions"), UserMessage("Task")]

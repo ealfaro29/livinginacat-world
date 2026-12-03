@@ -4,7 +4,7 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from physiclaw.contract.turn import ProgressSnapshot, ProgressStep, TurnInput
+from entity.contract.turn import ProgressSnapshot, ProgressStep, TurnInput
 
 
 def test_progress_copies_steps_without_rewriting_text():

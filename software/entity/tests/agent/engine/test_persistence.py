@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from physiclaw.agent.engine import job_store, jobs, memory, pitfalls
+from entity.agent.engine import job_store, jobs, memory, pitfalls
 
 
 @pytest.mark.parametrize("operation", ["finish_job", "purge_job", "memory", "pitfalls"])

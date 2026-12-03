@@ -7,7 +7,7 @@ name = "sentient-entity"
 version = "0.11.5"
 description = "Entity by Sentient, an on-demand operator for the FT412 phone robot."
 license = "MIT"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "licenses/**/*"]
 readme = "README.md"
 requires-python = ">=3.12"
 authors = [{ name = "Qiao Qian", email = "qiaoqianda@gmail.com" }]
@@ -38,7 +38,7 @@ dependencies = [
     # StreamableHTTP sessions (GHSA-84m7-p3x7-pcfv).
     "mcp>=2.2,<3",
     # Direct import; [socks] pulls socksio so socks5:// proxies work
-    # (physiclaw.common.proxy rewrites Linux VPN clients' socks:// to socks5://).
+    # (entity.common.proxy rewrites Linux VPN clients' socks:// to socks5://).
     "httpx[socks]>=0.28.1,<0.29",
     # The MCP transport receives an httpx2 client; keep it on SDK 2's major.
     "httpx2>=2.12,<3",
@@ -56,7 +56,6 @@ dependencies = [
     # Per-character prompt styling and command recall on Windows/macOS/Linux.
     "prompt-toolkit>=3.0.52,<4",
     "tomlkit>=0.14,<0.15",
-    "anthropic>=0.97,<0.98",
     # MACRO.yml parsing. ruamel over PyYAML for YAML 1.2 semantics: unquoted
     # yes/no/on/off stay strings (macro guards match literal screen text, so
     # 1.1's implicit booleans would silently corrupt them).
@@ -68,11 +67,13 @@ dependencies = [
     # 1.3.1 includes the form parsing, URL, and Windows StaticFiles fixes.
     "starlette>=1.3.1,<2",
     "uvicorn>=0.42,<0.43",
+    "wsproto>=1.2,<2",
     # Public drain control keeps MCP SSE alive until the managed client exits.
     "sse-starlette>=3.3.3,<4",
 ]
 
 [project.urls]
+Repository = "https://github.com/ealfaro29/livinginacat-world"
 "Upstream project" = "https://github.com/physiclaw/PhysiClaw"
 
 [dependency-groups]
@@ -83,6 +84,8 @@ cad = [
     "shapely>=2.1.2,<3",
 ]
 dev = [
+    # Historical message fixtures are decoded by the test suite.
+    "anthropic>=0.97,<0.98",
     # Exercise the real package backend in offline packaging regression tests.
     {include-group = "build"},
     {include-group = "coverage"},
@@ -108,13 +111,17 @@ cad = {requires-python = ">=3.12,<3.15"}
 [tool.hatch.build.targets.sdist]
 # Do not descend into ignored test trees, caches, or generated hardware outputs.
 skip-excluded-dirs = true
+exclude = [
+    "/.test-tmp/", "/.uv-cache/", "/.uv-python/", "/.hypothesis/", "/.pytest_cache/",
+    "/.mypy_cache/", "/.ruff_cache/", "/.venv/", "/hardware/output/", "/data/",
+    "/dist/", "/private/", "/.env*", "/.dev.vars*",
+]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/physiclaw"]
+packages = ["src/entity"]
 
 [project.scripts]
-entity = "physiclaw.entity.cli:main"
-physiclaw = "physiclaw.cli:app"
+entity = "entity.entity.cli:main"
 
 [tool.ruff]
 # Exclude generated hardware diagnostic scripts from source checks.
@@ -146,13 +153,13 @@ ignore = [
 # This test's timeout argument is input data for the lifecycle API under test.
 "tests/cli/test_runtime_process.py" = ["ASYNC109"]
 # Native APIs use dynamic lookup so both platforms can type-check these files.
-"src/physiclaw/port/backends/**.py" = ["B009"]
+"src/entity/port/backends/**.py" = ["B009"]
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = [
     # These frozen dataclasses contain only immutable strings and integers.
-    "physiclaw.contract.plugin.TurnProducer",
-    "physiclaw.agent.llm.context_policy.CollapsePolicy",
+    "entity.contract.plugin.TurnProducer",
+    "entity.agent.llm.context_policy.CollapsePolicy",
 ]
 
 [tool.ruff.lint.flake8-tidy-imports]
@@ -162,7 +169,7 @@ ban-relative-imports = "all"
 # Baseline gate: mypy defaults plus untyped-def bodies and ignore hygiene.
 # Ratchet toward strict per-module (disallow_untyped_defs and friends) as
 # annotations fill in, rather than blanket-strict on a retrofit codebase.
-files = ["src/physiclaw", "hardware/port"]
+files = ["src/entity", "hardware/port"]
 python_version = "3.12"
 check_untyped_defs = true
 warn_unused_ignores = true
@@ -180,7 +187,7 @@ ignore_missing_imports = true
 # The first packages ratcheted to strict defs: every function is fully
 # annotated, so a driver's hooks (`conductor.drive.hooks`) and the walk's
 # states are checked, not trusted.
-module = ["physiclaw.conductor.*", "physiclaw.debug.*"]
+module = ["entity.conductor.*", "entity.debug.*"]
 disallow_untyped_defs = true
 disallow_incomplete_defs = true
 
@@ -198,12 +205,12 @@ asyncio_mode = "auto"
 
 [tool.coverage.run]
 branch = true
-source = ["src/physiclaw"]
+source = ["src/entity"]
 relative_files = true
 patch = ["subprocess"]
 omit = [
     # Child processes can start outside the checkout; keep the same scope.
-    "*/physiclaw/agent/runtime/__main__.py",
+    "*/entity/agent/runtime/__main__.py",
 ]
 
 [tool.coverage.report]

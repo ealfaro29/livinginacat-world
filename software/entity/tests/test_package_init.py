@@ -9,12 +9,12 @@ from pathlib import Path
 
 import pytest
 
-import physiclaw
+import entity
 
 
 def _load_package():
     spec = importlib.util.spec_from_file_location(
-        "_physiclaw_package_probe", physiclaw.__file__
+        "_entity_package_probe", entity.__file__
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -32,7 +32,7 @@ def test_package_version_matches_installed_distribution():
 def test_package_version_without_distribution_uses_local_fallback(mocker):
     mocker.patch(
         "importlib.metadata.version",
-        side_effect=importlib.metadata.PackageNotFoundError("physiclaw"),
+        side_effect=importlib.metadata.PackageNotFoundError("entity"),
     )
 
     package = _load_package()
@@ -53,7 +53,7 @@ def test_package_import_works_without_loading_hardware_stack():
     script = Path(__file__).parent / "data/package/lazy_import.py"
     env = {
         **os.environ,
-        "PYTHONPATH": str(Path(physiclaw.__file__).resolve().parents[1]),
+        "PYTHONPATH": str(Path(entity.__file__).resolve().parents[1]),
     }
 
     result = subprocess.run(
@@ -65,25 +65,25 @@ def test_package_import_works_without_loading_hardware_stack():
     )
 
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == physiclaw.__version__
+    assert result.stdout.strip() == entity.__version__
 
 
 def test_package_exposes_the_core_class_on_demand():
-    from physiclaw.core.orchestration import PhysiClaw as Core
+    from entity.core.orchestration import Entity as Core
 
     package = _load_package()
 
-    exported = package.PhysiClaw
+    exported = package.Entity
 
     assert exported is Core
-    assert package.__all__ == ["PhysiClaw", "__version__"]
+    assert package.__all__ == ["Entity", "__version__"]
 
 
-@pytest.mark.parametrize("name", ["missing", "physiclaw", "_private", "不存在"])
+@pytest.mark.parametrize("name", ["missing", "entity", "_private", "不存在"])
 def test_package_unknown_attribute_raises_attribute_error(name):
     package = _load_package()
 
     with pytest.raises(AttributeError) as exc:
         getattr(package, name)
 
-    assert str(exc.value) == f"module 'physiclaw' has no attribute {name!r}"
+    assert str(exc.value) == f"module 'entity' has no attribute {name!r}"

@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.engine.compact` — turn collapse + stub.
+"""Tests for `entity.agent.engine.compact` — turn collapse + stub.
 
 Covers:
   - placeholder constructors
@@ -15,7 +15,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.agent.engine.compact import (
+from entity.agent.engine.compact import (
     MEMORY_HEADER,
     MEMORY_INITIAL,
     SKILLS_HEADER,
@@ -36,9 +36,9 @@ from physiclaw.agent.engine.compact import (
     new_skills_placeholder,
     new_summary_placeholder,
 )
-from physiclaw.agent.llm.context_policy import CollapsePolicy
-from physiclaw.common.listing import LISTING_HEADER, ROW_RE, format_row, is_header
-from physiclaw.contract.dto import (
+from entity.agent.llm.context_policy import CollapsePolicy
+from entity.common.listing import LISTING_HEADER, ROW_RE, format_row, is_header
+from entity.contract.dto import (
     AssistantMessage,
     FinishReason,
     ImageBlock,
@@ -71,7 +71,7 @@ def test_new_skills_placeholder_initial() -> None:
 def test_new_memory_placeholder_falls_back_when_no_logs(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from physiclaw.agent.engine import memory
+    from entity.agent.engine import memory
 
     monkeypatch.setattr(memory, "load_recent_entries", lambda n: "")
 
@@ -81,7 +81,7 @@ def test_new_memory_placeholder_falls_back_when_no_logs(
 def test_new_memory_placeholder_pre_populates_when_logs_present(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from physiclaw.agent.engine import memory
+    from entity.agent.engine import memory
 
     monkeypatch.setattr(
         memory,
@@ -413,7 +413,7 @@ def test_collapse_old_turns_warns_when_slots_missing(
 
     msgs: list[Message] = [SystemMessage(content="s"), UserMessage(content="u")]
 
-    with caplog.at_level(logging.WARNING, logger="physiclaw.agent.engine.compact"):
+    with caplog.at_level(logging.WARNING, logger="entity.agent.engine.compact"):
         collapse_old_turns(
             msgs,
             policy=CollapsePolicy(first_at=10, keep=5, interval=10),
@@ -811,7 +811,7 @@ def test_stub_body_against_real_format_elements_output() -> None:
     formatter's output through `_stub_body`. The grammar itself lives in
     `common.listing` (one definition for composer and parser); this test
     keeps the behavioral round-trip honest."""
-    from physiclaw.common.listing import Element, format_elements
+    from entity.common.listing import Element, format_elements
 
     listing = format_elements(
         [
@@ -837,7 +837,7 @@ def test_stub_body_against_real_format_elements_output() -> None:
 
 
 def test_stub_body_real_formatter_icon_only_listing_drops_header() -> None:
-    from physiclaw.common.listing import Element, format_elements
+    from entity.common.listing import Element, format_elements
 
     listing = format_elements([Element(0, "icon", "", (0.1, 0.1, 0.2, 0.2), 0.95)])
 

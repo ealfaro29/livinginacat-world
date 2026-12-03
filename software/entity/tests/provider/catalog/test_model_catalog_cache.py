@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.provider.catalog.cache` — model-list cache.
+"""Tests for `entity.provider.catalog.cache` — model-list cache.
 
 Module-level `_DIR = paths.HOME / "discovered"` is captured at import
 time; the autouse `_dir_fixture` re-points it to a per-test directory
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from physiclaw.provider import discovery
+from entity.provider import discovery
 
 
 @pytest.fixture(autouse=True)
@@ -123,7 +123,7 @@ def test_save_swallows_oserror_and_logs_warning(
         discovery, "write_json_atomic", side_effect=OSError("disk full")
     )
 
-    with caplog.at_level(logging.WARNING, logger="physiclaw.provider.catalog.cache"):
+    with caplog.at_level(logging.WARNING, logger="entity.provider.catalog.cache"):
         # Must not raise.
         discovery.save("openai", [{"id": "gpt-5"}])
 
@@ -173,7 +173,7 @@ def test_load_returns_empty_and_logs_on_malformed_json(
     _dir_fixture.mkdir(parents=True)
     (_dir_fixture / "openai.json").write_text("{not valid json", encoding="utf-8")
 
-    with caplog.at_level(logging.WARNING, logger="physiclaw.provider.catalog.cache"):
+    with caplog.at_level(logging.WARNING, logger="entity.provider.catalog.cache"):
         out = discovery.load("openai")
 
     assert out == []
@@ -192,7 +192,7 @@ def test_load_returns_empty_and_logs_on_oserror(
     (_dir_fixture / "openai.json").write_text("{}", encoding="utf-8")
     mocker.patch.object(Path, "read_text", side_effect=OSError("permission denied"))
 
-    with caplog.at_level(logging.WARNING, logger="physiclaw.provider.catalog.cache"):
+    with caplog.at_level(logging.WARNING, logger="entity.provider.catalog.cache"):
         out = discovery.load("openai")
 
     assert out == []
@@ -226,7 +226,7 @@ def test_model_ids_returns_empty_set_when_no_cache() -> None:
 # ---------- import-time _DIR resolution ----------
 
 
-def test_dir_at_import_lives_under_paths_HOME(physiclaw_home: Path) -> None:
+def test_dir_at_import_lives_under_paths_HOME(entity_home: Path) -> None:
     # Reload the module to recompute `_DIR = paths.HOME / "discovered"`
     # against the per-test paths.HOME. Pin the literal "discovered"
     # subdir name — kills `"discovered"` ↔ `"XXdiscoveredXX"` and
@@ -235,5 +235,5 @@ def test_dir_at_import_lives_under_paths_HOME(physiclaw_home: Path) -> None:
 
     importlib.reload(discovery)
 
-    assert physiclaw_home / "discovered" == discovery._DIR
+    assert entity_home / "discovered" == discovery._DIR
     assert discovery._DIR.name == "discovered"

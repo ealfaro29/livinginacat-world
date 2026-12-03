@@ -238,7 +238,7 @@ def test_failed_regression_gate_blocks_build(preparation, monkeypatch):
 @pytest.mark.parametrize("probe", ["utf8", "cancellation"])
 def test_regression_gate_isolates_test_environment(tmp_path, monkeypatch, probe):
     marker = tmp_path / "release.cancel"
-    monkeypatch.setenv("PHYSICLAW_HW_CANCEL_FILE", str(marker))
+    monkeypatch.setenv("ENTITY_HW_CANCEL_FILE", str(marker))
     monkeypatch.setenv("PYTHONUTF8", "0")
     monkeypatch.setattr(scheme, "OUTPUT_DIR", tmp_path / "output")
     source = tmp_path / "utf8.txt"
@@ -731,8 +731,8 @@ def test_deploy_cannot_succeed_with_wrong_published_assets_or_tag(github, when, 
             asset["digest"] = "sha256:" + "0" * 64
 
     state[when] = mutate
-    # Exercise the actual deploy entry point and its exit status, not just a helper.
-    assert rel.main.__wrapped__(["deploy", "--version", VERSION]) == 1
+    with pytest.raises((rel.ReleaseError, subprocess.SubprocessError)):
+        rel.publish(VERSION)
     assert (DOCS_COMMAND in calls) == (when == "after_docs")
 
 
@@ -742,13 +742,14 @@ def test_unreadable_published_state_never_reports_success_or_triggers_docs(
 ):
     state, calls = github
     state["failure"] = failure
-    assert rel.main.__wrapped__(["deploy", "--version", VERSION]) == 1
+    with pytest.raises((rel.ReleaseError, subprocess.SubprocessError)):
+        rel.publish(VERSION)
     assert DOCS_COMMAND not in calls
 
 
 def test_deploy_success_requires_published_assets_tag_and_docs(github):
     state, calls = github
-    assert rel.main.__wrapped__(["deploy", "--version", VERSION]) == 0
+    rel.publish(VERSION)
     assert state["release"]["draft"] is False
     assert calls.count(DOCS_COMMAND) == 1
 
@@ -821,3 +822,14 @@ def test_preparation_retains_child_logs_once_before_cleanup(
         [event for event in events if event["event"] == "diagnostic_saved"]
     ) == 2 * len(preparation)
     assert events[-1]["status"] == ("failed" if failed else "success")
+
+
+@pytest.mark.parametrize("action", ["deploy", "publish"])
+def test_entity_checkout_has_only_local_hardware_release_commands(action, monkeypatch):
+    def unexpected(*args, **kwargs):
+        pytest.fail("Cannot dispatch a publishing command from the Entity checkout")
+
+    monkeypatch.setattr(rel, "publish", unexpected)
+    with pytest.raises(SystemExit) as error:
+        rel.main.__wrapped__([action, "--version", VERSION])
+    assert error.value.code == 2

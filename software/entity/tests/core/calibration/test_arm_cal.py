@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.calibration.arm_cal` — probe triangle,
+"""Tests for `entity.core.calibration.arm_cal` — probe triangle,
 grid fit, viewport-shift conversion, and the tilt diagnostic
 (`_tilt_from_affine`). `calibrate_arm` is driven by patching
 `arm_cal._tap_and_read` — the reference the loop actually looks up;
@@ -15,10 +15,10 @@ import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from physiclaw.core.bridge import CalibrationState
-from physiclaw.core.calibration import arm_cal as arm_cal_mod
-from physiclaw.core.calibration.arm_cal import _tilt_from_affine
-from physiclaw.core.calibration.transforms import ViewportShift
+from entity.core.bridge import CalibrationState
+from entity.core.calibration import arm_cal as arm_cal_mod
+from entity.core.calibration.arm_cal import _tilt_from_affine
+from entity.core.calibration.transforms import ViewportShift
 from tests.core.calibration.conftest import make_cal as _make_cal
 
 # ---------- _tilt_from_affine ----------

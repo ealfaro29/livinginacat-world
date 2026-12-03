@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from entity.cli.flash import FLASH_LAYOUT
 from firmware import firmware
-from physiclaw.cli.flash import FLASH_LAYOUT
 
 REPO = Path(__file__).resolve().parents[2]
 

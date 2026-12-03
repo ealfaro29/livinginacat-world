@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
 
-from physiclaw.core.calibration.parking import nearest_park, parking_positions
-from physiclaw.core.calibration.state import Calibration
-from physiclaw.core.orchestration.rig import HardwareRig
+from entity.core.calibration.parking import nearest_park, parking_positions
+from entity.core.calibration.state import Calibration
+from entity.core.orchestration.rig import HardwareRig
 
 # Portrait iPhone, X increases to the right. Bottom is negative work Y.
 AFFINE = np.array([[66.0, 0.0, -33.0], [0.0, -142.0, 71.0]])
@@ -72,7 +72,7 @@ def test_clearances_round_trip_and_reset_on_new_arm_fit():
 
 
 def test_front_park_leaves_the_full_iphone_clear_after_recalibration(tmp_path, mocker):
-    from physiclaw.core.calibration import state
+    from entity.core.calibration import state
 
     old = np.array([[64.408, -0.723, -31.842], [-0.995, -140.284, 70.640]])
     new = np.array([[64.316, -0.658, -31.829], [-1.177, -139.831, 70.504]])
@@ -89,7 +89,9 @@ def test_front_park_leaves_the_full_iphone_clear_after_recalibration(tmp_path, m
     rig._away_marker = tmp_path / "away"
     rig._arm = mocker.Mock()
     rig.install_arm_calibration(new)
-    assert rig.calibration.use_measured_travel(Calibration.saved_travel())
+    assert not rig.calibration.use_measured_travel(Calibration.saved_travel())
+    assert not rig.calibration.travel_limits
+    assert rig.calibration.use_measured_travel(prior, origin_shift=(0.0, 0.0))
     rig.arm.position.return_value = (-38.226, -70.501)
     assert rig.park() == marked["bottom-left"]
     rig.arm.rapid_to.assert_called_once_with(*marked["bottom-left"])

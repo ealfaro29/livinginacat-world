@@ -1,4 +1,4 @@
-"""Tests for `physiclaw playbooks check` — the pack report: the folder
+"""Tests for `entity playbooks check` — the pack report: the folder
 layout's strays and the prompt files no route reads are named, so an
 author never wonders why a file on disk does nothing."""
 
@@ -8,7 +8,7 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from physiclaw.cli import app
+from entity.cli import app
 
 runner = CliRunner()
 

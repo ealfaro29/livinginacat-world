@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.port.backends.windows` — Windows-specific helpers.
+"""Tests for `entity.port.backends.windows` — Windows-specific helpers.
 
 Most run on every platform with native calls mocked. Process-handle lifecycle
 regressions also exercise the real Windows API when available.
@@ -13,7 +13,7 @@ from unittest.mock import MagicMock, call
 
 import pytest
 
-from physiclaw.port.backends import windows
+from entity.port.backends import windows
 from tests.timing_helpers import PROCESS_TIMEOUT, WAIT_TIMEOUT
 
 

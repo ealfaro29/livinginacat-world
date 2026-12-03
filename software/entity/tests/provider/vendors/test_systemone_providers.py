@@ -9,22 +9,22 @@ from dataclasses import replace
 import httpx
 import pytest
 
-from physiclaw.common import config
-from physiclaw.common.model_ref import parse_model_ref
-from physiclaw.common.provider_errors import (
+from entity.common import config
+from entity.common.model_ref import parse_model_ref
+from entity.common.provider_errors import (
     ProviderConfigurationError,
     ProviderPermanentError,
     ProviderRequestError,
     ProviderTransientError,
 )
-from physiclaw.contract.decision import DecisionContext, DecisionElement
-from physiclaw.provider import (
+from entity.contract.decision import DecisionContext, DecisionElement
+from entity.provider import (
     make_chat_provider,
     make_decision_provider,
     provider_capabilities,
     provider_key_status,
 )
-from physiclaw.provider.decision import base as decision_base
+from entity.provider.decision import base as decision_base
 from tests.timing_helpers import wait_for
 
 ROUTES = [

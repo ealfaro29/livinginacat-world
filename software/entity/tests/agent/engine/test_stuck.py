@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.engine.stuck` — the engine's loop detectors.
+"""Tests for `entity.agent.engine.stuck` — the engine's loop detectors.
 
 Accepted mutation survivors: 42 presentation-only changes to warning prose
 or separators; 15 equivalents within the engine lifecycle: bounded history
@@ -17,8 +17,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.agent.engine import stuck
-from physiclaw.agent.engine.stuck import BLOCK_AT, WARN_AT, StuckGuard
+from entity.agent.engine import stuck
+from entity.agent.engine.stuck import BLOCK_AT, WARN_AT, StuckGuard
 
 BOX = [0.908, 0.526, 0.983, 0.562]  # the log's dead + stepper
 NEAR_BOX = [0.911, 0.527, 0.983, 0.562]  # re-transcription jitter, same target

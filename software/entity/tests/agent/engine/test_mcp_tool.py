@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.engine.mcp_tool` — MCP HTTP wrapper.
+"""Tests for `entity.agent.engine.mcp_tool` — MCP HTTP wrapper.
 
 The MCP transport (`streamable_http_client`) and `ClientSession` are
 both mocked with `AsyncMock`. Tests assert the public-surface
@@ -16,8 +16,8 @@ import pytest
 from mcp import MCPError
 from mcp.types import INTERNAL_ERROR, INVALID_REQUEST, ImageContent, TextContent
 
-from physiclaw.agent.engine import mcp_tool
-from physiclaw.agent.runtime.stopping import stop_event
+from entity.agent.engine import mcp_tool
+from entity.agent.runtime.stopping import stop_event
 
 
 @pytest.fixture(autouse=True)
@@ -30,8 +30,8 @@ def _reset_singleton(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture(autouse=True)
 def _no_real_server_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Strip PHYSICLAW_SERVER so the URL construction tests start clean."""
-    monkeypatch.delenv("PHYSICLAW_SERVER", raising=False)
+    """Strip ENTITY_SERVER so the URL construction tests start clean."""
+    monkeypatch.delenv("ENTITY_SERVER", raising=False)
 
 
 # ---------- URL construction ----------
@@ -44,7 +44,7 @@ def test_default_url_is_localhost_8048() -> None:
 
 
 def test_url_uses_environment_override(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("PHYSICLAW_SERVER", "http://other.host:9999")
+    monkeypatch.setenv("ENTITY_SERVER", "http://other.host:9999")
 
     c = mcp_tool.McpClient()
 
@@ -54,7 +54,7 @@ def test_url_uses_environment_override(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_url_uses_constructor_base_url_over_env(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("PHYSICLAW_SERVER", "http://env.host")
+    monkeypatch.setenv("ENTITY_SERVER", "http://env.host")
 
     c = mcp_tool.McpClient(base_url="http://explicit.host:1234")
 
@@ -477,7 +477,7 @@ async def test_close_mcp_logs_warning_on_aclose_exception(
     bad_stack.aclose = mocker.AsyncMock(side_effect=RuntimeError("nope"))
     mcp_tool._stack = bad_stack
 
-    with caplog.at_level(logging.WARNING, logger="physiclaw.agent.engine.mcp_tool"):
+    with caplog.at_level(logging.WARNING, logger="entity.agent.engine.mcp_tool"):
         await mcp_tool.close_mcp()
 
     assert any(

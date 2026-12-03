@@ -18,10 +18,10 @@ from html.parser import HTMLParser
 
 import pytest
 
+from entity.common.terminal import ANSI_RE
 from hardware.documents import BuildError
 from hardware.documents.sourcing import urls
 from hardware.scheme import REPO_ROOT
-from physiclaw.common.terminal import ANSI_RE
 from tests.terminal_helpers import terminal_process
 
 NOW = datetime(2026, 10, 22, 9, tzinfo=UTC)
@@ -766,7 +766,7 @@ def test_shared_history_is_locked_across_output_directories(tmp_path):
     command = [sys.executable, "-m", "hardware", "url", "--state", str(path)]
     env = {
         **os.environ,
-        "PHYSICLAW_HW_OUTPUT": str(tmp_path / "other-output"),
+        "ENTITY_HW_OUTPUT": str(tmp_path / "other-output"),
         "PYTHONUTF8": "0",
         "PYTHONIOENCODING": "cp1252:strict",
     }
@@ -838,7 +838,7 @@ sys.exit(result)
         columns=240,
         env={
             **os.environ,
-            "PHYSICLAW_HW_OUTPUT": str(tmp_path / "output"),
+            "ENTITY_HW_OUTPUT": str(tmp_path / "output"),
             "NO_COLOR": "1",
             "PYTHONIOENCODING": "utf-8",
         },
@@ -913,7 +913,7 @@ def test_real_make_target_automatically_records_marketplaces_and_rotates(
             cwd=REPO_ROOT,
             env={
                 **os.environ,
-                "PHYSICLAW_HW_OUTPUT": str(tmp_path / "output"),
+                "ENTITY_HW_OUTPUT": str(tmp_path / "output"),
                 "PYTHONUTF8": "0",
                 "PYTHONIOENCODING": f"{encoding}:strict",
             },

@@ -25,7 +25,7 @@ def read_interrupts(loop=None, *, release=None) -> None:
     This pipe belongs to the test harness. The managed runtime still receives
     its real, separate stdin EOF from the application parent during shutdown.
     """
-    from physiclaw.port import processes as process_port
+    from entity.port import processes as process_port
 
     process_port.prepare_managed_runtime()
 
@@ -43,10 +43,10 @@ def read_interrupts(loop=None, *, release=None) -> None:
 
 
 def child(base: str, mode: str) -> None:
-    from physiclaw.agent.engine import engine, mcp_tool
-    from physiclaw.agent.runtime import launcher, runtime
-    from physiclaw.agent.runtime.hook import Trigger
-    from physiclaw.agent.runtime.stopping import stop_event
+    from entity.agent.engine import engine, mcp_tool
+    from entity.agent.runtime import launcher, runtime
+    from entity.agent.runtime.hook import Trigger
+    from entity.agent.runtime.stopping import stop_event
 
     if mode == "unresponsive":
         print("CHILD_UNRESPONSIVE", flush=True)
@@ -120,11 +120,11 @@ def parent(port: int, mode: str, listeners: list[socket.socket]) -> None:
     from starlette.responses import JSONResponse
     from starlette.routing import Route
 
-    from physiclaw.cli.runtime_process import ManagedRuntime
-    from physiclaw.common import logger
-    from physiclaw.core import server as core_server
+    from entity.cli.runtime_process import ManagedRuntime
+    from entity.common import logger
+    from entity.core import server as core_server
 
-    server_mod = importlib.import_module("physiclaw.cli.server")
+    server_mod = importlib.import_module("entity.cli.server")
 
     mcp = MCPServer("shutdown-test")
     ready = mode not in {"not-ready", "unconfigured"}
@@ -235,10 +235,10 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
     if sys.argv[3] == "unconfigured":
         for name in list(os.environ):
-            if name.endswith("_API_KEY") or name == "PHYSICLAW_MODEL":
+            if name.endswith("_API_KEY") or name == "ENTITY_MODEL":
                 os.environ.pop(name)
     else:
-        os.environ["PHYSICLAW_MODEL"] = "openai/test"
+        os.environ["ENTITY_MODEL"] = "openai/test"
         os.environ["OPENAI_API_KEY"] = "synthetic-test-key"
     if sys.argv[1] == "child":
         child(sys.argv[2], sys.argv[3])

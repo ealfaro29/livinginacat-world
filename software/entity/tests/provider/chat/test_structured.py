@@ -6,9 +6,9 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.contract.dto import AssistantMessage, FinishReason, ToolCall
-from physiclaw.contract.structured import OutputSpec
-from physiclaw.provider.chat.structured import decode_completion, strict_json
+from entity.contract.dto import AssistantMessage, FinishReason, ToolCall
+from entity.contract.structured import OutputSpec
+from entity.provider.chat.structured import decode_completion, strict_json
 
 
 @pytest.mark.parametrize(

@@ -14,7 +14,7 @@ import uvicorn
 
 from tests.timing_helpers import WAIT_TIMEOUT, ManualTimeouts, wait_for
 
-server_mod = importlib.import_module("physiclaw.cli.server")
+server_mod = importlib.import_module("entity.cli.server")
 
 
 @pytest.fixture

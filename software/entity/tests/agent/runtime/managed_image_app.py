@@ -7,9 +7,9 @@ from pathlib import Path
 
 
 async def main():
-    from physiclaw.agent.hooks import poll
-    from physiclaw.agent.runtime import launcher
-    from physiclaw.common.image import image_dimensions
+    from entity.agent.hooks import poll
+    from entity.agent.runtime import launcher
+    from entity.common.image import image_dimensions
 
     # Neither startup hooks nor launcher imports may warm up the native stack
     # before _run_runtime gets a chance to exercise its actual startup order.

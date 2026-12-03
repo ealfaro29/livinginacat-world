@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.cli.flash` — FluidNC firmware flashing command.
+"""Tests for `entity.cli.flash` — FluidNC firmware flashing command.
 
 The firmware download is mocked with an in-memory zip and esptool runs are
 intercepted at the streaming runner, so no network or serial hardware is touched.
@@ -25,7 +25,7 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from typer.testing import CliRunner
 
-flash_mod = importlib.import_module("physiclaw.cli.flash")
+flash_mod = importlib.import_module("entity.cli.flash")
 
 app = typer.Typer()
 app.command()(flash_mod.flash)
@@ -389,7 +389,7 @@ def test_flash_dry_run_previews_images_without_using_board(mocker, port_args, er
             [
                 "No USB serial port detected.",
                 "Check the 12 V power supply, USB data cable, and CH340 driver.",
-                "Retry: physiclaw flash",
+                "Retry: entity flash",
             ],
         ),
         (
@@ -397,8 +397,8 @@ def test_flash_dry_run_previews_images_without_using_board(mocker, port_args, er
             [
                 "Multiple USB serial ports detected.",
                 "Select the MKS DLC32 port:",
-                "physiclaw flash --port COM12",
-                "physiclaw flash --port COM13",
+                "entity flash --port COM12",
+                "entity flash --port COM13",
             ],
         ),
     ],
@@ -410,7 +410,7 @@ def test_flash_port_selection_failure_stops_before_download(
 ):
     download = mocker.patch.object(flash_mod, "http_get")
     run_spy = mocker.patch.object(flash_mod, "_run_esptool")
-    mocker.patch("physiclaw.core.hardware.grbl.candidate_ports", return_value=ports)
+    mocker.patch("entity.core.hardware.grbl.candidate_ports", return_value=ports)
 
     result = runner.invoke(app, ["--erase"] if erase else [])
 
@@ -428,7 +428,7 @@ def test_flash_detects_board_before_downloading_and_flashing(mocker, erase):
     _mock_download(mocker)
     calls = mocker.Mock()
     detect = mocker.patch(
-        "physiclaw.core.hardware.grbl.candidate_ports",
+        "entity.core.hardware.grbl.candidate_ports",
         return_value=["/dev/cu.usbserial-A"],
     )
     run_spy = mocker.patch.object(flash_mod, "_run_esptool")
@@ -564,7 +564,7 @@ def test_flash_success_points_to_testdrive(mocker) -> None:
     result = runner.invoke(app, ["--port", "/dev/cu.usbserial-X"])
 
     assert result.exit_code == 0
-    assert "physiclaw testdrive" in result.output
+    assert "entity testdrive" in result.output
 
 
 def test_flash_esptool_failure_exits_with_power_hint(mocker) -> None:
@@ -682,14 +682,14 @@ class _Console(io.StringIO):
 def test_flash_runs_with_portable_terminal_output(
     mocker, monkeypatch, encoding, tty, native_color, env, colored
 ):
-    from physiclaw.common import terminal
+    from entity.common import terminal
 
     _mock_download(mocker)
     process = mocker.patch.object(
         flash_mod, "_run_esptool", side_effect=_replay_esptool
     )
     monkeypatch.setattr(logging.getLogger(), "handlers", [])
-    for name in ("NO_COLOR", "PHYSICLAW_LOG_FORMAT", "PHYSICLAW_LOG_COMPONENTS"):
+    for name in ("NO_COLOR", "ENTITY_LOG_FORMAT", "ENTITY_LOG_COMPONENTS"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("TERM", "xterm-256color")
     for name, value in env.items():
@@ -707,17 +707,17 @@ def test_flash_runs_with_portable_terminal_output(
     process.assert_called_once()
     assert stderr.getvalue() == ""
     assert "Done" in stdout.getvalue()
-    assert "physiclaw testdrive" in stdout.getvalue()
+    assert "entity testdrive" in stdout.getvalue()
     assert stdout.getvalue().count("verified") == 5
     assert ("\x1b[" in stdout.getvalue()) is colored
-    assert "PhysiClaw" in stdout.getvalue()
+    assert "Entity" in stdout.getvalue()
 
 
 @pytest.mark.parametrize("port", ["COM12", "/dev/cu.usbserial-A", "/dev/ttyUSB0"])
 def test_flash_detects_platform_ports_and_preserves_unicode_paths(
     mocker, tmp_path, port
 ):
-    from physiclaw.core.hardware import grbl
+    from entity.core.hardware import grbl
 
     _mock_download(mocker)
     root = tmp_path / "固件 files"

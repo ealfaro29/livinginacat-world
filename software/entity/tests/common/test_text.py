@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.common.text` — UTF-8 (+ LF) text I/O helpers."""
+"""Tests for `entity.common.text` — UTF-8 (+ LF) text I/O helpers."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from physiclaw.common.text import (
+from entity.common.text import (
     append_line,
     append_text,
     iter_jsonl,

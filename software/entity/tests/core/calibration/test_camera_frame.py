@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.calibration.camera_frame` — rotation pick.
+"""Tests for `entity.core.calibration.camera_frame` — rotation pick.
 
 `_pick_rotation_from_markers` branches on the relative positions of the
 blue UP / red RIGHT blob centroids; each branch (and both missing-marker
@@ -14,8 +14,8 @@ import cv2
 import numpy as np
 import pytest
 
-from physiclaw.core.calibration import camera_frame as camera_frame_mod
-from physiclaw.core.calibration.camera_frame import (
+from entity.core.calibration import camera_frame as camera_frame_mod
+from entity.core.calibration.camera_frame import (
     _pick_rotation_from_markers,
     calibrate_camera_frame,
 )
@@ -53,7 +53,7 @@ def test_pick_rotation_from_markers_no_rotation(mocker) -> None:
         ]
     )
     mocker.patch(
-        "physiclaw.core.calibration.camera_frame.find_largest_hsv_blob",
+        "entity.core.calibration.camera_frame.find_largest_hsv_blob",
         side_effect=lambda *a, **kw: next(blob_calls),
     )
 
@@ -73,7 +73,7 @@ def test_pick_rotation_from_markers_90_clockwise(mocker) -> None:
         ]
     )
     mocker.patch(
-        "physiclaw.core.calibration.camera_frame.find_largest_hsv_blob",
+        "entity.core.calibration.camera_frame.find_largest_hsv_blob",
         side_effect=lambda *a, **kw: next(blob_calls),
     )
 
@@ -92,7 +92,7 @@ def test_pick_rotation_from_markers_180(mocker) -> None:
         ]
     )
     mocker.patch(
-        "physiclaw.core.calibration.camera_frame.find_largest_hsv_blob",
+        "entity.core.calibration.camera_frame.find_largest_hsv_blob",
         side_effect=lambda *a, **kw: next(blob_calls),
     )
 
@@ -111,7 +111,7 @@ def test_pick_rotation_from_markers_90_counterclockwise(mocker) -> None:
         ]
     )
     mocker.patch(
-        "physiclaw.core.calibration.camera_frame.find_largest_hsv_blob",
+        "entity.core.calibration.camera_frame.find_largest_hsv_blob",
         side_effect=lambda *a, **kw: next(blob_calls),
     )
 
@@ -130,7 +130,7 @@ def test_pick_rotation_from_markers_raises_when_red_missing(mocker) -> None:
         ]
     )
     mocker.patch(
-        "physiclaw.core.calibration.camera_frame.find_largest_hsv_blob",
+        "entity.core.calibration.camera_frame.find_largest_hsv_blob",
         side_effect=lambda *a, **kw: next(blob_calls),
     )
 
@@ -141,7 +141,7 @@ def test_pick_rotation_from_markers_raises_when_red_missing(mocker) -> None:
 def test_pick_rotation_from_markers_raises_when_marker_missing(mocker) -> None:
     """First _find_marker call returns None → RuntimeError."""
     mocker.patch(
-        "physiclaw.core.calibration.camera_frame.find_largest_hsv_blob",
+        "entity.core.calibration.camera_frame.find_largest_hsv_blob",
         return_value=None,
     )
 
@@ -168,7 +168,7 @@ def test_calibrate_camera_frame_returns_diagnostic_dict(
 ) -> None:
     import logging
 
-    from physiclaw.common.log_style import ConsoleFilter, TaggedFormatter
+    from entity.common.log_style import ConsoleFilter, TaggedFormatter
 
     mocker.patch.object(camera_frame_mod.time, "sleep")
     cam = MagicMock()
@@ -203,7 +203,7 @@ def test_calibrate_camera_frame_returns_diagnostic_dict(
     assert out["coverage"] == 0.9
     cal.set_phase.assert_called_once_with("markers")
     console_filter = ConsoleFilter(verbose=False)
-    formatter = TaggedFormatter("physiclaw", False, verbose=False)
+    formatter = TaggedFormatter("entity", False, verbose=False)
     lines = [
         formatter.format(record)
         for record in caplog.records

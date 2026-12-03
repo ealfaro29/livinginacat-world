@@ -2,10 +2,10 @@
 
 import pytest
 
-from physiclaw.agent.engine import assemble, compact
-from physiclaw.agent.engine.session import Session
-from physiclaw.agent.llm.context_policy import CollapsePolicy
-from physiclaw.contract.dto import (
+from entity.agent.engine import assemble, compact
+from entity.agent.engine.session import Session
+from entity.agent.llm.context_policy import CollapsePolicy
+from entity.contract.dto import (
     AssistantMessage,
     FinishReason,
     SystemMessage,
@@ -115,7 +115,7 @@ def test_collapsing_history_keeps_the_first_surviving_scratchpad_copy():
 
 
 def test_provider_native_replay_blocks_are_untouched():
-    from physiclaw.provider.chat.anthropic_compat import _assistant_blocks
+    from entity.provider.chat.anthropic_compat import _assistant_blocks
 
     message = turn(2, "A")[0]
     blocks = [

@@ -12,8 +12,8 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from physiclaw.core.server import net
-from physiclaw.core.server.net import wait_for_port
+from entity.core.server import net
+from entity.core.server.net import wait_for_port
 
 
 def _probe(mocker, *, failures=0, latency=0):

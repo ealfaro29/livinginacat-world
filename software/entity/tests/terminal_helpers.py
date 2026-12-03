@@ -11,7 +11,7 @@ import sys
 import time
 from contextlib import contextmanager
 
-from physiclaw.common.terminal import ANSI_RE
+from entity.common.terminal import ANSI_RE
 from tests.timing_helpers import PROCESS_TIMEOUT, WAIT_TIMEOUT
 
 

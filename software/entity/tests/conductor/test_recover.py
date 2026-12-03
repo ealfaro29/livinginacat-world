@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.conductor.walk.recover` — declared recovery's policy:
+"""Tests for `entity.conductor.walk.recover` — declared recovery's policy:
 the page's declared hand, the budget that bounds it, the money that bars
 it, the tool call a hand becomes, and the counts a walk keeps."""
 
@@ -6,10 +6,10 @@ from __future__ import annotations
 
 import pytest
 
-from physiclaw.conductor.spec.limits import MAX_RECOVER_ACTIONS
-from physiclaw.conductor.spec.model import DoNode, RecoverHand, Recovery
-from physiclaw.conductor.spec.pages import Landmark
-from physiclaw.conductor.walk import recover
+from entity.conductor.spec.limits import MAX_RECOVER_ACTIONS
+from entity.conductor.spec.model import DoNode, RecoverHand, Recovery
+from entity.conductor.spec.pages import Landmark
+from entity.conductor.walk import recover
 
 HAND = RecoverHand(tool="go_back")
 RECOVERY = Recovery(covered=HAND, elsewhere=HAND, tries=2)

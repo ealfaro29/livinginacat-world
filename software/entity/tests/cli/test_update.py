@@ -20,14 +20,14 @@ from freezegun import freeze_time
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from physiclaw.common import config, paths
+from entity.common import config, paths
 
-up = importlib.import_module("physiclaw.cli.update")
+up = importlib.import_module("entity.cli.update")
 
 
 @pytest.fixture(autouse=True)
 def update_env(monkeypatch):
-    monkeypatch.delenv("PHYSICLAW_DISABLE_UPDATE_CHECK", raising=False)
+    monkeypatch.delenv("ENTITY_DISABLE_UPDATE_CHECK", raising=False)
     monkeypatch.delenv("CI", raising=False)
     monkeypatch.setattr(config, "CONFIG", config.Config())
     monkeypatch.setattr(up, "_pkg_version", "1.0.0")
@@ -36,7 +36,7 @@ def update_env(monkeypatch):
 @pytest.fixture
 def boundary(mocker):
     state = SimpleNamespace(
-        stdout="physiclaw v1.0.0\n- physiclaw\n",
+        stdout="sentient-entity v1.0.0\n- entity\n",
         query_code=0,
         query_error=None,
         warm_code=0,
@@ -66,11 +66,11 @@ def boundary(mocker):
         return io.BytesIO(json.dumps(state.response).encode())
 
     state.which = mocker.patch(
-        "physiclaw.cli.update.shutil.which", return_value="/fake/uv"
+        "entity.cli.update.shutil.which", return_value="/fake/uv"
     )
-    state.process = mocker.patch("physiclaw.cli.update.subprocess.run", side_effect=run)
+    state.process = mocker.patch("entity.cli.update.subprocess.run", side_effect=run)
     state.http = mocker.patch(
-        "physiclaw.cli._update_check.urllib.request.urlopen", side_effect=fetch
+        "entity.cli._update_check.urllib.request.urlopen", side_effect=fetch
     )
     return state
 
@@ -113,7 +113,7 @@ def threads(mocker):
             self.started = True
             self.target()
 
-    mocker.patch("physiclaw.cli.update.threading.Thread", Thread)
+    mocker.patch("entity.cli.update.threading.Thread", Thread)
     return instances
 
 
@@ -122,7 +122,7 @@ def test_update_command_only_prints_manual_upgrade_instructions(boundary, capsys
 
     assert (
         capsys.readouterr().out
-        == "To update, stop the server and run:\n\n    uv tool upgrade physiclaw\n"
+        == "To update, stop the server and run:\n\n    uv tool upgrade sentient-entity\n"
     )
     boundary.process.assert_not_called()
     boundary.http.assert_not_called()
@@ -138,9 +138,9 @@ def test_update_command_only_prints_manual_upgrade_instructions(boundary, capsys
         ("CI", "1"),
         ("CI", " TRUE "),
         ("CI", "yes"),
-        ("PHYSICLAW_DISABLE_UPDATE_CHECK", "1"),
-        ("PHYSICLAW_DISABLE_UPDATE_CHECK", " TRUE "),
-        ("PHYSICLAW_DISABLE_UPDATE_CHECK", "yes"),
+        ("ENTITY_DISABLE_UPDATE_CHECK", "1"),
+        ("ENTITY_DISABLE_UPDATE_CHECK", " TRUE "),
+        ("ENTITY_DISABLE_UPDATE_CHECK", "yes"),
     ],
 )
 def test_disabled_hooks_do_not_start_work(
@@ -181,7 +181,7 @@ def test_false_environment_switch_does_not_disable_notification(
 ):
     _marker()
     monkeypatch.setenv("CI", value)
-    monkeypatch.setenv("PHYSICLAW_DISABLE_UPDATE_CHECK", value)
+    monkeypatch.setenv("ENTITY_DISABLE_UPDATE_CHECK", value)
 
     with caplog.at_level(logging.INFO, logger=up.__name__):
         up.notify_staged_update()
@@ -226,7 +226,7 @@ def test_regression_notify_unreadable_marker_cannot_abort_startup(boundary, mock
     marker = _marker()
     mocker.patch("pathlib.Path.stat", _deny_marker_stat(marker))
     mocker.patch(
-        "physiclaw.cli.update.read_text",
+        "entity.cli.update.read_text",
         side_effect=PermissionError("marker inaccessible"),
     )
 
@@ -273,10 +273,10 @@ def test_missing_uv_keeps_marker_and_skips_network(boundary, hook):
     [
         "",
         "ruff v1.0\n- ruff\n",
-        "physiclaw\n",
-        "physiclaw 1.0.0\n",
-        "physiclaw-other v1.0.0\n",
-        "- physiclaw\n",
+        "entity\n",
+        "entity 1.0.0\n",
+        "entity-other v1.0.0\n",
+        "- entity\n",
     ],
 )
 @pytest.mark.parametrize("hook", [up.notify_staged_update, up.maybe_stage_update])
@@ -325,15 +325,15 @@ def test_notify_accepts_uv_tool_lines_with_whitespace(
     boundary, caplog, spaces, version
 ):
     marker = _marker()
-    boundary.stdout = f"ruff v1.0\n{spaces}physiclaw{spaces}v{'.'.join(map(str, version))}{spaces}\n- physiclaw\n"
+    boundary.stdout = f"ruff v1.0\n{spaces}sentient-entity{spaces}v{'.'.join(map(str, version))}{spaces}\n- entity\n"
     boundary.calls.clear()
     caplog.clear()
 
     with caplog.at_level(logging.INFO, logger=up.__name__):
         up.notify_staged_update()
 
-    assert "physiclaw 1.1.0 available (you're on 1.0.0)" in caplog.text
-    assert "stop the server and run `uv tool upgrade physiclaw`" in caplog.text
+    assert "entity 1.1.0 available (you're on 1.0.0)" in caplog.text
+    assert "stop the server and run `uv tool upgrade sentient-entity`" in caplog.text
     assert marker.exists()
     boundary.which.assert_called_with("uv")
     assert boundary.calls == [
@@ -417,7 +417,7 @@ def test_stage_new_release_warms_separate_environment_then_records_it(boundary, 
                 "run",
                 "--refresh",
                 "--from",
-                "physiclaw==1.1.0",
+                "sentient-entity==1.1.0",
                 "python",
                 "-c",
                 "pass",
@@ -435,7 +435,7 @@ def test_stage_new_release_warms_separate_environment_then_records_it(boundary, 
         "staged_at": "2026-10-15T01:00:00+00:00",
     }
     assert _version_cache()["latest_version"] == "1.1.0"
-    assert "physiclaw 1.1.0 staged for the next startup's notice" in caplog.text
+    assert "entity 1.1.0 staged for the next startup's notice" in caplog.text
 
 
 @pytest.mark.parametrize(
@@ -484,7 +484,7 @@ def test_background_stage_runs_as_named_daemon(boundary, threads):
     assert len(threads) == 1
     assert threads[0].started is True
     assert threads[0].daemon is True
-    assert threads[0].name == "physiclaw-stage-update"
+    assert threads[0].name == "entity-stage-update"
     assert (
         json.loads((paths.cache_dir() / "update.json").read_text(encoding="utf-8"))[
             "version"
@@ -498,7 +498,7 @@ def test_regression_thread_start_failure_does_not_abort_server(
     boundary, mocker, caplog
 ):
     mocker.patch(
-        "physiclaw.cli.update.threading.Thread.start",
+        "entity.cli.update.threading.Thread.start",
         side_effect=RuntimeError("can't start new thread"),
     )
 

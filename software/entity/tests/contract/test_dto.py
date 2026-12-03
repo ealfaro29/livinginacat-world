@@ -1,4 +1,4 @@
-"""Contract tests for `physiclaw.contract.dto`.
+"""Contract tests for `entity.contract.dto`.
 
 Covers what the engine relies on: frozen-ness of immutable DTOs,
 default-factory isolation on AssistantMessage, the `ToolResult` legacy
@@ -21,7 +21,7 @@ import typing
 
 import pytest
 
-from physiclaw.contract.dto import (
+from entity.contract.dto import (
     AssistantMessage,
     FinishReason,
     ImageBlock,

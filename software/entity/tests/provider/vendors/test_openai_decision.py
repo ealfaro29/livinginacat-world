@@ -8,14 +8,14 @@ from dataclasses import replace
 import httpx
 import pytest
 
-from physiclaw.common.provider_errors import (
+from entity.common.provider_errors import (
     ProviderPermanentError,
     ProviderRequestError,
     ProviderTransientError,
 )
-from physiclaw.contract.dto import UserMessage
-from physiclaw.provider import make_chat_provider, make_decision_provider
-from physiclaw.provider.decision import base as decision_base
+from entity.contract.dto import UserMessage
+from entity.provider import make_chat_provider, make_decision_provider
+from entity.provider.decision import base as decision_base
 
 URL = "https://api.openai.com/v1/decisions"
 CHAT_URL = "https://api.openai.com/v1/responses"

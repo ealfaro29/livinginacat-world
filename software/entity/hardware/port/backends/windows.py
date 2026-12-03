@@ -13,7 +13,7 @@ from typing import Any, BinaryIO, TextIO
 from hardware.port.backends._win32 import own_process as own_process
 
 CANCELLATION_MARKER_REQUIRED = True
-_HANDLE_ENV = "PHYSICLAW_HW_LOCK_HANDLE"
+_HANDLE_ENV = "ENTITY_HW_LOCK_HANDLE"
 # Popen runs from several worker threads. Serialize the short inheritability
 # window so one spawn cannot restore a handle flag during another spawn.
 _SPAWN_LOCK = Lock()

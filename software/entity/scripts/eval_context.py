@@ -31,7 +31,7 @@ from unittest.mock import patch
 
 
 def restore_images(value, session: Path):
-    from physiclaw.contract.wire import image_ref
+    from entity.contract.wire import image_ref
 
     if isinstance(value, list):
         return [restore_images(v, session) for v in value]
@@ -60,7 +60,7 @@ def restore_images(value, session: Path):
 
 def load_catalog(session: Path):
     """Rebuild the production decoder from the recorded logical schema."""
-    from physiclaw.agent.engine.output import ActionCatalog
+    from entity.agent.engine.output import ActionCatalog
 
     with (session / "model.jsonl").open(encoding="utf-8") as stream:
         schema = next(
@@ -135,7 +135,7 @@ def load_case(case: dict):
 
 
 def grade(completion, case):
-    from physiclaw.contract.decision import decision_json
+    from entity.contract.decision import decision_json
 
     if completion.failure is not None:
         return [f"{completion.failure.kind}: {completion.failure.message}"]
@@ -168,8 +168,8 @@ def contains_box(value, bbox):
 
 
 async def evaluate(args):
-    from physiclaw.contract.decision import decision_json
-    from physiclaw.provider import make_chat_provider
+    from entity.contract.decision import decision_json
+    from entity.provider import make_chat_provider
 
     cases = json.loads(args.cases.read_text(encoding="utf-8"))
     prepared = []

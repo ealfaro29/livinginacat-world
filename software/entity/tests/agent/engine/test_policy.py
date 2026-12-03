@@ -1,4 +1,4 @@
-"""Unit tests for `physiclaw.agent.engine.policy` — the policy objects in
+"""Unit tests for `entity.agent.engine.policy` — the policy objects in
 isolation. Their loop-visible behavior (rejection mechanics, blocked
 ToolResults, appended advisories) is covered through `test_loop.py` and
 `test_dispatch.py`; this file owns the judgment edges that don't need a loop.
@@ -14,13 +14,13 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from physiclaw.agent import layout
-from physiclaw.agent.engine import policy as policy_mod
-from physiclaw.agent.engine import scratchpad
-from physiclaw.agent.engine.provenance import PluginBinding
-from physiclaw.agent.engine.session import Session
-from physiclaw.common.config import CONFIG
-from physiclaw.contract.dto import AssistantMessage, FinishReason, ToolCall, Usage
+from entity.agent import layout
+from entity.agent.engine import policy as policy_mod
+from entity.agent.engine import scratchpad
+from entity.agent.engine.provenance import PluginBinding
+from entity.agent.engine.session import Session
+from entity.common.config import CONFIG
+from entity.contract.dto import AssistantMessage, FinishReason, ToolCall, Usage
 
 
 def _asst(tool_calls: list[ToolCall]) -> AssistantMessage:
@@ -347,7 +347,7 @@ def test_memory_cue_scan_keeps_field_boundaries_and_deduplicates_turns() -> None
 
 
 def test_memory_cue_scan_skipped_when_disabled(monkeypatch) -> None:
-    from physiclaw.common import config
+    from entity.common import config
 
     # The knob is wired through default_policies (the single CONFIG read).
     monkeypatch.setattr(config.CONFIG.engine, "memory_cue_enabled", False)
@@ -540,7 +540,7 @@ def test_all_producers_are_blocked_from_rerunning_aborted_macros() -> None:
     # Display metadata cannot bypass an installed execution guard.
     from types import SimpleNamespace
 
-    from physiclaw.agent.engine.dispatch import _run_guards
+    from entity.agent.engine.dispatch import _run_guards
 
     session = Session()
     session.failed_macros.add("taobao/buy.app")
@@ -602,7 +602,7 @@ def test_plan_guard_applies_to_every_producer() -> None:
     # An installed execution guard has the same effect for every slot.
     from types import SimpleNamespace
 
-    from physiclaw.agent.engine.dispatch import _run_guards
+    from entity.agent.engine.dispatch import _run_guards
 
     gate = policy_mod.PlanGate(layout_incomplete=False, required_after=0)
     session = Session()

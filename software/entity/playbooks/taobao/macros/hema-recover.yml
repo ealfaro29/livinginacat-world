@@ -2,7 +2,7 @@ kind: macro
 schema: 1
 name: hema-recover
 description: back to the 盒马 storefront home — close the promo card it opens under, else pop one screen
-# Disabled until rehearsed on YOUR device: physiclaw macros run taobao/hema-recover
+# Disabled until rehearsed on YOUR device: entity macros run taobao/hema-recover
 enabled: false
 steps:
   # The card's ✕ is an icon under its button (开心收下 / 立即抢购); the

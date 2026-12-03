@@ -9,7 +9,7 @@ a single folder it may be absent.
 
     wechat/       WeChat, recorded on an English-system iPhone
 
-Install one: `physiclaw playbooks install playbooks/channel/wechat
+Install one: `entity playbooks install playbooks/channel/wechat
 --set CONTACT=<your thread title>`. A second IM installs beside it.
 Calibrated geometry is kept per IM (`learned/pages/channel-wechat.json`).
-A new IM starts from `physiclaw playbooks init channel/<im>`.
+A new IM starts from `entity playbooks init channel/<im>`.

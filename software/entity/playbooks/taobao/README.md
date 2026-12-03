@@ -32,7 +32,7 @@ tab) and the 闪购 search, where the store's card comes first.
 
 Recorded on an iPhone with the system in English and Taobao in
 Chinese. The pack's pages (`home`, `results`, `buysheet`, `paid`) are
-declared by anchors only; run `physiclaw playbooks pages calibrate
+declared by anchors only; run `entity playbooks pages calibrate
 taobao` on your phone so one OCR miss does not read a page unknown.
 
 ## Rehearsal
@@ -46,7 +46,7 @@ that entry's own `macros/` and is written bare there:
 `hema-buy/macros/{back,open-cart,settle}.yml`,
 `buy-together/macros/nudge.yml`, `tmall-buy/macros/open-tmall.yml`
 (`hema-buy`'s `settle` is 盒马's, the pack's is the other storefronts').
-Each ships disabled and needs `physiclaw macros run taobao/<name>` —
+Each ships disabled and needs `entity macros run taobao/<name>` —
 an entry's is `taobao/<entry>.<name>` — on your device before a playbook
 that uses it is live.
 

@@ -1,4 +1,4 @@
-"""Tests for `physiclaw playbooks install` — template packs copied into
+"""Tests for `entity playbooks install` — template packs copied into
 the user home VERBATIM (tokens stay in the files), placeholder values
 recorded once in `playbooks/placeholders.yml`, disabled state preserved."""
 
@@ -10,9 +10,9 @@ import pytest
 from symlink_helpers import symlink_to
 from typer.testing import CliRunner
 
-from physiclaw.cli import app
-from physiclaw.common import paths
-from physiclaw.common.placeholders import (
+from entity.cli import app
+from entity.common import paths
+from entity.common.placeholders import (
     PLACEHOLDER_VALUES_FILENAME,
     placeholder_values,
 )
@@ -72,7 +72,7 @@ def test_install_copies_verbatim_and_records_the_value(template: Path) -> None:
 def test_installed_macro_resolves_from_the_values_file(template: Path) -> None:
     # The end-to-end contract: parsers fill <<TOKEN>>s at load, so the
     # verbatim copy parses to the VALUE.
-    from physiclaw.macros import store
+    from entity.macros import store
 
     _install(template, "--set", "CONTACT=Alice")
 
@@ -92,7 +92,7 @@ def test_install_prompts_for_missing_placeholders(template: Path) -> None:
 
 
 def test_install_skips_the_prompt_when_a_value_exists(template: Path) -> None:
-    from physiclaw.common.placeholders import write_placeholder_values
+    from entity.common.placeholders import write_placeholder_values
 
     write_placeholder_values({"CONTACT": "Carol"})
 
@@ -180,7 +180,7 @@ def test_regression_invalid_pack_cannot_replace_previous_install(template):
 def test_regression_copy_failure_preserves_pack_and_placeholder_values(
     template, mocker
 ):
-    from physiclaw.common import text
+    from entity.common import text
 
     marker = _installed(template)
     values_path = paths.playbooks_dir() / PLACEHOLDER_VALUES_FILENAME

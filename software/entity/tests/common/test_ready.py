@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.common.ready` — the shared /api/status ready check."""
+"""Tests for `entity.common.ready` — the shared /api/status ready check."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import httpx
 import pytest
 import respx
 
-from physiclaw.common import ready
+from entity.common import ready
 
 BASE = "http://test.host:8048"
 

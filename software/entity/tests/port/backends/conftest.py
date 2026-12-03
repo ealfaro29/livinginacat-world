@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from physiclaw.port.backends import uvc
+from entity.port.backends import uvc
 
 
 class UsbBus:

@@ -17,7 +17,11 @@ class FakeMcp:
     """Records every (path, methods, handler) registered via custom_route."""
 
     def __init__(self) -> None:
+        self.remote_socket = None
         self.routes: list[tuple[str, tuple[str, ...], Any]] = []
+
+    def register_remote_socket(self, fn):
+        self.remote_socket = fn
 
     def custom_route(self, path: str, methods: list[str]):
         def deco(fn):

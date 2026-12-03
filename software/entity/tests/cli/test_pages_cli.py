@@ -12,11 +12,11 @@ import pytest
 from mcp import MCPError
 from typer.testing import CliRunner
 
-from physiclaw.cli import pages
-from physiclaw.common import paths
-from physiclaw.common.listing import LISTING_HEADER
-from physiclaw.conductor.bench import corpus
-from physiclaw.conductor.load import prints
+from entity.cli import pages
+from entity.common import paths
+from entity.common.listing import LISTING_HEADER
+from entity.conductor.bench import corpus
+from entity.conductor.load import prints
 
 runner = CliRunner()
 LISTING = f'{LISTING_HEADER}\n0 [text] "综合" [0.1,0.1,0.2,0.12] 0.90'
@@ -94,7 +94,7 @@ class PeekClient:
 @pytest.fixture
 def client(mocker):
     client = PeekClient()
-    mocker.patch("physiclaw.agent.engine.mcp_tool.McpClient", return_value=client)
+    mocker.patch("entity.agent.engine.mcp_tool.McpClient", return_value=client)
     return client
 
 
@@ -233,7 +233,7 @@ def test_live_connect_failure_prints_start_hint(client):
 
     assert result.exit_code == 1
     assert "server unavailable" in result.output
-    assert "physiclaw mcp" in result.output
+    assert "entity mcp" in result.output
     assert client.events == ["enter"]
 
 

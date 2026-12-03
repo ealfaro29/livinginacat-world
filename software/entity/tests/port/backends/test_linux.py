@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.port.backends.linux`.
+"""Tests for `entity.port.backends.linux`.
 
 The module only imports stdlib, so it imports and runs on any host — the
 OS calls (`shutil.which`, `subprocess`) are mocked so nothing actually
@@ -12,7 +12,7 @@ from unittest.mock import MagicMock, call
 
 import pytest
 
-from physiclaw.port.backends import linux
+from entity.port.backends import linux
 
 
 def test_regression_aim_viewer_tries_next_after_launch_failure(mocker) -> None:

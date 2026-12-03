@@ -4,9 +4,9 @@ from dataclasses import replace
 
 import pytest
 
-from physiclaw.contract.decision import DecisionContext, DecisionElement
-from physiclaw.contract.observation import read_observation
-from physiclaw.decision.policy import (
+from entity.contract.decision import DecisionContext, DecisionElement
+from entity.contract.observation import read_observation
+from entity.decision.policy import (
     CONSERVATIVE_PROMPT,
     REVIEW_TOOLS,
     question_profile,

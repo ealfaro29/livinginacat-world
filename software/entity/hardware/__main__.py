@@ -17,7 +17,6 @@ corresponding generator:
     uv run            python -m hardware drawing    [--pdf] [--lang …]        extrusion tech drawing (cut & drill)
     uv run --group cad python -m hardware release prepare --version X.Y       build a verified local release bundle
     uv run            python -m hardware release verify --version X.Y        verify a prepared bundle
-    uv run            python -m hardware release publish --version X.Y       publish the verified bundle via a draft
 
 Geometry commands need ``--group cad`` (build123d); ``check`` and the manual,
 sourcing and drawing builders are standard-library only. Run all commands from the

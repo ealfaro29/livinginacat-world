@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.provider.vendors.google.chat`.
+"""Tests for `entity.provider.vendors.google.chat`.
 
 GoogleChatProvider extends OpenAICompatibleProvider with shim-specific
 quirks: image_url isn't allowed in role:tool, and tool_calls require
@@ -13,8 +13,8 @@ from types import SimpleNamespace
 import pytest
 import respx
 
-from physiclaw.common.provider_errors import ProviderTransientError
-from physiclaw.contract.dto import (
+from entity.common.provider_errors import ProviderTransientError
+from entity.contract.dto import (
     AssistantMessage,
     FinishReason,
     ImageBlock,
@@ -25,9 +25,9 @@ from physiclaw.contract.dto import (
     Usage,
     UserMessage,
 )
-from physiclaw.provider.chat.history import NO_CACHE_MARKERS
-from physiclaw.provider.chat.wire import tool_result_with_user_images
-from physiclaw.provider.vendors.google.chat import (
+from entity.provider.chat.history import NO_CACHE_MARKERS
+from entity.provider.chat.wire import tool_result_with_user_images
+from entity.provider.vendors.google.chat import (
     _SIG_BYPASS,
     GoogleChatProvider,
     _extract_thought_signature,
@@ -361,7 +361,7 @@ def test_parse_response_preserves_existing_google_vendor_extra(
         vendor_extra={"google": {"other_key": "kept"}},
     )
     mocker.patch(
-        "physiclaw.provider.chat.openai_compat.OpenAICompatibleProvider._parse_response",
+        "entity.provider.chat.openai_compat.OpenAICompatibleProvider._parse_response",
         return_value=base_msg,
     )
 

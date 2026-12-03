@@ -5,16 +5,16 @@ from dataclasses import replace
 
 import pytest
 
-from physiclaw.common.verdict import MACRO_OK_META
-from physiclaw.contract.observation import read_observation
-from physiclaw.contract.turn import (
+from entity.common.verdict import MACRO_OK_META
+from entity.contract.observation import read_observation
+from entity.contract.turn import (
     ActionEvent,
     ProgressSnapshot,
     ProgressStep,
     TurnInput,
     TurnMetadata,
 )
-from physiclaw.decision.context import project
+from entity.decision.context import project
 
 
 def event(sequence, tool, *, arguments=None, **kwargs):

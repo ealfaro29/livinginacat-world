@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.engine.job_store` — durable job model.
+"""Tests for `entity.agent.engine.job_store` — durable job model.
 
 Two infrastructure pieces:
 
@@ -59,8 +59,8 @@ from freezegun import freeze_time
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.agent.engine import job_store
-from physiclaw.agent.engine.job_store import (
+from entity.agent.engine import job_store
+from entity.agent.engine.job_store import (
     KIND_PERIODIC,
     NEVER,
     STATUS_CANCEL,
@@ -1074,7 +1074,7 @@ def test_purge_stale_logs_summary_when_jobs_are_purged(
 
     import logging
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.agent.engine.job_store"):
+    with caplog.at_level(logging.INFO, logger="entity.agent.engine.job_store"):
         with freeze_time("2026-04-28T00:00"):
             purge_stale(p)
 

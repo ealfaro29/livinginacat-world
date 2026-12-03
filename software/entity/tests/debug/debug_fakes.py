@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from physiclaw.common import paths
+from entity.common import paths
 
 
 def write_channel_pages(anchors: tuple[str, ...] = ("MyChat",)) -> None:

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from physiclaw.conductor.load.install import read_template
+from entity.conductor.load.install import read_template
 
 
 @pytest.fixture

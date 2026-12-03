@@ -14,7 +14,7 @@ async function poll() {
     if (response.status === 410) { query = "start"; code.textContent = "—"; delay = 250; }
     else if (response.ok) {
       const data = await response.json();
-      if (data.linked) { location.replace("/iphone?lang=" + (es ? "es" : "en")); return; }
+      if (data.linked) { location.replace((code.dataset.next || "/iphone") + "?lang=" + (es ? "es" : "en")); return; }
       code.textContent = data.code.slice(0, 4) + " " + data.code.slice(4);
       message.textContent = "";
       query = "status";

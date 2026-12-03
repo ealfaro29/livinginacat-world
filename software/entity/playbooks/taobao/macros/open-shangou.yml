@@ -2,7 +2,7 @@ kind: macro
 schema: 1
 name: open-shangou
 description: the home feed's 闪购外卖 tab — the door to 淘宝闪购 and to 天猫超市's store
-# Disabled until rehearsed on YOUR device: physiclaw macros run taobao/open-shangou
+# Disabled until rehearsed on YOUR device: entity macros run taobao/open-shangou
 enabled: false
 steps:
   # The feed can still be rendering right after `launch` (a read that

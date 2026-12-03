@@ -7,12 +7,12 @@ from __future__ import annotations
 import pytest
 from conductor_fakes import CHANNEL_OPEN, write_pack, write_playbook
 
-from physiclaw.common import paths
-from physiclaw.conductor.load import pack as pb
-from physiclaw.conductor.route import playbook
-from physiclaw.conductor.spec.live import disabled_macros
-from physiclaw.conductor.spec.model import PlaybookError
-from physiclaw.conductor.spec.pack import qualified_inline
+from entity.common import paths
+from entity.conductor.load import pack as pb
+from entity.conductor.route import playbook
+from entity.conductor.spec.live import disabled_macros
+from entity.conductor.spec.model import PlaybookError
+from entity.conductor.spec.pack import qualified_inline
 
 VALID = """\
 kind: entry
@@ -287,7 +287,7 @@ def test_do_must_be_followed_by_its_landing_page() -> None:
 def test_route_declared_page_reaches_the_pack() -> None:
     # A waypoint carrying anchors DECLARES the page — the matcher sees
     # it through every door (load_pack merges route declarations).
-    from physiclaw.conductor.load import prints
+    from entity.conductor.load import prints
 
     text = _mutate(
         "  - page: app.pages.results\n",
@@ -483,7 +483,7 @@ def test_ask_reply_words_are_declared(old, new, fragment) -> None:
 
 
 def test_inline_recovery_branches_have_distinct_dispatch_names() -> None:
-    from physiclaw.conductor.walk.recover import action
+    from entity.conductor.walk.recover import action
 
     text = """kind: entry
 schema: 1
@@ -643,8 +643,8 @@ def test_scan_of_a_walkless_pack_is_empty() -> None:
 
 def test_scaffolded_ios_pack_parses_clean() -> None:
     # The OS-state pack: declarations only — no playbooks, no macros.
-    from physiclaw.conductor.load import scaffold
-    from physiclaw.conductor.spec import conventions
+    from entity.conductor.load import scaffold
+    from entity.conductor.spec import conventions
 
     root = scaffold.init_pack(conventions.IOS_APP)
 
@@ -654,7 +654,7 @@ def test_scaffolded_ios_pack_parses_clean() -> None:
 
 
 def test_scaffolded_pack_parses_clean() -> None:
-    from physiclaw.conductor.load import scaffold
+    from entity.conductor.load import scaffold
 
     # The real scaffold, whole: manifest, README, the example playbook
     # folder with its README, the example pack macro.
@@ -948,7 +948,7 @@ def _channel_pack():
 
 
 def test_the_boot_parses_with_its_activate_step_last() -> None:
-    from physiclaw.conductor.spec.model import SelectNode
+    from entity.conductor.spec.model import SelectNode
 
     spec = playbook.parse_playbook(BOOT, "boot", _channel_pack())
 
@@ -1094,7 +1094,7 @@ def test_the_boot_select_takes_think_too() -> None:
 
 
 def _prompt_lints(text: str) -> list[str]:
-    from physiclaw.conductor.route import lints
+    from entity.conductor.route import lints
 
     pack = _pack()
     spec = playbook.parse_playbook(text, "buy", pack)
@@ -1161,7 +1161,7 @@ def test_check_names_a_context_entry_the_prompt_never_names() -> None:
 
 
 def test_check_names_a_model_step_that_leaves_think_unsaid() -> None:
-    from physiclaw.conductor.route import lints
+    from entity.conductor.route import lints
 
     pack = _pack()
     spec = playbook.parse_playbook(VALID, "buy", pack)
@@ -1178,7 +1178,7 @@ def test_check_names_a_model_step_that_leaves_think_unsaid() -> None:
 
 
 def test_an_ask_takes_think_too() -> None:
-    from physiclaw.conductor.spec.model import AskNode
+    from entity.conductor.spec.model import AskNode
 
     def ask_of(text: str) -> AskNode:
         return next(
@@ -1280,7 +1280,7 @@ def test_on_fail_takes_only_its_two_words() -> None:
 
 
 def test_check_names_a_payment_ask_that_leaves_on_fail_unsaid() -> None:
-    from physiclaw.conductor.route import lints
+    from entity.conductor.route import lints
 
     pack = _pack()
     unsaid = playbook.parse_playbook(VALID, "buy", pack)
@@ -1295,7 +1295,7 @@ def test_check_names_a_payment_ask_that_leaves_on_fail_unsaid() -> None:
 
 
 def test_check_names_a_payment_ask_that_leaves_denied_unsaid() -> None:
-    from physiclaw.conductor.route import lints
+    from entity.conductor.route import lints
 
     pack = _pack()
     unsaid = playbook.parse_playbook(VALID, "buy", pack)
@@ -1331,7 +1331,7 @@ def test_denied_is_a_message_with_the_ask_refs() -> None:
 
 
 def test_only_the_payment_ask_is_told_when_on_fail_is_unsaid() -> None:
-    from physiclaw.conductor.route import lints
+    from entity.conductor.route import lints
 
     pack = _pack()
     text = VALID.replace(
@@ -1354,7 +1354,7 @@ def test_only_the_payment_ask_is_told_when_on_fail_is_unsaid() -> None:
 def test_check_names_a_stop_once_money_may_have_moved() -> None:
     # A stop at or after the payment move — on the move, or on the page
     # it must land on — is legal and worth a second look.
-    from physiclaw.conductor.route import lints
+    from entity.conductor.route import lints
 
     pack = _pack()
     text = (VALID + PAY_TAIL).replace(
@@ -1419,7 +1419,7 @@ def test_the_same_grant_twice_is_named_without_its_body() -> None:
 def test_a_macro_reads_its_recorded_taps_for_the_guards() -> None:
     # What both guards judge a macro by — its labels at parse, its boxes
     # on the live screen — read off the one macro the walk dispatches.
-    from physiclaw.macros.model import MacroTap
+    from entity.macros.model import MacroTap
 
     pack = _pack()
 
@@ -1429,8 +1429,8 @@ def test_a_macro_reads_its_recorded_taps_for_the_guards() -> None:
 
 
 def test_never_tap_takes_a_reading_a_list_or_a_label_with_a_band() -> None:
-    from physiclaw.common.bbox import BANDS
-    from physiclaw.conductor.spec.pages import AnchorDecl
+    from entity.common.bbox import BANDS
+    from entity.conductor.spec.pages import AnchorDecl
 
     text = _mutate(
         "    tools: [tap, scroll]\n",

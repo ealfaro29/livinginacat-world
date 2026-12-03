@@ -17,18 +17,18 @@ from engine_fakes import (
     _turn_metadata,
 )
 
-from physiclaw.agent.engine.loop import _advance, drive
-from physiclaw.agent.engine.provenance import PluginBinding
-from physiclaw.agent.engine.session import Session
-from physiclaw.agent.runtime.sentinel import DONE
-from physiclaw.common.provider_errors import ProviderTransientError
-from physiclaw.contract.dto import (
+from entity.agent.engine.loop import _advance, drive
+from entity.agent.engine.provenance import PluginBinding
+from entity.agent.engine.session import Session
+from entity.agent.runtime.sentinel import DONE
+from entity.common.provider_errors import ProviderTransientError
+from entity.contract.dto import (
     AssistantMessage,
     OutputResultMessage,
     ToolResultMessage,
     UserMessage,
 )
-from physiclaw.contract.plugin import ProposedTurn
+from entity.contract.plugin import ProposedTurn
 
 
 async def test_slots_and_llm_retries_share_metadata_without_sharing_contexts(mocker):
@@ -198,9 +198,9 @@ async def test_llm_resumes_after_twenty_plugin_turns_with_independent_contexts(m
 
 
 async def test_provider_envelope_id_is_not_reused_for_internal_dispatch(mocker):
-    from physiclaw.agent.engine import assemble
-    from physiclaw.agent.llm.context_policy import CollapsePolicy
-    from physiclaw.agent.runtime.hook import Trigger
+    from entity.agent.engine import assemble
+    from entity.agent.llm.context_policy import CollapsePolicy
+    from entity.agent.runtime.hook import Trigger
 
     reply = _reply(
         {"summary": "checkpoint", "scratchpad": "banked"},
@@ -262,9 +262,9 @@ async def test_provider_envelope_id_is_not_reused_for_internal_dispatch(mocker):
 
 
 async def test_fresh_plugin_receipts_reach_llm_before_compaction(mocker):
-    from physiclaw.agent.engine import assemble
-    from physiclaw.agent.llm.context_policy import CollapsePolicy
-    from physiclaw.agent.runtime.hook import Trigger
+    from entity.agent.engine import assemble
+    from entity.agent.llm.context_policy import CollapsePolicy
+    from entity.agent.runtime.hook import Trigger
 
     initial = assemble.build_initial_messages([Trigger(description="resume")], "system")
     previous = _reply({"summary": "earlier summary"}, {"peek": {}})
@@ -334,7 +334,7 @@ async def test_wire_log_keeps_corrective_replies_without_duplicate_acceptance():
         if call.args[0]["event"] == "response"
     ]
     assert len(accepted) == 1 and accepted[0]["producer"] == {
-        "plugin_id": "physiclaw.llm"
+        "plugin_id": "entity.llm"
     }
     assert accepted[0]["turn"] == 0
 
@@ -343,10 +343,10 @@ async def test_plugin_usage_is_stamped_with_current_host_turn():
     import json
     import time
 
-    from physiclaw.agent.trace import Trace
-    from physiclaw.agent.trace.store import Images
-    from physiclaw.common import paths
-    from physiclaw.provider.chat.base import BaseChatProvider
+    from entity.agent.trace import Trace
+    from entity.agent.trace.store import Images
+    from entity.common import paths
+    from entity.provider.chat.base import BaseChatProvider
 
     trace = Trace("plugin-usage", images=Images("plugin-usage"))
     account = SimpleNamespace(usage_sink=trace, ref="fake/micro")

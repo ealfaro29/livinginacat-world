@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.hardware.grbl` — serial-port GRBL detection.
+"""Tests for `entity.core.hardware.grbl` — serial-port GRBL detection.
 
 `serial.tools.list_ports.comports()` and `serial.Serial` are mocked
 so tests don't touch real hardware.
@@ -9,8 +9,8 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-from physiclaw.core.hardware import grbl
-from physiclaw.core.hardware.grbl import (
+from entity.core.hardware import grbl
+from entity.core.hardware.grbl import (
     GRBL_BAUDRATE,
     candidate_ports,
     detect_grbl,

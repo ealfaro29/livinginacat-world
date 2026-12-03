@@ -9,17 +9,17 @@ import pytest
 import respx
 from freezegun import freeze_time
 
-from physiclaw.agent.engine import assemble, builtin_tool, loop, policy
-from physiclaw.agent.engine.provenance import PluginBinding
-from physiclaw.agent.engine.runspec import EngineRun, Settings
-from physiclaw.agent.engine.session import Session
-from physiclaw.agent.llm.context_policy import CollapsePolicy, context_policy_for
-from physiclaw.agent.llm.producer import LLMProducer, retry_delay
-from physiclaw.agent.runtime.hook import Trigger
-from physiclaw.common.provider_errors import ProviderTransientError
-from physiclaw.contract.dto import AssistantMessage, OutputResultMessage, UserMessage
-from physiclaw.contract.turn import ActionEvent, TurnInput, TurnMetadata
-from physiclaw.provider.services.registry import provider_class
+from entity.agent.engine import assemble, builtin_tool, loop, policy
+from entity.agent.engine.provenance import PluginBinding
+from entity.agent.engine.runspec import EngineRun, Settings
+from entity.agent.engine.session import Session
+from entity.agent.llm.context_policy import CollapsePolicy, context_policy_for
+from entity.agent.llm.producer import LLMProducer, retry_delay
+from entity.agent.runtime.hook import Trigger
+from entity.common.provider_errors import ProviderTransientError
+from entity.contract.dto import AssistantMessage, OutputResultMessage, UserMessage
+from entity.contract.turn import ActionEvent, TurnInput, TurnMetadata
+from entity.provider.services.registry import provider_class
 from tests.support.provider_responses import response
 
 VENDORS = [
@@ -78,7 +78,7 @@ def closing():
 
 @pytest.fixture
 def harness(monkeypatch, mocker, observation_blocks, mcp_schemas):
-    from physiclaw.agent import layout
+    from entity.agent import layout
 
     mocker.patch.object(layout, "is_learned", return_value=True)
 
@@ -121,7 +121,7 @@ def harness(monkeypatch, mocker, observation_blocks, mcp_schemas):
             if collapse
             else context_policy_for(vendor),
         )
-        run.plugins = (PluginBinding("physiclaw.llm", producer, "LLM"),)
+        run.plugins = (PluginBinding("entity.llm", producer, "LLM"),)
         return adapter, run, session, producer, sink
 
     return make
@@ -446,7 +446,7 @@ async def test_retry_after_controls_host_wait(harness, monkeypatch, vendor, mode
     async def sleep(delay):
         delays.append(delay)
 
-    monkeypatch.setattr("physiclaw.agent.llm.producer.asyncio.sleep", sleep)
+    monkeypatch.setattr("entity.agent.llm.producer.asyncio.sleep", sleep)
     respx.route(method="POST").mock(
         side_effect=[
             rate_limit(vendor, 7),
@@ -493,7 +493,7 @@ async def test_retry_sleep_cannot_start_a_request_after_deadline(harness, monkey
     async def oversleep(delay):
         run.deadline = time.monotonic() - 1
 
-    monkeypatch.setattr("physiclaw.agent.llm.producer.asyncio.sleep", oversleep)
+    monkeypatch.setattr("entity.agent.llm.producer.asyncio.sleep", oversleep)
     route = respx.route(method="POST").mock(
         side_effect=[
             rate_limit("deepseek", 1),
@@ -582,7 +582,7 @@ async def test_continuation_preserves_actions_and_state(harness, vendor, model):
 async def test_compaction_preserves_loaded_artifacts_and_signed_replies(
     harness, mocker, tmp_path, vendor, model
 ):
-    from physiclaw.agent.engine import memory, skill
+    from entity.agent.engine import memory, skill
 
     procedure = skill.Skill(
         "fixture",
@@ -664,7 +664,7 @@ def count_images(value):
 
 
 def test_backoff_caps_and_respects_server_minimum(monkeypatch):
-    monkeypatch.setattr("physiclaw.agent.llm.producer.random.uniform", lambda a, b: b)
+    monkeypatch.setattr("entity.agent.llm.producer.random.uniform", lambda a, b: b)
     assert retry_delay(ProviderTransientError("busy"), 1, 5) == 5.5
     assert retry_delay(ProviderTransientError("busy"), 2, 5) == 11
     assert retry_delay(ProviderTransientError("busy"), 20, 5) == 60

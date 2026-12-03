@@ -1,4 +1,4 @@
-"""Tests for `physiclaw debug` — the one-command debug runner: task
+"""Tests for `entity debug` — the one-command debug runner: task
 seeding + staged replies, the armed wake, the reset, and the
 server-start path (no live server → become one, in debug mode). An
 autouse stub fakes a live server so no test ever starts a real one.
@@ -19,13 +19,13 @@ from hypothesis import strategies as st
 from symlink_helpers import symlink_to
 from typer.testing import CliRunner
 
-from physiclaw.agent.hooks.debug import wake_path
-from physiclaw.cli import app
-from physiclaw.cli.debug import debug
-from physiclaw.common import runtime_state
-from physiclaw.common.config import DEBUG_ENV_VAR, MACRO_FAILURE_ENV_VAR
-from physiclaw.debug import thread as vthread
-from physiclaw.port.locks import FileLockBusy
+from entity.agent.hooks.debug import wake_path
+from entity.cli import app
+from entity.cli.debug import debug
+from entity.common import runtime_state
+from entity.common.config import DEBUG_ENV_VAR, MACRO_FAILURE_ENV_VAR
+from entity.debug import thread as vthread
+from entity.port.locks import FileLockBusy
 
 runner = CliRunner()
 
@@ -41,7 +41,7 @@ def test_task_with_live_server_prints_the_debug_hint() -> None:
     result = runner.invoke(app, ["debug", "--task", "buy milk", "--no-wake"])
 
     assert result.exit_code == 0
-    assert "physiclaw debug" in result.output  # the debug-mode hint
+    assert "entity debug" in result.output  # the debug-mode hint
 
 
 def test_task_with_no_live_server_starts_one_in_debug_mode(
@@ -49,7 +49,7 @@ def test_task_with_no_live_server_starts_one_in_debug_mode(
 ) -> None:
     monkeypatch.setattr(runtime_state, "read_live", lambda: None)
     mocker.patch.dict("os.environ")  # snapshot: the command exports env flags
-    server_spy = mocker.patch("physiclaw.cli.server.server")
+    server_spy = mocker.patch("entity.cli.server.server")
 
     result = runner.invoke(app, ["debug", "--task", "buy milk"])
 
@@ -67,7 +67,7 @@ def test_no_macro_failure_leaves_the_halt_unarmed(
     monkeypatch.setattr(runtime_state, "read_live", lambda: None)
     monkeypatch.delenv(MACRO_FAILURE_ENV_VAR, raising=False)
     mocker.patch.dict("os.environ")
-    mocker.patch("physiclaw.cli.server.server")
+    mocker.patch("entity.cli.server.server")
 
     result = runner.invoke(app, ["debug", "--task", "buy milk", "--no-macro-failure"])
 
@@ -131,8 +131,8 @@ def test_reply_alone_stages_without_arming_a_wake() -> None:
 
 
 def test_reply_wakes_a_suspended_walk() -> None:
-    from physiclaw.common.logger import write_json_atomic
-    from physiclaw.conductor.walk.suspension import SUSPENDED_SCHEMA, suspended_path
+    from entity.common.logger import write_json_atomic
+    from entity.conductor.walk.suspension import SUSPENDED_SCHEMA, suspended_path
 
     suspended_path().parent.mkdir(parents=True, exist_ok=True)
     write_json_atomic(
@@ -175,7 +175,7 @@ def test_regression_no_macro_failure_clears_inherited_halt(
     mocker.patch.dict("os.environ")
     observed = []
     mocker.patch(
-        "physiclaw.cli.server.server",
+        "entity.cli.server.server",
         side_effect=lambda **kwargs: observed.append(
             os.environ.get(MACRO_FAILURE_ENV_VAR)
         ),
@@ -243,7 +243,7 @@ def test_clear_missing_markers_is_successful() -> None:
 def test_live_server_does_not_change_debug_flags_or_start_another(mocker, monkeypatch):
     monkeypatch.setenv(DEBUG_ENV_VAR, "existing")
     monkeypatch.setenv(MACRO_FAILURE_ENV_VAR, "existing")
-    server = mocker.patch("physiclaw.cli.server.server")
+    server = mocker.patch("entity.cli.server.server")
 
     result = runner.invoke(app, ["debug", "--task", "test", "--no-macro-failure"])
 
@@ -254,8 +254,8 @@ def test_live_server_does_not_change_debug_flags_or_start_another(mocker, monkey
 
 
 def test_reply_no_wake_preserves_suspended_walk_without_trigger() -> None:
-    from physiclaw.common.logger import write_json_atomic
-    from physiclaw.conductor.walk.suspension import suspended_path
+    from entity.common.logger import write_json_atomic
+    from entity.conductor.walk.suspension import suspended_path
 
     suspended_path().parent.mkdir(parents=True, exist_ok=True)
     write_json_atomic(suspended_path(), {"app": "demo", "playbook": "flow"})
@@ -269,8 +269,8 @@ def test_reply_no_wake_preserves_suspended_walk_without_trigger() -> None:
 
 
 def test_status_reports_suspended_reference() -> None:
-    from physiclaw.common.logger import write_json_atomic
-    from physiclaw.conductor.walk.suspension import suspended_path
+    from entity.common.logger import write_json_atomic
+    from entity.conductor.walk.suspension import suspended_path
 
     suspended_path().parent.mkdir(parents=True, exist_ok=True)
     write_json_atomic(suspended_path(), {"app": "demo", "playbook": "flow"})
@@ -320,7 +320,7 @@ def test_reply_appends_without_resetting_existing_thread():
 def test_busy_or_unwritable_thread_is_reported_without_waking(mocker, arguments, error):
     vthread.seed("existing", ["keep"])
     mocker.patch.object(vthread, "exclusive_file_lock", side_effect=error)
-    server = mocker.patch("physiclaw.cli.server.server")
+    server = mocker.patch("entity.cli.server.server")
 
     result = runner.invoke(app, ["debug", *arguments])
 

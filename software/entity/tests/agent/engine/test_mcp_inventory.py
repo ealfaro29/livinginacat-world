@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.engine.mcp_inventory`.
+"""Tests for `entity.agent.engine.mcp_inventory`.
 
 The module AST-parses `core/server/tools.py` to enumerate
 `@mcp.tool()`-decorated functions without importing the file.
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from physiclaw.agent.engine import mcp_inventory
+from entity.agent.engine import mcp_inventory
 
 
 def _write(tmp_path: Path, name: str, content: str) -> Path:
@@ -67,7 +67,7 @@ def test_discover_returns_empty_and_logs_on_syntax_error(
     p = _write(tmp_path, "tools.py", "def broken(:\n  pass\n")
     monkeypatch.setattr(mcp_inventory, "_TOOLS_PY", p)
 
-    with caplog.at_level(logging.ERROR, logger="physiclaw.agent.engine.mcp_inventory"):
+    with caplog.at_level(logging.ERROR, logger="entity.agent.engine.mcp_inventory"):
         out = mcp_inventory.discover_mcp_tools()
 
     assert out == []
@@ -253,7 +253,7 @@ def test_discovered_names_equal_the_actually_registered_tool_set(mocker) -> None
     real `register()` call produces. Tests may import both layers."""
     from unittest.mock import MagicMock
 
-    from physiclaw.core.server import tools as tools_mod
+    from entity.core.server import tools as tools_mod
 
     class RecorderMcp:
         def __init__(self) -> None:
@@ -268,7 +268,9 @@ def test_discovered_names_equal_the_actually_registered_tool_set(mocker) -> None
 
     mcp = RecorderMcp()
     mocker.patch.object(tools_mod, "save_tool_call")
-    tools_mod.register(mcp, MagicMock())
+    queue = MagicMock()
+    queue.track.side_effect = lambda handler: handler
+    tools_mod.register(mcp, MagicMock(), queue)
 
     discovered = {t["name"] for t in mcp_inventory.discover_mcp_tools()}
     assert discovered == mcp.names

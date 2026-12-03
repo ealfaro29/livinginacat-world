@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.orchestration.rig` — HardwareRig.
+"""Tests for `entity.core.orchestration.rig` — HardwareRig.
 
 Devices, calibration, the busy lock, lifecycle, and primitive
 positioning moves. Gesture dispatch and the observation bracket are
@@ -8,13 +8,19 @@ Hardware doubles come from this directory's conftest.
 
 from __future__ import annotations
 
+import asyncio
 from unittest.mock import MagicMock
 
 import numpy as np
 import pytest
 
-from physiclaw.core.orchestration import rig as rig_mod
-from physiclaw.core.orchestration.rig import HardwareRig
+from entity.core.hardware.arm import StylusArm
+from entity.core.hardware.transport import SerialTransport
+from entity.core.orchestration import rig as rig_mod
+from entity.core.orchestration.rig import HardwareRig
+from entity.entity.dispatcher import run_next
+from entity.entity.panel import MKSPublisher
+from entity.entity.tasks import Tasks
 
 # ---------- Fixtures ----------
 
@@ -69,6 +75,37 @@ def test_ready_false_when_marked_but_hardware_down() -> None:
     r.mark_ready()
 
     assert r.ready is False
+
+
+def test_disconnected_panel_handle_keeps_operator_task_queued(rig, wire_rig, tmp_path):
+    wire_rig(rig)
+    rig.calibration.precision_verified = True
+    port = MagicMock()
+    arm = object.__new__(StylusArm)
+    arm.transport = SerialTransport(port)
+    rig._arm = arm
+    rig.mark_ready()
+    assert rig.ready
+    tasks = Tasks(tmp_path / "tasks.sqlite3")
+    task_id = tasks.submit("Revisar pantalla", "panel_loss")
+
+    port.write.side_effect = OSError("USB disconnected")
+    panel = MKSPublisher(tasks, rig)
+    panel.sync()
+
+    assert panel.report == {"connected": False}
+    assert not arm.health()
+    assert not rig.arm_connected
+    assert rig.arm is None
+    assert not rig.hardware_ready
+    assert not rig.ready
+    assert rig.status()["arm"] is False
+    assert rig.status()["ready"] is False
+    with pytest.raises(RuntimeError, match="Reconnect"):
+        rig.require_arm()
+    assert not asyncio.run(run_next(tasks, rig, None))
+    assert tasks.snapshot()["queue"][0]["id"] == task_id
+    port.write.assert_called_once_with(b"$EP\n")
 
 
 def test_ready_false_when_work_frame_is_no_longer_pinned(rig, wire_rig) -> None:
@@ -160,7 +197,7 @@ def test_status_includes_bridge_connected(rig, bridge_double) -> None:
 
 def test_status_reports_layout_learned(rig, mocker) -> None:
     mocker.patch(
-        "physiclaw.core.orchestration.rig._layout_learned",
+        "entity.core.orchestration.rig._layout_learned",
         return_value=True,
     )
 
@@ -169,7 +206,7 @@ def test_status_reports_layout_learned(rig, mocker) -> None:
 
 def test_status_reports_layout_not_learned(rig, mocker) -> None:
     mocker.patch(
-        "physiclaw.core.orchestration.rig._layout_learned",
+        "entity.core.orchestration.rig._layout_learned",
         return_value=False,
     )
 
@@ -179,45 +216,45 @@ def test_status_reports_layout_not_learned(rig, mocker) -> None:
 # ---------- _layout_learned (reads the marker agent.layout writes) ----------
 
 
-def _write_layout(physiclaw_home, payload: str) -> None:
-    from physiclaw.common import paths
+def _write_layout(entity_home, payload: str) -> None:
+    from entity.common import paths
 
     paths.screen_layout_dir().mkdir(parents=True, exist_ok=True)
     paths.screen_layout_json().write_text(payload, encoding="utf-8")
 
 
-def test_layout_learned_false_when_file_missing(physiclaw_home) -> None:
+def test_layout_learned_false_when_file_missing(entity_home) -> None:
     assert rig_mod._layout_learned() is False
 
 
-def test_layout_learned_true_when_marker_set(physiclaw_home) -> None:
-    _write_layout(physiclaw_home, '{"layout_learned": true}')
+def test_layout_learned_true_when_marker_set(entity_home) -> None:
+    _write_layout(entity_home, '{"layout_learned": true}')
 
     assert rig_mod._layout_learned() is True
 
 
-def test_layout_learned_false_when_marker_unset(physiclaw_home) -> None:
-    _write_layout(physiclaw_home, '{"send": [0, 0, 1, 1], "layout_learned": false}')
+def test_layout_learned_false_when_marker_unset(entity_home) -> None:
+    _write_layout(entity_home, '{"send": [0, 0, 1, 1], "layout_learned": false}')
 
     assert rig_mod._layout_learned() is False
 
 
-def test_layout_learned_false_when_marker_absent(physiclaw_home) -> None:
-    _write_layout(physiclaw_home, '{"send": [0, 0, 1, 1]}')
+def test_layout_learned_false_when_marker_absent(entity_home) -> None:
+    _write_layout(entity_home, '{"send": [0, 0, 1, 1]}')
 
     assert rig_mod._layout_learned() is False
 
 
-def test_layout_learned_false_on_malformed_json(physiclaw_home) -> None:
-    _write_layout(physiclaw_home, "{ not json")
+def test_layout_learned_false_on_malformed_json(entity_home) -> None:
+    _write_layout(entity_home, "{ not json")
 
     assert rig_mod._layout_learned() is False
 
 
-def test_layout_learned_round_trips_with_screen_layout_record(physiclaw_home) -> None:
+def test_layout_learned_round_trips_with_screen_layout_record(entity_home) -> None:
     # The agent-side writer and the core-side reader must agree: once
     # `record()` captures the final box, the rig sees learned=True.
-    from physiclaw.agent import layout
+    from entity.agent import layout
 
     assert rig_mod._layout_learned() is False
     for page, field, bbox in [
@@ -686,7 +723,7 @@ def test_connect_arm_unpins_the_frame(rig, mocker, arm_double) -> None:
     rig._arm = arm_double()
     rig.restore_park_origin()
     mocker.patch(
-        "physiclaw.core.orchestration.rig.StylusArm", return_value=arm_double()
+        "entity.core.orchestration.rig.StylusArm", return_value=arm_double()
     )
 
     rig.connect_arm()
@@ -997,7 +1034,7 @@ def test_regression_engaged_rechecks_devices_after_waiting_for_lock(rig, wire_ri
 def test_regression_cancelled_clipboard_sync_retires_queued_text(
     rig, wire_rig, mocker, stage
 ):
-    from physiclaw.core.bridge import BridgeState
+    from entity.core.bridge import BridgeState
 
     wire_rig(rig)
     bridge = BridgeState()
@@ -1103,7 +1140,7 @@ def test_regression_late_arm_open_closes_without_running_setup(mocker, arm_doubl
 def test_regression_cancelled_clipboard_sync_retires_already_fetched_text(
     rig, wire_rig, mocker, stage
 ):
-    from physiclaw.core.bridge import BridgeState
+    from entity.core.bridge import BridgeState
 
     wire_rig(rig)
     bridge = BridgeState()

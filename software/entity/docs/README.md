@@ -1,11 +1,8 @@
-# PhysiClaw documentation
+# Archivo de PhysiClaw / PhysiClaw archive
 
-These are the source docs for **[docs.physiclaw.ai](https://docs.physiclaw.ai)**. They live
-here, next to the code, so docs ship in the same pull request as the change they describe.
+Esta carpeta conserva la documentación del proyecto de origen. Para operar Entity en Alfonsito, consultá la [guía de operaciones](../guides/operaciones.md#español).
 
-On every push to `main` that touches `docs/`, a GitHub Action mirrors this directory into
-the renderer ([physiclaw/docs-site](https://github.com/physiclaw/docs-site)), which builds
-and deploys the static site. You don't build anything here; just edit Markdown.
+This directory preserves documentation from the upstream project. For instructions on operating Entity on Alfonsito, see the [operations guide](../guides/operaciones.md#english). The original site used the [PhysiClaw docs renderer](https://github.com/physiclaw/docs-site).
 
 ## Authoring
 

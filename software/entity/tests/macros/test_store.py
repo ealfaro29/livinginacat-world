@@ -1,8 +1,8 @@
-"""Tests for `physiclaw.macros.store` — discovery under
-``~/.physiclaw/macros/`` and the `## Available Macros` prompt section.
+"""Tests for `entity.macros.store` — discovery under
+``~/.local/share/entity/active-profile/macros/`` and the `## Available Macros` prompt section.
 
 All paths derive from `paths.HOME`, repointed per test by the autouse
-`physiclaw_home` fixture.
+`entity_home` fixture.
 """
 
 from __future__ import annotations
@@ -12,12 +12,12 @@ from pathlib import Path
 import pytest
 from symlink_helpers import symlink_to
 
-from physiclaw.common import paths
-from physiclaw.common.config import CONFIG
-from physiclaw.macros import store as store_mod
-from physiclaw.macros.model import MacroError
-from physiclaw.macros.scaffold import README_CONTENT
-from physiclaw.macros.store import (
+from entity.common import paths
+from entity.common.config import CONFIG
+from entity.macros import store as store_mod
+from entity.macros.model import MacroError
+from entity.macros.scaffold import README_CONTENT
+from entity.macros.store import (
     discover_enabled,
     ensure_format_readme,
     init_macro,
@@ -67,7 +67,7 @@ def test_scan_missing_root_returns_empty() -> None:
 
 
 def test_scan_default_search_path_preserves_explicit_placeholder_values() -> None:
-    from physiclaw.common.placeholders import write_placeholder_values
+    from entity.common.placeholders import write_placeholder_values
 
     write_placeholder_values({"CONTACT": "Installed"})
     _write(
@@ -384,7 +384,7 @@ def test_macros_that_run_each_other_are_both_refused() -> None:
 def test_a_dotted_run_name_is_the_packs_never_a_neighbour(tmp_path) -> None:
     # `app.macros.<name>` goes to the pack's resolver; a bare name is
     # a sibling file and nothing else.
-    from physiclaw.macros.parse import parse_macro
+    from entity.macros.parse import parse_macro
 
     shared = parse_macro(OPEN_TEXT, "open")
     (tmp_path / "send.yml").write_text(

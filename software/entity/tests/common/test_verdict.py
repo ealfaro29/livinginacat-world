@@ -1,10 +1,10 @@
-"""Tests for `physiclaw.common.verdict` — the screen-change marker vocabulary."""
+"""Tests for `entity.common.verdict` — the screen-change marker vocabulary."""
 
 from __future__ import annotations
 
 import pytest
 
-from physiclaw.common import verdict
+from entity.common import verdict
 
 # ---------- attach ----------
 

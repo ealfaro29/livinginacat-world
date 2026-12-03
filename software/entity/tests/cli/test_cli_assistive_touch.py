@@ -10,12 +10,12 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
-from physiclaw.cli import _assistive_touch_http as http
-from physiclaw.cli import _service_handoff as handoff
-from physiclaw.common import terminal
+from entity.cli import _assistive_touch_http as http
+from entity.cli import _service_handoff as handoff
+from entity.common import terminal
 from tests.terminal_fakes import Console
 
-command = importlib.import_module("physiclaw.cli.assistive_touch")
+command = importlib.import_module("entity.cli.assistive_touch")
 app = typer.Typer()
 app.command()(command.test_assistive_touch)
 runner = CliRunner()
@@ -134,7 +134,7 @@ def test_handoff_notice_supports_ascii_terminals(monkeypatch, mocker):
     handoff.stop_service({"pid": 42})
 
     shutdown.assert_called_once_with(42)
-    assert "Stopping PhysiClaw server (pid 42)" in stream.getvalue()
+    assert "Stopping Entity server (pid 42)" in stream.getvalue()
 
 
 def test_ctrl_c_cleans_up_service_record(service):

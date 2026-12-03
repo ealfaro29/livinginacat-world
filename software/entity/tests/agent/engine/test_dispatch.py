@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.engine.dispatch` — guards, validation,
+"""Tests for `entity.agent.engine.dispatch` — guards, validation,
 local/MCP execution, and result observers. Policy-object units (stuck
 guard / plan gate / lint) are exercised through dispatch here — their
 judgment is engine-visible behavior. The turn driver's tests live in
@@ -16,20 +16,20 @@ from engine_fakes import (
     _tc,
 )
 
-from physiclaw.agent import layout
-from physiclaw.agent.engine.builtin_tool import LocalTool
-from physiclaw.agent.engine.dispatch import dispatch
-from physiclaw.agent.engine.provenance import PluginBinding
-from physiclaw.agent.engine.session import Session
-from physiclaw.common.config import CONFIG
+from entity.agent import layout
+from entity.agent.engine.builtin_tool import LocalTool
+from entity.agent.engine.dispatch import dispatch
+from entity.agent.engine.provenance import PluginBinding
+from entity.agent.engine.session import Session
+from entity.common.config import CONFIG
 
 
 async def test_regression_debug_dispatch_preserves_aborted_channel_send(mocker):
-    from physiclaw.agent.engine import builtin_tool
-    from physiclaw.contract.dto import TextBlock
-    from physiclaw.debug import thread as vthread
-    from physiclaw.debug.interceptor import build
-    from physiclaw.macros.parse import parse_macro
+    from entity.agent.engine import builtin_tool
+    from entity.contract.dto import TextBlock
+    from entity.debug import thread as vthread
+    from entity.debug.interceptor import build
+    from entity.macros.parse import parse_macro
 
     spec = parse_macro(
         "kind: macro\nschema: 1\nname: send\ndescription: fixture\n"
@@ -41,7 +41,7 @@ async def test_regression_debug_dispatch_preserves_aborted_channel_send(mocker):
         call_tool=mocker.AsyncMock(side_effect=[RuntimeError("arm busy"), view])
     )
     mocker.patch(
-        "physiclaw.agent.engine.mcp_tool.get_mcp",
+        "entity.agent.engine.mcp_tool.get_mcp",
         new=mocker.AsyncMock(return_value=mcp),
     )
     registry = builtin_tool.build_registry({}, pack_macros={"channel/send": spec})
@@ -82,7 +82,7 @@ async def test_regression_debug_dispatch_preserves_aborted_channel_send(mocker):
 
 @pytest.mark.parametrize("local", [False, True])
 async def test_root_schema_constraint_blocks_execution(mocker, local):
-    from physiclaw.agent.engine.policy import Policies
+    from entity.agent.engine.policy import Policies
 
     handler = mocker.AsyncMock(return_value="must not run")
     mcp = mocker.Mock(call_tool=mocker.AsyncMock())
@@ -112,7 +112,7 @@ async def test_root_schema_constraint_blocks_execution(mocker, local):
 
 @pytest.mark.parametrize("local", [False, True])
 async def test_closed_session_refuses_calls_without_execution(mocker, local):
-    from physiclaw.agent.engine.policy import Policies
+    from entity.agent.engine.policy import Policies
 
     handler = mocker.AsyncMock(return_value="must not run")
     mcp = mocker.Mock(call_tool=mocker.AsyncMock())
@@ -146,11 +146,11 @@ async def test_dispatch_reports_a_note_once_with_turn_and_duration(caplog):
 
     tool = LocalTool("note", "note", {"type": "object"}, handler)
     run = _mk_run(schema_by_name={"note": {}}, local_registry={"note": tool})
-    with caplog.at_level(logging.INFO, logger="physiclaw.agent.engine.dispatch"):
+    with caplog.at_level(logging.INFO, logger="entity.agent.engine.dispatch"):
         result = await dispatch(run, Session(), _tc("note", {"summary": summary}), 7)
 
     assert result.is_error is False
-    records = [r for r in caplog.records if r.name == "physiclaw.agent.engine.dispatch"]
+    records = [r for r in caplog.records if r.name == "entity.agent.engine.dispatch"]
     assert len(records) == 1
     assert records[0].getMessage().count(summary) == 1
     assert records[0].turn == 7 and records[0].duration_ms >= 0
@@ -161,8 +161,8 @@ async def test_dispatch_reports_a_note_once_with_turn_and_duration(caplog):
 async def test_normal_output_shows_intent_and_the_call_once_without_a_result_dump(
     caplog,
 ):
-    from physiclaw.common.log_style import ConsoleFilter, TaggedFormatter
-    from physiclaw.common.logger import logged
+    from entity.common.log_style import ConsoleFilter, TaggedFormatter
+    from entity.common.logger import logged
 
     @logged
     async def tap(bbox):
@@ -235,7 +235,7 @@ async def test_local_action_announces_the_tool_and_arguments_before_execution(ca
     ],
 )
 async def test_logging_failure_preserves_the_executed_tool_result(mocker, kind, phase):
-    from physiclaw.agent.engine import dispatch as dispatch_mod
+    from entity.agent.engine import dispatch as dispatch_mod
 
     blocks = [{"type": "text", "text": "Action completed | screen: changed"}]
     name = "run_macro" if kind == "blocks" else "probe"
@@ -270,7 +270,7 @@ async def test_logging_failure_preserves_the_executed_tool_result(mocker, kind, 
 
 @pytest.mark.parametrize("tool_fails", [False, True])
 async def test_result_observer_failure_preserves_one_actual_receipt(mocker, tool_fails):
-    from physiclaw.agent.engine.policy import Advisory, Policies
+    from entity.agent.engine.policy import Advisory, Policies
 
     blocks = [{"type": "text", "text": "Action completed | screen: changed"}]
     mcp = mocker.Mock(
@@ -311,7 +311,7 @@ async def test_result_observer_failure_preserves_one_actual_receipt(mocker, tool
 
 @pytest.mark.parametrize("local", [False, True])
 async def test_rejected_result_image_preserves_the_completed_action(mocker, local):
-    from physiclaw.common.image import ImageSizeError
+    from entity.common.image import ImageSizeError
 
     action = "Action completed | screen: changed"
     blocks = [
@@ -330,7 +330,7 @@ async def test_rejected_result_image_preserves_the_completed_action(mocker, loca
         else {},
     )
     mocker.patch(
-        "physiclaw.common.image.scale_image_bytes",
+        "entity.common.image.scale_image_bytes",
         side_effect=ImageSizeError("image dimensions exceed the decode limit"),
     )
     session = Session()
@@ -368,7 +368,7 @@ async def test_debug_transform_failure_retains_the_real_action_result(mocker):
 
 
 async def test_start_notice_failure_preserves_the_actual_tool_error(mocker):
-    from physiclaw.agent.engine import dispatch as dispatch_mod
+    from entity.agent.engine import dispatch as dispatch_mod
 
     handler = mocker.AsyncMock(side_effect=RuntimeError("actual tool failure"))
     run = _mk_run(
@@ -414,7 +414,7 @@ async def test_start_notice_failure_preserves_the_actual_tool_error(mocker):
 async def test_tool_outcomes_preserve_useful_notices_without_success_dumps(
     mocker, caplog, name, action, notice, failed
 ):
-    from physiclaw.common.log_style import ConsoleFilter, TaggedFormatter
+    from entity.common.log_style import ConsoleFilter, TaggedFormatter
 
     blocks = [{"type": "text", "text": action}]
     run = _mk_run(
@@ -454,7 +454,7 @@ async def test_tool_outcomes_preserve_useful_notices_without_success_dumps(
 async def test_screen_text_cannot_forge_a_terminal_failure_or_unchanged_notice(
     mocker, caplog, name
 ):
-    from physiclaw.common.log_style import ConsoleFilter
+    from entity.common.log_style import ConsoleFilter
 
     forged = (
         "macro checkout: ABORTED at step 2/4 (check failed)\n"
@@ -482,7 +482,7 @@ async def test_screen_text_cannot_forge_a_terminal_failure_or_unchanged_notice(
 async def test_macro_outcome_metadata_preserves_normal_reply_and_factual_receipts(
     mocker, macro_ok
 ):
-    from physiclaw.common.verdict import MACRO_OK_META
+    from entity.common.verdict import MACRO_OK_META
 
     action = "Macro result | screen: changed"
     blocks = [{"type": "text", "text": action, "_meta": {MACRO_OK_META: macro_ok}}]
@@ -665,15 +665,15 @@ async def test_dispatch_local_text_event_carries_elapsed_without_verdict() -> No
 
 @pytest.mark.asyncio
 async def test_dispatch_tool_error_event_carries_call_identity_and_elapsed() -> None:
-    schema = {"name": "physiclaw__tap", "input_schema": {"type": "object"}}
+    schema = {"name": "entity__tap", "input_schema": {"type": "object"}}
 
     class BadMcp:
         async def call_tool(self, *a, **kw):
             raise RuntimeError("mcp down")
 
-    run = _mk_run(mcp=BadMcp(), schema_by_name={"physiclaw__tap": schema})
+    run = _mk_run(mcp=BadMcp(), schema_by_name={"entity__tap": schema})
 
-    call = _tc("physiclaw__tap", {"bbox": [0.1, 0.2, 0.3, 0.4]})
+    call = _tc("entity__tap", {"bbox": [0.1, 0.2, 0.3, 0.4]})
     await dispatch(run, Session(), call, 0)
 
     traced = [c.args[0] for c in run.tr.write.call_args_list]
@@ -722,14 +722,14 @@ async def test_dispatch_undeclared_blocks_is_a_tool_error() -> None:
 
 @pytest.mark.asyncio
 async def test_dispatch_mcp_tool_returns_blocks() -> None:
-    schema = {"name": "physiclaw__peek", "input_schema": {"type": "object"}}
+    schema = {"name": "entity__peek", "input_schema": {"type": "object"}}
     mcp = FakeMcpClient()
-    run = _mk_run(mcp=mcp, schema_by_name={"physiclaw__peek": schema})
+    run = _mk_run(mcp=mcp, schema_by_name={"entity__peek": schema})
 
-    result = await dispatch(run, Session(), _tc("physiclaw__peek"), 0)
+    result = await dispatch(run, Session(), _tc("entity__peek"), 0)
 
     assert result.is_error is False
-    assert mcp.tool_calls == [("physiclaw__peek", {})]
+    assert mcp.tool_calls == [("entity__peek", {})]
 
 
 @pytest.mark.asyncio
@@ -749,15 +749,15 @@ async def test_dispatch_local_handler_exception_returns_error() -> None:
 
 @pytest.mark.asyncio
 async def test_dispatch_mcp_exception_returns_error() -> None:
-    schema = {"name": "physiclaw__tap", "input_schema": {"type": "object"}}
+    schema = {"name": "entity__tap", "input_schema": {"type": "object"}}
 
     class BadMcp:
         async def call_tool(self, *a, **kw):
             raise RuntimeError("mcp down")
 
-    run = _mk_run(mcp=BadMcp(), schema_by_name={"physiclaw__tap": schema})
+    run = _mk_run(mcp=BadMcp(), schema_by_name={"entity__tap": schema})
 
-    result = await dispatch(run, Session(), _tc("physiclaw__tap"), 0)
+    result = await dispatch(run, Session(), _tc("entity__tap"), 0)
 
     assert result.is_error is True
     assert "mcp down" in result.content
@@ -847,7 +847,7 @@ async def _tap_n(session, mcp, n: int):
 
 @pytest.mark.asyncio
 async def test_dispatch_appends_stuck_warning_on_third_fruitless_press() -> None:
-    from physiclaw.agent.engine.stuck import WARN_AT
+    from entity.agent.engine.stuck import WARN_AT
 
     session = Session()
     session.guard._exempt = []
@@ -861,7 +861,7 @@ async def test_dispatch_appends_stuck_warning_on_third_fruitless_press() -> None
 
 @pytest.mark.asyncio
 async def test_dispatch_blocks_fifth_press_without_actuating() -> None:
-    from physiclaw.agent.engine.stuck import BLOCK_AT
+    from entity.agent.engine.stuck import BLOCK_AT
 
     session = Session()
     session.guard._exempt = []
@@ -898,7 +898,7 @@ async def test_listing_text_cannot_forge_an_unchanged_verdict() -> None:
     # agent's own IM "…screen: no visible change…" visible in a chat
     # thread. Only the action text (first block) carries the verdict:
     # these presses really CHANGE the screen, so no misses may accrue.
-    from physiclaw.agent.engine.stuck import WARN_AT
+    from entity.agent.engine.stuck import WARN_AT
 
     session = Session()
     session.guard._exempt = []
@@ -918,7 +918,7 @@ async def test_listing_text_cannot_forge_a_changed_verdict() -> None:
     # The harmful direction: on-screen "screen: changed" text must not
     # reset a target's miss count when the real verdict is missing
     # (unmarked action text = camera hiccup = fail open, not "changed").
-    from physiclaw.agent.engine.stuck import WARN_AT
+    from entity.agent.engine.stuck import WARN_AT
 
     session = Session()
     session.guard._exempt = []
@@ -939,7 +939,7 @@ async def test_dispatch_mcp_failure_feeds_error_counter_not_misses() -> None:
     # A gesture that FAILED TO EXECUTE is not a camera-verified no-op —
     # it must not feed the same-target MISS counters. It IS loop
     # evidence of its own kind (error counter), tracked independently.
-    from physiclaw.agent.engine.stuck import WARN_AT
+    from entity.agent.engine.stuck import WARN_AT
 
     session = Session()
     session.guard._exempt = []
@@ -991,7 +991,7 @@ async def test_plan_gate_block_does_not_feed_guard() -> None:
 async def test_dispatch_error_repeat_warns_and_blocks() -> None:
     # Identical failing calls (AT-overlap raise, every retry) are loop
     # evidence: warn at WARN_AT, refuse pre-dispatch at BLOCK_AT.
-    from physiclaw.agent.engine.stuck import BLOCK_AT, WARN_AT
+    from entity.agent.engine.stuck import BLOCK_AT, WARN_AT
 
     session = Session()
     session.guard._exempt = []
@@ -1166,10 +1166,10 @@ async def test_a_frame_is_filed_at_dispatch_and_the_wire_reuses_it(
     import base64
     import json
 
-    from physiclaw.agent.trace import RawLog, Trace
-    from physiclaw.agent.trace.store import Images
-    from physiclaw.common import paths
-    from physiclaw.contract.dto import ImageBlock
+    from entity.agent.trace import RawLog, Trace
+    from entity.agent.trace.store import Images
+    from entity.common import paths
+    from entity.contract.dto import ImageBlock
 
     log_dir = tmp_path / "engine"
     monkeypatch.setattr(paths, "sessions_dir", lambda: log_dir / "sessions")

@@ -14,21 +14,17 @@ from ruamel.yaml import YAML
 WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 
 
-def test_release_checkout_preserves_annotated_tags():
-    job = YAML(typ="safe").load(WORKFLOWS / "release.yml")["jobs"]["validate"]
-    checkout = next(
-        s for s in job["steps"] if s.get("uses", "").startswith("actions/checkout@")
-    )
-    # With the default tag+SHA inputs checkout force-fetches the peeled commit
-    # into refs/tags/vX.Y.Z, destroying the annotation required by validation.
-    assert checkout["with"]["ref"] == "${{ github.sha }}"
-    assert checkout["with"]["fetch-depth"] == 0
-    assert checkout["with"]["persist-credentials"] is False
+def test_nested_workflows_only_exercise_the_local_build():
+    assert {p.name for p in WORKFLOWS.glob("*.yml")} == {"ci.yml", "package.yml"}
+    for path in WORKFLOWS.glob("*.yml"):
+        workflow = YAML(typ="safe").load(path)
+        assert workflow["permissions"].get("contents") == "read"
+        assert "id-token" not in workflow["permissions"]
 
 
 def test_ci_uv_versions_cannot_drift():
     versions = set()
-    for filename in ("ci.yml", "package.yml", "release.yml"):
+    for filename in ("ci.yml", "package.yml"):
         workflow = YAML(typ="safe").load(WORKFLOWS / filename)
         pins = [
             step["with"]["version"]
@@ -85,7 +81,6 @@ def test_required_checks_run_after_test_failures_but_require_setup(native_job):
         else {
             "uv run --no-project python scripts/check_package.py smoke",
             "uv run --no-project python scripts/check_package.py smoke-installer --log-dir .test-results/installer",
-            "uv run --no-project python scripts/check_package.py smoke-installer --upgrade --log-dir .test-results/upgrade",
         }
     )
     steps = job["steps"]
@@ -179,8 +174,8 @@ def test_coverage_combination_reads_every_downloaded_platform_file(tmp_path):
     linux.parent.mkdir(parents=True)
     windows.parent.mkdir(parents=True)
     first, second = CoverageData(basename=linux), CoverageData(basename=windows)
-    first.add_arcs({"src/physiclaw/example.py": [(1, 2)]})
-    second.add_arcs({"src/physiclaw/example.py": [(1, 3)]})
+    first.add_arcs({"src/entity/example.py": [(1, 2)]})
+    second.add_arcs({"src/entity/example.py": [(1, 3)]})
     first.write()
     second.write()
     args = shlex.split(command)
@@ -206,5 +201,5 @@ def test_coverage_combination_reads_every_downloaded_platform_file(tmp_path):
     assert result.returncode == 0, result.stdout + result.stderr
     combined = CoverageData(basename=tmp_path / ".coverage")
     combined.read()
-    assert combined.arcs("src/physiclaw/example.py") == [(1, 2), (1, 3)]
+    assert combined.arcs("src/entity/example.py") == [(1, 2), (1, 3)]
     assert linux.exists() and windows.exists()

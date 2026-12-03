@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.macros.stats` — the single stats.json:
+"""Tests for `entity.macros.stats` — the single stats.json:
 counter folding, consecutive-abort streaks, pruning, and fail-open IO."""
 
 from __future__ import annotations
@@ -13,9 +13,9 @@ from pathlib import Path
 import pytest
 from freezegun import freeze_time
 
-from physiclaw.common import paths
-from physiclaw.macros import stats
-from physiclaw.port.locks import exclusive_file_lock
+from entity.common import paths
+from entity.macros import stats
+from entity.port.locks import exclusive_file_lock
 from tests.timing_helpers import PROCESS_TIMEOUT, WAIT_TIMEOUT
 
 
@@ -244,7 +244,7 @@ def test_bad_input_does_not_clear_a_real_streak_either() -> None:
 
 def test_record_write_failure_does_not_raise(mocker) -> None:
     mocker.patch(
-        "physiclaw.macros.stats.write_json_atomic",
+        "entity.macros.stats.write_json_atomic",
         side_effect=OSError("disk full"),
     )
 
@@ -281,8 +281,8 @@ def test_concurrent_processes_preserve_every_run_counter() -> None:
     program = """
 import sys
 from contextlib import contextmanager
-from physiclaw.macros import stats
-from physiclaw.port import locks
+from entity.macros import stats
+from entity.port import locks
 worker = sys.argv[1]
 # This test exercises atomicity; lock expiration has separate focused tests.
 stats._LOCK_TIMEOUT_SECONDS = float(sys.argv[2])

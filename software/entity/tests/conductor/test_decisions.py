@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.conductor.bench.decisions` (behind `playbooks
+"""Tests for `entity.conductor.bench.decisions` (behind `playbooks
 micro` and the decisions section of `playbooks stats`) — recorded
 decision calls loaded, re-asked, judged, and folded."""
 
@@ -11,9 +11,9 @@ from conductor_fakes import ScriptedProvider, agent_reply
 from symlink_helpers import symlink_to
 from typer.testing import CliRunner
 
-from physiclaw.cli.playbooks import playbooks_app
-from physiclaw.common import paths
-from physiclaw.conductor.bench import decisions
+from entity.cli.playbooks import playbooks_app
+from entity.common import paths
+from entity.conductor.bench import decisions
 
 SID = "20260907-203014-ecae27"
 
@@ -110,7 +110,7 @@ def test_load_reads_a_scrubbed_frame_back_from_the_session_images() -> None:
     # leaves the call to ask over the listing alone.
     import base64
 
-    from physiclaw.contract.dto import ImageBlock, TextBlock
+    from entity.contract.dto import ImageBlock, TextBlock
 
     d = _session(
         [
@@ -373,15 +373,15 @@ def test_playbooks_micro_reasks_and_reports(monkeypatch) -> None:
     _session([_micro_record()])
     provider = ScriptedProvider([_ok("done"), _ok("escalate")])
     monkeypatch.setattr(
-        "physiclaw.provider.make_chat_provider", lambda pid, mid, **kw: provider
+        "entity.provider.make_chat_provider", lambda pid, mid, **kw: provider
     )
 
     result = CliRunner().invoke(
-        playbooks_app, ["micro", SID[-6:], "--model", "moonshot/kimi-k3", "--reps", "2"]
+        playbooks_app, ["micro", SID[-6:], "--model", "openai/gpt-5-mini", "--reps", "2"]
     )
 
     assert result.exit_code == 0, result.output
-    assert "1 decision(s) × 2 on moonshot/kimi-k3" in result.output
+    assert "1 decision(s) × 2 on openai/gpt-5-mini" in result.output
     assert "same" in result.output and "differs" in result.output
     assert "valid=100% agree=50%" in result.output
     assert provider.closed
@@ -394,7 +394,7 @@ def test_playbooks_micro_rejects_a_bad_think_level() -> None:
 
 
 def test_playbooks_stats_reports_the_walks_decisions(monkeypatch) -> None:
-    from physiclaw.conductor.bench import runs
+    from entity.conductor.bench import runs
 
     _session([], events=EVENTS)
     monkeypatch.setattr(

@@ -1,4 +1,4 @@
-"""Pin for the `physiclaw.core.calibration.calibrate` re-export facade.
+"""Pin for the `entity.core.calibration.calibrate` re-export facade.
 
 The step implementations moved to viewport / camera_frame / arm_cal /
 camera_map / validate / at_verify (+ `_common`); their behavior is
@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import pytest
 
-from physiclaw.core.calibration import (
+from entity.core.calibration import (
     _common,
     arm_cal,
     at_verify,

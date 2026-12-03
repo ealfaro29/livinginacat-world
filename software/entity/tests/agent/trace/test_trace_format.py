@@ -10,8 +10,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.agent.trace import viewer
-from physiclaw.agent.trace.format import (
+from entity.agent.trace import viewer
+from entity.agent.trace.format import (
     brief,
     describe_call,
     fmt_tokens,
@@ -238,7 +238,7 @@ def test_usage_summary_can_identify_an_alternate_model():
         (
             {
                 "event": "env",
-                "physiclaw": "0.4.9",
+                "entity": "0.4.9",
                 "python": "3.14.1",
                 "platform": "Darwin",
                 "host": "test-host",

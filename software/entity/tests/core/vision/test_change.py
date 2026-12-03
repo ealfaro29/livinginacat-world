@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.vision.change` — gesture frame diffing."""
+"""Tests for `entity.core.vision.change` — gesture frame diffing."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 import pytest
 
-from physiclaw.core.vision import change
+from entity.core.vision import change
 
 
 def _frame(h: int = 200, w: int = 100, value: int = 128) -> np.ndarray:

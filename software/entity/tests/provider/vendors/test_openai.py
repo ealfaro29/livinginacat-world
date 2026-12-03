@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.provider.vendors.openai.chat` — declaration.
+"""Tests for `entity.provider.vendors.openai.chat` — declaration.
 
 Native OpenAI endpoint with provider-owned thinking request options.
 """
@@ -10,7 +10,7 @@ import json
 import httpx
 import pytest
 
-from physiclaw.contract.dto import (
+from entity.contract.dto import (
     FinishReason,
     ImageBlock,
     OutputResultMessage,
@@ -18,7 +18,7 @@ from physiclaw.contract.dto import (
     ToolResultMessage,
     UserMessage,
 )
-from physiclaw.provider.vendors.openai.chat import OpenAIChatProvider
+from entity.provider.vendors.openai.chat import OpenAIChatProvider
 
 
 def response(text="{}", *, commentary=None, **extra):
@@ -57,7 +57,7 @@ def response(text="{}", *, commentary=None, **extra):
 async def test_native_structured_output_uses_final_phase_and_replays_all_items(
     commentary, respx_mock
 ):
-    from physiclaw.contract.structured import OutputSpec
+    from entity.contract.structured import OutputSpec
 
     raw = response('{"ok":true}', commentary=commentary)
     raw["usage"] = {
@@ -112,7 +112,7 @@ def test_commentary_without_final_is_not_a_structured_answer():
 async def test_valid_commentary_cannot_replace_a_malformed_final_answer(
     final, respx_mock
 ):
-    from physiclaw.contract.structured import OutputSpec
+    from entity.contract.structured import OutputSpec
 
     raw = response(final, commentary='{"ok":true}')
     raw["usage"] = {"input_tokens": 100, "output_tokens": 40}
@@ -227,8 +227,8 @@ def test_unknown_variant_keeps_its_api_default(model):
 
 
 async def test_native_output_keeps_prefix_stable_and_options_call_local(respx_mock):
-    from physiclaw.contract.dto import OutputResultMessage, SystemMessage
-    from physiclaw.contract.structured import OutputSpec
+    from entity.contract.dto import OutputResultMessage, SystemMessage
+    from entity.contract.structured import OutputSpec
 
     provider = OpenAIChatProvider(model="gpt-6.1-sol")
     spec = OutputSpec("example", {"type": "object", "properties": {}}, dict)
@@ -263,10 +263,10 @@ async def test_native_output_keeps_prefix_stable_and_options_call_local(respx_mo
 async def test_cache_prefix_survives_screens_retries_and_compaction(structured):
     from copy import deepcopy
 
-    from physiclaw.agent.engine import compact
-    from physiclaw.agent.llm.context_policy import CollapsePolicy
-    from physiclaw.contract.dto import SystemMessage, ToolCall
-    from physiclaw.contract.turn import TurnMetadata
+    from entity.agent.engine import compact
+    from entity.agent.llm.context_policy import CollapsePolicy
+    from entity.contract.dto import SystemMessage, ToolCall
+    from entity.contract.turn import TurnMetadata
 
     provider = OpenAIChatProvider(model="gpt-6.1-terra")
     history = [
@@ -370,7 +370,7 @@ async def test_cache_prefix_survives_screens_retries_and_compaction(structured):
     ],
 )
 def test_cache_protocol_matches_model_and_preserves_write_accounting(model):
-    from physiclaw.contract.dto import SystemMessage
+    from entity.contract.dto import SystemMessage
 
     provider = OpenAIChatProvider(model=model)
     body = provider.build_request(
@@ -383,7 +383,7 @@ def test_cache_protocol_matches_model_and_preserves_write_accounting(model):
     if explicit:
         assert body["prompt_cache_options"] == {"mode": "explicit"}
         assert "prompt_cache_breakpoint" not in json.dumps(body["input"][-1])
-    from physiclaw.provider.vendors.openai.responses import parse_usage
+    from entity.provider.vendors.openai.responses import parse_usage
 
     usage = parse_usage(
         {
@@ -404,8 +404,8 @@ def test_cache_protocol_matches_model_and_preserves_write_accounting(model):
 
 
 async def test_native_schema_failure_does_not_fall_back_to_tools(respx_mock):
-    from physiclaw.common.provider_errors import ProviderConfigurationError
-    from physiclaw.contract.structured import OutputSpec
+    from entity.common.provider_errors import ProviderConfigurationError
+    from entity.contract.structured import OutputSpec
 
     provider = OpenAIChatProvider(model="gpt-6.1-sol")
     spec = OutputSpec("example", {"type": "object", "additionalProperties": True}, dict)
@@ -421,7 +421,7 @@ async def test_native_schema_failure_does_not_fall_back_to_tools(respx_mock):
 async def test_replays_opaque_items_only_to_same_model_and_keeps_usage(respx_mock):
     from copy import deepcopy
 
-    from physiclaw.contract.structured import OutputSpec
+    from entity.contract.structured import OutputSpec
 
     provider = OpenAIChatProvider(model="gpt-6.1-sol")
     other = OpenAIChatProvider(model="gpt-6.1-terra")
@@ -485,7 +485,7 @@ async def test_replays_opaque_items_only_to_same_model_and_keeps_usage(respx_moc
     ],
 )
 async def test_incomplete_never_accepts_even_valid_json(reason, kind, respx_mock):
-    from physiclaw.contract.structured import OutputSpec
+    from entity.contract.structured import OutputSpec
 
     provider = OpenAIChatProvider(model="gpt-6.1-sol")
     respx_mock.post("https://api.openai.com/v1/responses").respond(
@@ -527,7 +527,7 @@ async def test_incomplete_never_accepts_even_valid_json(reason, kind, respx_mock
     ],
 )
 async def test_malformed_response_never_becomes_valid_turn(payload, respx_mock):
-    from physiclaw.contract.structured import OutputSpec
+    from entity.contract.structured import OutputSpec
 
     provider = OpenAIChatProvider(model="gpt-6.1-sol")
     route = respx_mock.post("https://api.openai.com/v1/responses").respond(json=payload)
@@ -544,8 +544,8 @@ async def test_malformed_response_never_becomes_valid_turn(payload, respx_mock):
 async def test_failed_generation_accounts_paid_usage(respx_mock):
     from unittest.mock import Mock
 
-    from physiclaw.common.provider_errors import ProviderTransientError
-    from physiclaw.contract.structured import OutputSpec
+    from entity.common.provider_errors import ProviderTransientError
+    from entity.contract.structured import OutputSpec
 
     sink = Mock()
     provider = OpenAIChatProvider(model="gpt-6.1-sol", usage_sink=sink)
@@ -604,7 +604,7 @@ async def test_function_call_uses_call_id_and_replays_native_pair(respx_mock):
     "arguments", ['{"x":1,"x":2}', '{"x":NaN}', "[]", "incomplete"]
 )
 async def test_bad_function_arguments_fail_before_any_dispatch(arguments, respx_mock):
-    from physiclaw.common.provider_errors import ProviderTransientError
+    from entity.common.provider_errors import ProviderTransientError
 
     provider = OpenAIChatProvider(model="gpt-6.1-sol")
     respx_mock.post("https://api.openai.com/v1/responses").respond(
@@ -633,7 +633,7 @@ async def test_bad_function_arguments_fail_before_any_dispatch(arguments, respx_
 
 
 async def test_refusal_after_malformed_content_still_stops_generation(respx_mock):
-    from physiclaw.contract.structured import OutputSpec
+    from entity.contract.structured import OutputSpec
 
     provider = OpenAIChatProvider(model="gpt-6.1-sol")
     raw = response()

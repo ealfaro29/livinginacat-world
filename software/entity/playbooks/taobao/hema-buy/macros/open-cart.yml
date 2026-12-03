@@ -2,7 +2,7 @@ kind: macro
 schema: 1
 name: open-cart
 description: open the 盒马 cart from the storefront's tab bar, snapped to its top
-# Disabled until rehearsed on YOUR device: physiclaw macros run taobao/hema-buy.open-cart
+# Disabled until rehearsed on YOUR device: entity macros run taobao/hema-buy.open-cart
 enabled: false
 steps:
   - tap: "购物车"                             # the storefront's own tab bar

@@ -5,9 +5,9 @@ const vm = require('node:vm');
 const {test} = require('node:test');
 
 function focusRenderer(width, height) {
-  const html = fs.readFileSync(path.join(__dirname, '../../src/physiclaw/static/setup/bridge.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../../src/entity/static/setup/bridge.html'), 'utf8');
   const start = html.indexOf('function renderCalibrate(data)');
-  const end = html.indexOf('function fitTextSize()', start);
+  const end = html.indexOf('var pendingTextId', start);
   class Element {
     constructor(name) { this.name = name; this.attributes = {}; this.children = []; }
     setAttribute(name, value) { this.attributes[name] = String(value); }
@@ -90,4 +90,37 @@ test('unchanged polls reuse the target and viewport changes rebuild it', () => {
   assert.equal(renderer.clears, 2);
   assert.equal(renderer.svg.children.length, 3);
   assert.equal(Number(renderer.svg.children[0].children[0].attributes.width), 12);
+});
+
+test('copied text disappears from the bridge and only a new copy shows brief feedback', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../../src/entity/static/setup/bridge.html'), 'utf8');
+  const start = html.indexOf('var pendingTextId');
+  const end = html.indexOf('function copyToClipboard', start);
+  const context = {
+    clipCard: {hidden: true},
+    msgTextEl: {textContent: ''},
+    msgFeedbackEl: {hidden: true},
+    say: es => es,
+    clearTimeout() {},
+    setTimeout(callback) { context.hideFeedback = callback; },
+  };
+  vm.createContext(context);
+  vm.runInContext(html.slice(start, end), context);
+
+  context.renderBridge({text: 'previous delivery', text_id: 8, copied: true});
+  assert.equal(context.clipCard.hidden, true);
+  assert.equal(context.msgTextEl.textContent, '');
+  assert.equal(context.msgFeedbackEl.hidden, true);
+
+  context.renderBridge({text: 'new delivery', text_id: 9, copied: false});
+  assert.equal(context.clipCard.hidden, false);
+  assert.equal(context.msgTextEl.textContent, 'new delivery');
+  context.renderBridge({text: 'new delivery', text_id: 9, copied: true});
+  assert.equal(context.clipCard.hidden, true);
+  assert.equal(context.msgTextEl.textContent, '');
+  assert.equal(context.msgFeedbackEl.textContent, 'Texto copiado');
+  assert.equal(context.msgFeedbackEl.hidden, false);
+  context.hideFeedback();
+  context.renderBridge({text: 'new delivery', text_id: 9, copied: true});
+  assert.equal(context.msgFeedbackEl.hidden, true);
 });

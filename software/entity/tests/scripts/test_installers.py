@@ -20,12 +20,12 @@ def test_bash_installer_uses_configured_python_and_tool_directory(
         """\
 uv() {
   case "$1 $2" in
-    'python find') [[ "$3" == "${PHYSICLAW_PYTHON:-3.12}" ]] ;;
-    'tool install') [[ "$4" == --python && "$5" == "${PHYSICLAW_PYTHON:-3.12}" ]] ;;
+    'python find') [[ "$3" == "${ENTITY_PYTHON:-3.12}" ]] ;;
+    'tool install') [[ "$3" == "$ENTITY_INSTALL_SOURCE" && "$4" == --python && "$5" == "${ENTITY_PYTHON:-3.12}" ]] ;;
     *) return 1 ;;
   esac
 }
-physiclaw() {
+entity() {
   if [[ "${PATH%%:*}" != "$UV_TOOL_BIN_DIR" ]]; then
     echo 'wrong tool directory' >&2
     return 1
@@ -36,8 +36,8 @@ physiclaw() {
     echo 'EXPECTED_MODEL_SETUP'
   fi
 }
-export -f uv physiclaw
-bash "$1" --version 0.11.0
+export -f uv entity
+bash "$1"
 """,
         encoding="utf-8",
     )
@@ -50,8 +50,9 @@ bash "$1" --version 0.11.0
             **os.environ,
             "UV_TOOL_BIN_DIR": str(tmp_path / "tools with spaces"),
             "NO_COLOR": "1",
-            "PHYSICLAW_DRY_RUN": "0",
-            "PHYSICLAW_PYTHON": python_version or "",
+            "ENTITY_DRY_RUN": "0",
+            "ENTITY_INSTALL_SOURCE": str(REPO_ROOT),
+            "ENTITY_PYTHON": python_version or "",
             "UV_PYTHON": "3.11",  # Must not override the installer's selection.
         },
         timeout=10,
@@ -98,7 +99,7 @@ def test_powershell_install_failure_cannot_be_hidden_by_an_old_cli(
     wrapper.write_text(
         f"""
 function global:uv {{
-    $expectedPython = if ($env:PHYSICLAW_PYTHON) {{ $env:PHYSICLAW_PYTHON }} else {{ '3.12' }}
+    $expectedPython = if ($env:ENTITY_PYTHON) {{ $env:ENTITY_PYTHON }} else {{ '3.12' }}
     if ($args[0] -eq 'python') {{
         if ($args[2] -ne $expectedPython) {{ throw 'Wrong Python version' }}
         $global:LASTEXITCODE = 0
@@ -109,19 +110,19 @@ function global:uv {{
     }}
     $global:LASTEXITCODE = {install_exit}
 }}
-function global:physiclaw {{
+function global:entity {{
     if (($env:PATH -split ';')[0] -ne $env:UV_TOOL_BIN_DIR) {{
         throw 'Wrong tool directory'
     }}
     if ($args[0] -eq '--version') {{
-        Write-Output '{"VERSION_CHECK_FAILED" if version_exit else "physiclaw 0.8.4"}'
+        Write-Output '{"VERSION_CHECK_FAILED" if version_exit else "entity 0.8.4"}'
         $global:LASTEXITCODE = {version_exit}
     }} else {{
         Write-Output 'MODEL_SETUP_CALLED'
         $global:LASTEXITCODE = {model_exit}
     }}
 }}
-& '{installer}' -Version 0.10.0
+& '{installer}'
 exit $global:LASTEXITCODE
 """,
         encoding="utf-8",
@@ -136,8 +137,9 @@ exit $global:LASTEXITCODE
             **os.environ,
             "UV_TOOL_BIN_DIR": str(tmp_path / "tools with spaces"),
             "NO_COLOR": "1",
-            "PHYSICLAW_DRY_RUN": "0",
-            "PHYSICLAW_PYTHON": python_version or "",
+            "ENTITY_DRY_RUN": "0",
+            "ENTITY_INSTALL_SOURCE": str(REPO_ROOT),
+            "ENTITY_PYTHON": python_version or "",
             "UV_PYTHON": "3.11",
         },
         timeout=30,
@@ -150,7 +152,7 @@ exit $global:LASTEXITCODE
         assert "Done." not in result.stdout
     elif version_exit:
         assert result.returncode == 1, result.stdout + result.stderr
-        assert "uv installed physiclaw==0.10.0" in result.stdout
+        assert f"uv installed {REPO_ROOT}" in result.stdout
         assert "could not be verified" in result.stdout
         assert f"Exit code: {version_exit}" in result.stdout
         assert "VERSION_CHECK_FAILED" in result.stdout
@@ -161,3 +163,21 @@ exit $global:LASTEXITCODE
         assert result.returncode == 0, result.stdout + result.stderr
         assert "MODEL_SETUP_CALLED" in result.stdout
         assert "Done." in result.stdout
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX installer")
+def test_local_wheel_source_and_missing_version(tmp_path):
+    wheel = tmp_path / "sentient_entity-1.0.1-py3-none-any.whl"
+    wheel.touch()
+    command = ["bash", str(REPO_ROOT / "install.sh"), "--dry-run"]
+    env = {**os.environ, "ENTITY_INSTALL_SOURCE": str(wheel)}
+    run = subprocess.run(
+        command + ["--version", "1.0.1"], env=env, capture_output=True, text=True
+    )
+    assert run.returncode == 0 and str(wheel) in run.stdout
+    run = subprocess.run(
+        command + ["--version", "1.0.2"], env=env, capture_output=True, text=True
+    )
+    assert run.returncode != 0
+    env["ENTITY_INSTALL_SOURCE"] = "physiclaw"
+    assert subprocess.run(command, env=env, capture_output=True).returncode != 0

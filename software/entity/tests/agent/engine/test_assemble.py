@@ -12,17 +12,17 @@ from freezegun import freeze_time
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.agent.engine import compact, jobs, pitfalls
-from physiclaw.agent.engine.assemble import (
+from entity.agent.engine import compact, jobs, pitfalls
+from entity.agent.engine.assemble import (
     apply_request_tails,
     build_initial_messages,
     build_prompt_bundle,
     format_triggers,
 )
-from physiclaw.agent.engine.session import Session
-from physiclaw.agent.runtime.hook import Trigger
-from physiclaw.common import config, paths
-from physiclaw.contract.dto import SystemMessage, UserMessage
+from entity.agent.engine.session import Session
+from entity.agent.runtime.hook import Trigger
+from entity.common import config, paths
+from entity.contract.dto import SystemMessage, UserMessage
 
 MACRO = """kind: macro
 schema: 1
@@ -152,7 +152,7 @@ def test_build_prompt_bundle_without_macros_carries_zero_macro_bytes() -> None:
 
 
 def test_build_prompt_bundle_learned_layout_disables_first_run_reminder(mocker):
-    mocker.patch("physiclaw.agent.layout.is_learned", return_value=True)
+    mocker.patch("entity.agent.layout.is_learned", return_value=True)
 
     bundle = build_prompt_bundle("", mcp_schemas=[])
 
@@ -262,7 +262,7 @@ def test_turn_output_assembly_requires_captured_schemas():
 def test_turn_output_catalog_rejects_private_macro_even_when_public_macro_exists(
     private_macro_pack,
 ):
-    from physiclaw.agent.engine.validator import ValidationError
+    from entity.agent.engine.validator import ValidationError
 
     _write_macro()
     bundle = build_prompt_bundle(

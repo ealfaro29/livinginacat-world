@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.conductor.spec.match` — normalization, fuzzy
+"""Tests for `entity.conductor.spec.match` — normalization, fuzzy
 tiers, scoring, and the open-set decision."""
 
 from __future__ import annotations
@@ -8,10 +8,10 @@ from conductor_fakes import make_learned, make_print, make_screen
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.common.bbox import BANDS
-from physiclaw.common.listing import LISTING_HEADER, Screen
-from physiclaw.conductor.spec import match as m
-from physiclaw.conductor.spec.pages import AnchorDecl, PageDecl, PagePrint, parse_pages
+from entity.common.bbox import BANDS
+from entity.common.listing import LISTING_HEADER, Screen
+from entity.conductor.spec import match as m
+from entity.conductor.spec.pages import AnchorDecl, PageDecl, PagePrint, parse_pages
 
 _learned = make_learned
 _print = make_print
@@ -394,7 +394,7 @@ def test_match_screen_overlay_requires_text_evidence_instead_of_unlabelled_icons
 
 # ---------- the cover, which has no page ----------
 
-# Captured live off the rig (`physiclaw mcp -H`, iPhone locked), because
+# Captured live off the rig (`entity mcp -H`, iPhone locked), because
 # the whole point of `reads_as_cover` is that the cover's real shape is
 # not what a synthetic fixture would guess. Note the clock's width: the
 # hero clock spans most of the screen, the status bar's spans a tenth.
@@ -441,7 +441,7 @@ def test_match_screen_reads_the_lock_screen_first_by_shape() -> None:
     # No candidate describes the cover (a real one prints no anchorable
     # text), yet every walk must tell it from "unknown": the matcher
     # answers the OS page itself, so a page's `locked:` hand can fire.
-    from physiclaw.conductor.spec.conventions import LOCKED_ID
+    from entity.conductor.spec.conventions import LOCKED_ID
 
     pp = PagePrint(
         app="app",

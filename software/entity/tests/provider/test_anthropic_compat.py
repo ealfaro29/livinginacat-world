@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.provider.chat.anthropic_compat`.
+"""Tests for `entity.provider.chat.anthropic_compat`.
 
 The provider uses Anthropic's `AsyncAnthropic` SDK directly, so tests
 mock the SDK methods rather than HTTP. A small `_TestAnthropic`
@@ -25,11 +25,11 @@ from anthropic import (
 )
 from anthropic.types import Message as AnthropicMessage
 
-from physiclaw.common.provider_errors import (
+from entity.common.provider_errors import (
     ProviderPermanentError,
     ProviderTransientError,
 )
-from physiclaw.contract.dto import (
+from entity.contract.dto import (
     AssistantMessage,
     FinishReason,
     ImageBlock,
@@ -40,8 +40,8 @@ from physiclaw.contract.dto import (
     Usage,
     UserMessage,
 )
-from physiclaw.contract.turn import TurnMetadata
-from physiclaw.provider.chat.anthropic_compat import (
+from entity.contract.turn import TurnMetadata
+from entity.provider.chat.anthropic_compat import (
     _DEFAULT_MAX_TOKENS,
     _STOP_REASON_MAP,
     AnthropicCacheMarkers,
@@ -53,7 +53,7 @@ from physiclaw.provider.chat.anthropic_compat import (
     _parse_anthropic_usage,
     _tool_to_anthropic,
 )
-from physiclaw.provider.chat.history import EPHEMERAL_CACHE_CONTROL
+from entity.provider.chat.history import EPHEMERAL_CACHE_CONTROL
 
 # ---------- a concrete subclass for testing ----------
 
@@ -117,7 +117,7 @@ def test_build_client_uses_async_anthropic_sdk(mocker) -> None:
 def test_build_client_applies_config_base_url_override(mocker) -> None:
     fake = mocker.patch("anthropic.AsyncAnthropic")
     mocker.patch(
-        "physiclaw.common.config.provider_base_url_override",
+        "entity.common.config.provider_base_url_override",
         return_value="https://corp-proxy/anthropic",
     )
 
@@ -132,7 +132,7 @@ def test_build_client_default_base_url_is_sdk_default_not_class_attr(mocker) -> 
     stay None so the SDK uses its own endpoint, never the class attr."""
     fake = mocker.patch("anthropic.AsyncAnthropic")
     mocker.patch(
-        "physiclaw.common.config.provider_base_url_override", return_value=None
+        "entity.common.config.provider_base_url_override", return_value=None
     )
 
     _TestAnthropic(model="m")
@@ -271,7 +271,7 @@ def test_encode_unknown_message_type_returns_none_with_warning(
         pass
 
     with caplog.at_level(
-        logging.DEBUG, logger="physiclaw.provider.chat.anthropic_compat"
+        logging.DEBUG, logger="entity.provider.chat.anthropic_compat"
     ):
         out = provider._encode_message(_Weird())  # type: ignore[arg-type]
 
@@ -577,7 +577,7 @@ async def test_chat_maps_5xx_status_to_transient(
     )
 
     with caplog.at_level(
-        logging.DEBUG, logger="physiclaw.provider.chat.anthropic_compat"
+        logging.DEBUG, logger="entity.provider.chat.anthropic_compat"
     ):
         with pytest.raises(ProviderTransientError, match=r"^HTTP 503: "):
             await provider.chat([UserMessage(content="x")], [])
@@ -594,7 +594,7 @@ async def test_chat_maps_4xx_status_to_permanent(
     provider._client.messages.create.side_effect = _status_err(400, "bad model")
 
     with caplog.at_level(
-        logging.DEBUG, logger="physiclaw.provider.chat.anthropic_compat"
+        logging.DEBUG, logger="entity.provider.chat.anthropic_compat"
     ):
         with pytest.raises(ProviderPermanentError, match=r"^HTTP 400: "):
             await provider.chat([UserMessage(content="x")], [])
@@ -688,7 +688,7 @@ def test_content_to_anthropic_drops_unknown_block_with_warning(
 
     # Block dispatch is shared — the warning is emitted by
     # `wire.encode_content`, tagged with the anthropic label.
-    with caplog.at_level(logging.WARNING, logger="physiclaw.provider.chat.wire"):
+    with caplog.at_level(logging.WARNING, logger="entity.provider.chat.wire"):
         out = _content_to_anthropic([_Weird()])  # type: ignore[list-item]
 
     # Falls back to single empty-text block since list became empty.
@@ -749,7 +749,7 @@ def test_assistant_blocks_empty_falls_back_to_empty_text(mocker) -> None:
 
 def test_assistant_blocks_generates_id_when_tool_call_id_empty(mocker) -> None:
     mocker.patch(
-        "physiclaw.provider.chat.anthropic_compat.uuid.uuid4",
+        "entity.provider.chat.anthropic_compat.uuid.uuid4",
         return_value=mocker.MagicMock(hex="abcdef1234567890"),
     )
 
@@ -1115,7 +1115,7 @@ def test_signed_history_serialization_does_not_mutate_retained_response():
 async def test_generate_structured_signed_continuation_keeps_original_envelope(
     provider,
 ):
-    from physiclaw.contract.structured import OutputSpec
+    from entity.contract.structured import OutputSpec
 
     response = AnthropicMessage.model_validate(
         {

@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.calibration.viewport` — pre-cal mapping.
+"""Tests for `entity.core.calibration.viewport` — pre-cal mapping.
 
 Covers the disk-cache lookup (`_find_viewport_cache`) and the full
 `measure_viewport_shift` step driven by synthetic screenshots: cache
@@ -16,9 +16,9 @@ import cv2
 import numpy as np
 import pytest
 
-from physiclaw.core.calibration import viewport as viewport_mod
-from physiclaw.core.calibration.transforms import ViewportShift
-from physiclaw.core.calibration.viewport import (
+from entity.core.calibration import viewport as viewport_mod
+from entity.core.calibration.transforms import ViewportShift
+from entity.core.calibration.viewport import (
     _find_viewport_cache,
     measure_viewport_shift,
 )
@@ -197,7 +197,7 @@ def test_measure_viewport_shift_raises_on_decode_failure(
 def test_viewport_rejects_oversized_metadata_before_pixel_decode(
     monkeypatch, mocker, tmp_path
 ) -> None:
-    from physiclaw.common import image
+    from entity.common import image
 
     ok, encoded = cv2.imencode(".png", np.zeros((20, 20, 3), dtype=np.uint8))
     assert ok
@@ -221,7 +221,7 @@ def test_viewport_rejects_oversized_metadata_before_pixel_decode(
 def test_oversized_candidate_falls_back_to_a_fresh_screenshot(
     mocker, tmp_path, source
 ) -> None:
-    from physiclaw.common.image import MAX_IMAGE_DIMENSION
+    from entity.common.image import MAX_IMAGE_DIMENSION
 
     ok, encoded = cv2.imencode(
         ".png", np.zeros((1, MAX_IMAGE_DIMENSION + 1, 3), dtype=np.uint8)

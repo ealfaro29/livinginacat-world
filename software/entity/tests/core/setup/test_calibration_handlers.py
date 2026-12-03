@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.setup.calibration_handlers` — calibration HTTP handlers."""
+"""Tests for `entity.core.setup.calibration_handlers` — calibration HTTP handlers."""
 
 from __future__ import annotations
 
@@ -12,12 +12,12 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-from physiclaw.core.bridge import BridgeState, CalibrationState, PageState
-from physiclaw.core.calibration import validate as validate_mod
-from physiclaw.core.calibration.transforms import ViewportShift
-from physiclaw.core.orchestration import rig as rig_mod
-from physiclaw.core.setup import calibration_handlers as handler
-from physiclaw.core.setup.calibration_handlers import (
+from entity.core.bridge import BridgeState, CalibrationState, PageState
+from entity.core.calibration import validate as validate_mod
+from entity.core.calibration.transforms import ViewportShift
+from entity.core.orchestration import rig as rig_mod
+from entity.core.setup import calibration_handlers as handler
+from entity.core.setup.calibration_handlers import (
     _err,
     _ok,
     _read_flag,
@@ -705,6 +705,68 @@ async def test_handle_validate_calibration_does_not_save_when_not_calibrated(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("transport_failure", [False, True])
+async def test_validation_lost_position_disables_readiness_without_cleanup_xy(
+    mocker, transport_failure
+):
+    rig, cal, _, phone = _active_setup(mocker)
+    rig.calibration.precision_verified = True
+    park = mocker.spy(rig, "park")
+
+    def validate(*args, **kwargs):
+        assert rig._away_marker.is_file()
+        if transport_failure:
+            raise RuntimeError("GRBL position unavailable")
+        # Two earlier passes cannot certify a frame that subsequently drifted.
+        return [
+            {"passed": True},
+            {"passed": True},
+            {"passed": False, "reference_lost": True},
+        ]
+
+    mocker.patch.object(handler, "validate_calibration", side_effect=validate)
+    response = await handle_validate_calibration(_fake_request(), rig, cal, phone)
+
+    if transport_failure:
+        assert response.status_code == 500
+    else:
+        body = _read_json(response)
+        assert body["passed"] == 2
+        assert body["reference_lost"] and not body["calibrated"]
+    assert not rig.origin_pinned and not rig.ready
+    assert not rig.calibration.precision_verified
+    assert not rig.has_park_reference()
+    park.assert_not_called()
+    rig.arm.rapid_to.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_validation_never_moves_to_a_taught_travel_corner(mocker):
+    rig, cal, _, phone = _active_setup(mocker)
+    arm_affine = np.array([[64.0, 0, -32.0], [0, -140.0, 70.0]])
+    rig.install_arm_calibration(arm_affine)
+    # Even a legacy profile with previously taught corners must not select one.
+    rig.calibration.travel_limits = {"top-left": (-100.0, 100.0)}
+    mocker.patch.object(
+        rig_mod, "parking_positions", side_effect=AssertionError("unexpected rail park")
+    )
+    mocker.patch.object(rig.calibration, "save")
+
+    def observe(*args, park, **kwargs):
+        park()  # Simulate a genuinely occluded dot.
+        return [{"passed": True}, {"passed": True}]
+
+    mocker.patch.object(handler, "validate_calibration", side_effect=observe)
+    response = await handle_validate_calibration(_fake_request(), rig, cal, phone)
+
+    assert _read_json(response)["calibrated"]
+    assert rig.arm.rapid_to.call_count == 2  # One occlusion and final clearance.
+    for movement in rig.arm.rapid_to.call_args_list:
+        assert movement.args == pytest.approx((-38.4, 77.0))
+    assert rig._away_marker.is_file()
+
+
+@pytest.mark.asyncio
 async def test_handle_validate_calibration_arm_not_connected() -> None:
     rig = _rig_mock()
     rig.arm = None
@@ -766,7 +828,7 @@ async def test_handle_trace_edge_happy_path(mocker) -> None:
     rig.transforms = MagicMock()  # truthy → calibrated
     phone = MagicMock()
     spy = mocker.patch(
-        "physiclaw.core.calibration.calibrate.trace_screen_edge",
+        "entity.core.calibration.calibrate.trace_screen_edge",
     )
 
     resp = await handle_trace_edge(_fake_request(), rig, phone)
@@ -794,7 +856,7 @@ async def test_handle_trace_edge_releases_on_failure(mocker) -> None:
     rig = _rig_mock()
     rig.transforms = MagicMock()
     mocker.patch(
-        "physiclaw.core.calibration.calibrate.trace_screen_edge",
+        "entity.core.calibration.calibrate.trace_screen_edge",
         side_effect=RuntimeError("arm off"),
     )
 
@@ -833,6 +895,7 @@ async def test_handle_show_assistive_touch_happy_path(mocker) -> None:
         "calibrate",
         phase="assistive_touch",
         nonce_bits=[1, 0, 1],
+        at_target=rig.assistive_touch.target_css,
     )
 
 
@@ -1411,12 +1474,12 @@ async def test_missing_auto_calibration_preserves_current_page_and_touches(mocke
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("automatic", "same_cradle", "active"),
-    [(False, False, False), (False, True, True), (True, False, True)],
+    [(False, False, False), (False, True, False), (True, False, True), (True, True, True)],
 )
-async def test_arm_setup_reuses_taught_stops_only_for_a_known_origin_or_same_cradle(
+async def test_arm_setup_reuses_taught_stops_only_for_a_known_origin(
     tmp_path, mocker, automatic, same_cradle, active
 ):
-    from physiclaw.core.calibration import state
+    from entity.core.calibration import state
 
     rig, cal, _, phone = _active_setup(mocker)
     rig._away_marker = tmp_path / "away"
@@ -1450,10 +1513,10 @@ async def test_arm_setup_reuses_taught_stops_only_for_a_known_origin_or_same_cra
     assert bool(rig.arm.travel_limits) is active
     assert not rig.calibration.precision_verified
     if active:
-        assert rig.arm.travel_limits["bottom-left"] == (
-            -44.0,
-            -98.5 if automatic else -99.0,
-        )
+        assert rig.arm.travel_limits["bottom-left"] == (-44.0, -98.5)
+    else:
+        assert not rig.calibration.travel_marks
+        rig.arm.rapid_to.assert_called_once_with(*rig.calibration.pct_to_grbl_mm(-0.1, -0.05))
     assert (tmp_path / "measured-travel.json").exists()
 
 

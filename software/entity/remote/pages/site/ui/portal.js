@@ -1,3 +1,9 @@
+import { conservativePoll } from "./visible-poll.js?v=conservative-1";
+import { taskControls } from "./task-controls.js";
+import { readinessDisplay } from "./readiness.js";
+
+const updateReadiness = readinessDisplay(document, fetch);
+
 const lang = document.documentElement.lang;
 const words = lang === "en" ? {
   online: "Online", offline: "Offline", yes: "Connected", no: "Disconnected",
@@ -10,7 +16,7 @@ const words = lang === "en" ? {
     arm_identity: "The device on this USB port didn’t identify itself as an MKS DLC32.",
     arm_usb_io: "USB communication was interrupted. Try connecting again.",
   },
-  select: "Choose your camera in setup.", frame: "Couldn’t get an image. Try again when the camera is free.",
+  select: "Choose your camera in setup.",
 } : {
   online: "En línea", offline: "Sin conexión", yes: "Conectado", no: "Desconectado",
   busy: "Conectando…", failed: "No se pudo conectar. Abrí la configuración para revisar la conexión.",
@@ -22,19 +28,33 @@ const words = lang === "en" ? {
     arm_identity: "El dispositivo en ese puerto USB no se identificó como una MKS DLC32.",
     arm_usb_io: "Se interrumpió la comunicación por USB. Volvé a conectar desde el panel.",
   },
-  select: "Elegí la cámara en la configuración.", frame: "No se pudo obtener la imagen. Probá cuando la cámara esté libre.",
+  select: "Elegí la cámara en la configuración.",
 };
 const el = id => document.getElementById(id);
-const view = el("view-camera");
-const frame = el("frame");
-const figure = el("camera-view");
 const busy = new Set();
 let groupConnecting = false;
 let latestHardware = null;
-let polling = false;
 let online = false;
-let frameRequest = 0;
 let connectionErrors = [];
+let taskRevision = 0;
+let changingTask = false, current = null;
+function showTask(view) { current = view?.current ?? null; activeTask.show(view); }
+const taskIsLive = () => Boolean(current && current.control !== "paused");
+function refreshCaptures() { window.dispatchEvent?.(new Event("entity:refresh-captures")); }
+const activeTask = taskControls(document, async body => {
+  changingTask = true;
+  taskRevision++;
+  try {
+    const view = await call("/entity/api/tasks", {
+      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body),
+    });
+    showTask(view);
+  } catch (error) {
+    try { showTask(await call("/entity/api/tasks")); }
+    catch { showTask(null); }
+    throw error;
+  } finally { changingTask = false; taskRevision++; poll.retime(); }
+});
 
 async function call(path, options = {}) {
   const response = await fetch(path, { cache: "no-store", ...options });
@@ -55,29 +75,6 @@ function showConnectionErrors(errors, hardware) {
   const pending = errors.filter(([id]) => !hardware?.[id]);
   notice(pending.map(([, message]) => message).join(" "));
   connectionErrors = pending;
-}
-function closeCamera() {
-  frameRequest++;
-  figure.hidden = true;
-  frame.removeAttribute("src");
-  frame.hidden = true;
-  view.textContent = view.dataset.open;
-}
-async function readFrame() {
-  const id = ++frameRequest;
-  el("refresh-frame").disabled = true;
-  try {
-    const result = await call("/operator/camera");
-    if (id !== frameRequest) return;
-    if (typeof result.image !== "string" || !result.image.length) throw new Error("frame");
-    frame.src = "data:image/jpeg;base64," + result.image;
-    frame.hidden = false;
-    notice();
-  } catch (error) {
-    if (id === frameRequest) notice(error.message === "select_camera" ? words.select : words.frame);
-  } finally {
-    if (id === frameRequest) el("refresh-frame").disabled = false;
-  }
 }
 function render(hardware) {
   latestHardware = hardware;
@@ -103,18 +100,26 @@ function render(hardware) {
     }
   }
   for (const link of document.querySelectorAll(".device-link")) link.setAttribute("aria-disabled", String(!online));
-  view.disabled = !online;
-  if (!online && !figure.hidden) closeCamera();
   if (connectionErrors.some(([id]) => hardware?.[id])) showConnectionErrors(connectionErrors, hardware);
 }
-async function poll() {
-  if (polling || document.hidden) return;
-  polling = true;
+async function refresh(signal) {
+  const revision = taskRevision, wasActive = taskIsLive();
   try {
-    const state = await call("/entity/state");
-    render(state.hardware && typeof state.hardware.arm === "boolean" ? state.hardware : null);
-  } catch { render(null); }
-  finally { polling = false; }
+    const state = await call("/entity/state", {signal});
+    if (signal.aborted) return;
+    const hardware = state.hardware && typeof state.hardware.arm === "boolean" ? state.hardware : null;
+    render(hardware);
+    updateReadiness(state);
+    if (!changingTask && revision === taskRevision) {
+      showTask(hardware ? state : null);
+      if (hardware && (wasActive || taskIsLive())) refreshCaptures();
+    }
+  } catch {
+    if (signal.aborted) return;
+    render(null);
+    updateReadiness(null);
+    if (!changingTask && revision === taskRevision) showTask(null);
+  }
 }
 async function requestConnection(id) {
   const path = id === "arm" ? "/api/connect-arm" : "/operator/connect-camera";
@@ -168,14 +173,8 @@ el("pair-form").addEventListener("submit", async event => {
 for (const link of document.querySelectorAll(".device-link")) {
   link.addEventListener("click", event => { if (!online) event.preventDefault(); });
 }
-view.addEventListener("click", () => {
-  if (!figure.hidden) return closeCamera();
-  figure.hidden = false;
-  view.textContent = view.dataset.close;
-  readFrame();
+const poll = conservativePoll(document, window, refresh, {
+  interval: 5000, available: () => online,
+  active: taskIsLive,
+  onWake: refreshCaptures,
 });
-el("refresh-frame").addEventListener("click", readFrame);
-document.addEventListener("visibilitychange", poll);
-window.addEventListener("online", poll);
-poll();
-setInterval(poll, 5000);

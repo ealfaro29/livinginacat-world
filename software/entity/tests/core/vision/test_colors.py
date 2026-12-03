@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.vision.colors` — HSV masks, redness, and
+"""Tests for `entity.core.vision.colors` — HSV masks, redness, and
 the shared color vocabularies.
 
 These primitives were previously covered only indirectly through the
@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 import pytest
 
-from physiclaw.core.vision.colors import (
+from entity.core.vision.colors import (
     CORNER_HSV_RANGES,
     hsv_mask,
     red_ranges,

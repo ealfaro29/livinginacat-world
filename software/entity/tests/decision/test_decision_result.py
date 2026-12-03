@@ -4,7 +4,7 @@ from dataclasses import FrozenInstanceError, replace
 
 import pytest
 
-from physiclaw.contract.decision import (
+from entity.contract.decision import (
     DecisionAnswer,
     DecisionContext,
     DecisionElement,
@@ -12,8 +12,8 @@ from physiclaw.contract.decision import (
     DecisionRequest,
     DecisionResult,
 )
-from physiclaw.decision.policy import question_profile
-from physiclaw.decision.result import ProbabilityThresholds, assess, interpret
+from entity.decision.policy import question_profile
+from entity.decision.result import ProbabilityThresholds, assess, interpret
 
 
 @pytest.fixture
@@ -504,7 +504,7 @@ def test_threshold_gate_interprets_once_and_returns_independent_copies(
         calls.append((request, result))
         return interpret(request, result)
 
-    monkeypatch.setattr("physiclaw.decision.result.interpret", counted_interpret)
+    monkeypatch.setattr("entity.decision.result.interpret", counted_interpret)
     thresholds = ProbabilityThresholds(0.9, 0.9, 0.9)
     result = scored_response(decision_request)
     assessment = assess(decision_request, result, thresholds=thresholds)

@@ -1,11 +1,11 @@
-"""Tests for `physiclaw.conductor.walk.turns` — the synthesized-turn
+"""Tests for `entity.conductor.walk.turns` — the synthesized-turn
 shape and the call-id convention two drivers depend on."""
 
 from __future__ import annotations
 
-from physiclaw.conductor.walk import views
-from physiclaw.conductor.walk.turns import Turnsmith
-from physiclaw.contract.dto import FinishReason, TextBlock, ToolResultMessage
+from entity.conductor.walk import views
+from entity.conductor.walk.turns import Turnsmith
+from entity.contract.dto import FinishReason, TextBlock, ToolResultMessage
 
 
 def test_synth_is_a_note_plus_one_other() -> None:

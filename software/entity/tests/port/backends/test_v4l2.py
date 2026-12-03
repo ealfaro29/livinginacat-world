@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from physiclaw.port.backends import darwin, linux, v4l2, windows
+from entity.port.backends import darwin, linux, v4l2, windows
 from tests.timing_helpers import WAIT_TIMEOUT
 
 

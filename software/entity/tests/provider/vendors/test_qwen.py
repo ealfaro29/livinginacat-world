@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.provider.vendors.qwen.chat` — DashScope
+"""Tests for `entity.provider.vendors.qwen.chat` — DashScope
 declaration.
 
 Pins cover routing, authentication precedence, and provider thinking options.
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from physiclaw.provider.vendors.qwen.chat import QwenChatProvider
+from entity.provider.vendors.qwen.chat import QwenChatProvider
 
 
 @pytest.fixture(autouse=True)
@@ -31,7 +31,7 @@ def test_base_url_pinned() -> None:
 
 
 def test_inherits_openai_compat() -> None:
-    from physiclaw.provider.chat.openai_compat import OpenAICompatibleProvider
+    from entity.provider.chat.openai_compat import OpenAICompatibleProvider
 
     assert issubclass(QwenChatProvider, OpenAICompatibleProvider)
 

@@ -3,7 +3,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["esptool>=4,<5", "littlefs-python>=0.12"]
 # ///
-"""Build the ``physiclaw flash`` firmware bundle from a FluidNC release.
+"""Build the ``entity flash`` firmware bundle from a FluidNC release.
 
 Combines upstream release assets with the adjacent ``config.yaml`` into
 ``firmware/output/fluidnc.zip`` for the MKS DLC32 V2.1 board.
@@ -14,7 +14,7 @@ Combines upstream release assets with the adjacent ``config.yaml`` into
 
 See ``firmware/README.md`` for inputs, bundle contents, validation, and
 the publishing workflow. This PEP 723 script runs independently of the
-PhysiClaw Python package; uv installs its declared build dependencies.
+Entity Python package; uv installs its declared build dependencies.
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ BOOT_IMAGES = {
     "boot_app0.bin": "common/boot_app0.bin",
 }
 
-# Keep every address aligned with physiclaw.cli.flash.FLASH_LAYOUT.
+# Keep every address aligned with entity.cli.flash.FLASH_LAYOUT.
 FLASH_OFFSETS = {
     "bootloader.bin": 0x1000,
     "partitions.bin": 0x8000,
@@ -252,7 +252,7 @@ def image_capacities(partitions: bytes) -> dict[str, int]:
     if offset != LITTLEFS_OFFSET:
         fail(
             f"data partition moved to {offset:#x} — "
-            f"physiclaw.cli.flash writes littlefs.bin at {LITTLEFS_OFFSET:#x}; "
+            f"entity.cli.flash writes littlefs.bin at {LITTLEFS_OFFSET:#x}; "
             "update FLASH_LAYOUT first"
         )
     if size <= 0 or size % LFS_BLOCK_SIZE:
@@ -315,7 +315,7 @@ def build_littlefs(config: bytes, block_count: int, out: Path) -> None:
 def write_bundle(files: dict[str, bytes], out: Path) -> None:
     """Publish a complete deterministic zip, preserving any previous bundle on failure."""
     out.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix=".physiclaw-fw-", dir=out.parent) as td:
+    with tempfile.TemporaryDirectory(prefix=".entity-fw-", dir=out.parent) as td:
         pending = Path(td) / out.name
         with zipfile.ZipFile(pending, "w") as zf:
             for name in ORDER:

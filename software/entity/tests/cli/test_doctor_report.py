@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from physiclaw.cli._doctor_report import DoctorReport, error, info, ok, warn
-from physiclaw.common import terminal
+from entity.cli._doctor_report import DoctorReport, error, info, ok, warn
+from entity.common import terminal
 from tests.terminal_fakes import Console
 
 
@@ -70,7 +70,7 @@ def test_report_preserves_status_and_content_on_all_terminal_modes(
     normalized = " ".join(plain.split())
     assert "1 passed" in normalized and "2 checks need attention" in normalized
     assert "Connection check failed" in normalized
-    assert "physiclaw doctor --deep" in normalized
+    assert "entity doctor --deep" in normalized
     assert ("测试" in plain) is (encoding in {"utf-8", "gbk"})
     if mode != "pipe":
         assert all(terminal.cell_width(line) <= width for line in plain.splitlines())
@@ -105,11 +105,11 @@ def test_report_aligns_unicode_labels_and_preserves_paths(console, encoding):
     stream = console(encoding=encoding, width=80, mode="no_color")
     report = DoctorReport()
     report.check(warn("状态", "Check setup"))
-    path = r"C:\Users\User\.physiclaw\calibration\bundle.json"
+    path = r"C:\Users\User\.entity\calibration\bundle.json"
     report.check(info("Calibration file", "Saved", path))
     report.check(info("Linux device", "/dev/serial/by-id/usb-controller-1234567890"))
     report.add_action(
-        "physiclaw setup local-vision-model", "Download the vision model."
+        "entity setup local-vision-model", "Download the vision model."
     )
     report.finish(deep=True)
 
@@ -118,7 +118,7 @@ def test_report_aligns_unicode_labels_and_preserves_paths(console, encoding):
     assert terminal.cell_width(row[: row.index("WARN")]) == 20
     assert path in text
     assert "/dev/serial/by-id/usb-controller-1234567890" in text
-    assert "\n     physiclaw setup local-vision-model\n" in text
+    assert "\n     entity setup local-vision-model\n" in text
 
 
 def test_report_keeps_external_controls_out_of_redirected_output(console):
@@ -143,7 +143,7 @@ def test_report_runs_with_real_redirected_stdout_and_strict_encoding(encoding):
         [
             sys.executable,
             "-c",
-            "from physiclaw.cli._doctor_report import DoctorReport, error; "
+            "from entity.cli._doctor_report import DoctorReport, error; "
             "r = DoctorReport(); r.header('test', deep=True); "
             "r.check(error('Camera', 'Check permissions → Settings', 'Device: café 测试')); "
             "r.finish(deep=True)",

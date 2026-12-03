@@ -8,11 +8,11 @@ from __future__ import annotations
 import pytest
 from conductor_fakes import PACK_MACRO, write_local_macro, write_pack
 
-from physiclaw.conductor.load import channel, scaffold
-from physiclaw.conductor.load import pack as pb
-from physiclaw.conductor.route import playbook
-from physiclaw.conductor.spec.live import disabled_macros
-from physiclaw.conductor.spec.model import PlaybookError
+from entity.conductor.load import channel, scaffold
+from entity.conductor.load import pack as pb
+from entity.conductor.route import playbook
+from entity.conductor.spec.live import disabled_macros
+from entity.conductor.spec.model import PlaybookError
 
 SEND = """\
 kind: macro
@@ -148,7 +148,7 @@ def test_never_tap_judges_a_callees_taps_too() -> None:
 
 def test_the_channels_send_is_live_only_with_its_open() -> None:
     scaffold.init_pack("channel/wechat")
-    from physiclaw.common import paths
+    from entity.common import paths
 
     root = paths.playbooks_dir() / "channel" / "wechat"
     for name in ("open", "send"):

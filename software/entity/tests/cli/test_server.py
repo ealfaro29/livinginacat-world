@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.cli.server`.
+"""Tests for `entity.cli.server`.
 
 Exercise the public server command with isolated process, hardware, and ASGI
 boundaries. Lifecycle tests run real threads to cover startup and shutdown.
@@ -21,7 +21,7 @@ from typer.testing import CliRunner
 
 from tests.timing_helpers import WAIT_TIMEOUT
 
-server_mod = importlib.import_module("physiclaw.cli.server")
+server_mod = importlib.import_module("entity.cli.server")
 
 runner = CliRunner()
 
@@ -42,14 +42,14 @@ def test_spawn_runtime_builds_cmd_with_port_and_label(mocker) -> None:
         "127.0.0.1",
         8048,
         verbose=False,
-        label="engine=physiclaw, provider=anthropic, model=test",
+        label="engine=entity, provider=anthropic, model=test",
     )
 
     assert proc is fake_proc
     args = spy.call_args.args[0]
     # First arg is sys.executable; remaining must include module + server flag.
     assert args[:2] == [server_mod.sys.executable, "-m"]
-    assert "physiclaw.agent.runtime" in args
+    assert "entity.agent.runtime" in args
     assert "--server" in args
     assert "http://127.0.0.1:8048" in args
     assert "--verbose" not in args
@@ -101,7 +101,7 @@ def test_spawn_runtime_logs_label(
         return_value=MagicMock(pid=99),
     )
 
-    with caplog.at_level(logging.DEBUG, logger="physiclaw.cli.server"):
+    with caplog.at_level(logging.DEBUG, logger="entity.cli.server"):
         server_mod._spawn_runtime("127.0.0.1", 8048, False, "engine=qwen")
 
     assert any("engine=qwen" in r.getMessage() for r in caplog.records)
@@ -115,7 +115,7 @@ def _run_ready_watcher(mocker, caplog, polls) -> list:
     scripted (an Exception instance = probe fails; a bool = its return)
     and the watcher thread's target run inline. The script must end on
     True — the watcher polls forever by design."""
-    probe = mocker.patch("physiclaw.common.ready.check_ready_once", side_effect=polls)
+    probe = mocker.patch("entity.common.ready.check_ready_once", side_effect=polls)
     stopping = server_mod.threading.Event()
     sleep_spy = mocker.patch.object(stopping, "wait")
     captured = {}
@@ -126,7 +126,7 @@ def _run_ready_watcher(mocker, caplog, polls) -> list:
 
     mocker.patch.object(server_mod.threading, "Thread", side_effect=fake_thread)
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.cli.server"):
+    with caplog.at_level(logging.INFO, logger="entity.cli.server"):
         server_mod._announce_ready_when_up("127.0.0.1", 8047, stopping=stopping)
         captured["target"]()
     probe.assert_called_with("http://127.0.0.1:8047")
@@ -147,7 +147,7 @@ def test_ready_line_waits_for_status_ready(mocker, caplog) -> None:
 
     assert len(records) == 1
     msg = records[0].getMessage()
-    assert "PhysiClaw ready" in msg and "http://127.0.0.1:8047/mcp" in msg
+    assert "Entity ready" in msg and "http://127.0.0.1:8047/mcp" in msg
 
 
 def test_ready_line_immediate_when_already_ready(mocker, caplog) -> None:
@@ -171,12 +171,12 @@ def _patch_server_runtime_deps(
     # The vision-model preflight would exit() — tests run without the model
     # installed. Its own behaviour is covered by the _require_vision_model tests.
     mocker.patch.object(server_mod, "_require_vision_model")
-    mocker.patch("physiclaw.common.logger.setup_logging")
+    mocker.patch("entity.common.logger.setup_logging")
     # The startup auto-update / skills-sync hooks have their own tests and would
     # otherwise shell out / hit the network here — stub them to no-ops.
-    mocker.patch("physiclaw.cli.update.notify_staged_update")
-    mocker.patch("physiclaw.cli.update.start_stage_update_thread")
-    mocker.patch("physiclaw.cli.sync_official_skills.maybe_auto_sync")
+    mocker.patch("entity.cli.update.notify_staged_update")
+    mocker.patch("entity.cli.update.start_stage_update_thread")
+    mocker.patch("entity.cli.sync_official_skills.maybe_auto_sync")
     # Never spawn real threads (warm-start / setup-wizard) or open a real
     # browser during tests. Tests that need a thread body re-patch Thread to
     # capture the target and invoke it manually.
@@ -210,23 +210,23 @@ def _patch_server_runtime_deps(
     mocker.patch.object(server_mod.socket, "create_server", side_effect=create_listener)
     fake_launcher = MagicMock()
     if missing_model:
-        from physiclaw.common.model_ref import ModelNotConfiguredError
+        from entity.common.model_ref import ModelNotConfiguredError
 
         fake_launcher.resolve.side_effect = ModelNotConfiguredError()
     else:
         fake_launcher.resolve.return_value = ("openai/gpt-5", "config")
     fake_launcher.engine_label.return_value = "engine=openai"
     key_status = mocker.patch(
-        "physiclaw.provider.provider_key_status", return_value=("********", "config")
+        "entity.provider.provider_key_status", return_value=("********", "config")
     )
-    bridge_lan = importlib.import_module("physiclaw.core.bridge.lan")
+    bridge_lan = importlib.import_module("entity.core.bridge.lan")
     fake_bridge = MagicMock()
     fake_bridge.bridge_base_urls.return_value = (primary, fallback)
 
     # Patch directly on parent packages so attribute lookups resolve to fakes.
-    import physiclaw.common
+    import entity.common
 
-    mocker.patch.object(physiclaw.common, "runtime_state", fake_state, create=True)
+    mocker.patch.object(entity.common, "runtime_state", fake_state, create=True)
     fake_control_app, fake_bridge_app = MagicMock(), MagicMock()
     fake_core_server = MagicMock(
         mcp=fake_mcp,
@@ -234,12 +234,12 @@ def _patch_server_runtime_deps(
         warm_start=fake_warm,
     )
     fake_core_server.build_apps.return_value = (fake_control_app, fake_bridge_app)
-    import physiclaw.core
+    import entity.core
 
-    mocker.patch.object(physiclaw.core, "server", fake_core_server, create=True)
+    mocker.patch.object(entity.core, "server", fake_core_server, create=True)
     # The submodules the server body imports must be faked EXPLICITLY:
-    # `from physiclaw.core.server.app import ...` looks up
-    # "physiclaw.core.server.app" in sys.modules first, and falls back to
+    # `from entity.core.server.app import ...` looks up
+    # "entity.core.server.app" in sys.modules first, and falls back to
     # importing through the parent — a MagicMock, which is "not a package".
     # (Unlisted, the tests only pass when the real module happens to be
     # imported already by an earlier test file — a full-suite-only pass.)
@@ -248,12 +248,12 @@ def _patch_server_runtime_deps(
     mocker.patch.dict(
         "sys.modules",
         {
-            "physiclaw.core.server": fake_core_server,
-            "physiclaw.core.server.app": fake_app,
-            "physiclaw.core.server.warm_start": fake_warm,
-            "physiclaw.agent.runtime.launcher": fake_launcher,
-            "physiclaw.core.bridge": fake_bridge,
-            "physiclaw.core.bridge.lan": bridge_lan,
+            "entity.core.server": fake_core_server,
+            "entity.core.server.app": fake_app,
+            "entity.core.server.warm_start": fake_warm,
+            "entity.agent.runtime.launcher": fake_launcher,
+            "entity.core.bridge": fake_bridge,
+            "entity.core.bridge.lan": bridge_lan,
         },
     )
 
@@ -310,7 +310,7 @@ def test_server_no_setup_hardware_skips_wizard(
     open_spy = mocker.patch("webbrowser.open")
     thread_spy = mocker.patch.object(server_mod.threading, "Thread")
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.cli.server"):
+    with caplog.at_level(logging.INFO, logger="entity.cli.server"):
         server_mod.server(
             port=8048,
             host="127.0.0.1",
@@ -327,22 +327,22 @@ def test_server_no_setup_hardware_skips_wizard(
     thread_spy.assert_not_called()  # no warm-start, no wizard → no threads
     open_spy.assert_not_called()
     msgs = " ".join(r.getMessage() for r in caplog.records)
-    assert "physiclaw setup hardware" in msgs
+    assert "entity setup hardware" in msgs
     assert (
         next(
-            r for r in caplog.records if "physiclaw setup hardware" in r.getMessage()
+            r for r in caplog.records if "entity setup hardware" in r.getMessage()
         ).console
         is True
     )
 
 
 def test_server_logs_version_first(mocker, caplog) -> None:
-    # The version rides the same timestamped `[physiclaw]` log stream as
+    # The version rides the same timestamped `[entity]` log stream as
     # every other startup line (was a bare typer.echo, which rendered in a
     # different voice than the rest of the output).
     _patch_server_runtime_deps(mocker)
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.cli.server"):
+    with caplog.at_level(logging.INFO, logger="entity.cli.server"):
         server_mod.server(
             port=8048,
             host="127.0.0.1",
@@ -355,13 +355,13 @@ def test_server_logs_version_first(mocker, caplog) -> None:
             save_screenshots=False,
         )
 
-    from physiclaw import __version__
+    from entity import __version__
 
     messages = [r.getMessage() for r in caplog.records]
-    assert f"PhysiClaw {__version__}" in messages
+    assert f"Entity {__version__}" in messages
     assert (
         next(
-            r for r in caplog.records if r.getMessage() == f"PhysiClaw {__version__}"
+            r for r in caplog.records if r.getMessage() == f"Entity {__version__}"
         ).console
         is True
     )
@@ -369,21 +369,21 @@ def test_server_logs_version_first(mocker, caplog) -> None:
 
 @pytest.mark.parametrize("no_runtime", [False, True])
 def test_connection_notice_keeps_the_default_view_short(mocker, caplog, no_runtime):
-    from physiclaw.common.log_style import ConsoleFilter, TaggedFormatter
+    from entity.common.log_style import ConsoleFilter, TaggedFormatter
 
     mocker.patch(
-        "physiclaw.core.bridge.bridge_base_urls",
+        "entity.core.bridge.bridge_base_urls",
         return_value=("http://rig.local:8049", "http://192.168.1.25:8049"),
     )
-    with caplog.at_level(logging.INFO, logger="physiclaw.cli.server"):
+    with caplog.at_level(logging.INFO, logger="entity.cli.server"):
         server_mod._log_endpoints("127.0.0.1", 8048, no_runtime=no_runtime)
     visible = [r for r in caplog.records if ConsoleFilter(verbose=False).filter(r)]
     logs = visible[-1]
-    formatter = TaggedFormatter("physiclaw", False, verbose=False)
+    formatter = TaggedFormatter("entity", False, verbose=False)
     normal_messages = [formatter.format(record) for record in visible]
     normal = "\n".join(normal_messages)
     diagnostic = "\n".join(
-        TaggedFormatter("physiclaw", False, verbose=True).format(record)
+        TaggedFormatter("entity", False, verbose=True).format(record)
         for record in caplog.records
     )
     assert "Phone: http://rig.local:8049/bridge" in normal
@@ -395,10 +395,10 @@ def test_connection_notice_keeps_the_default_view_short(mocker, caplog, no_runti
     )
     assert "QR code" in diagnostic and "Fallback" in diagnostic
     assert logs.getMessage().startswith("Logs: ")
-    assert normal.splitlines()[-1].endswith("[physiclaw] " + logs.getMessage())
+    assert normal.splitlines()[-1].endswith("[entity] " + logs.getMessage())
     assert len(visible) == (4 if no_runtime else 2)
     assert ("Keep this terminal open" in normal) is no_runtime
-    assert all("[physiclaw] " in message.splitlines()[0] for message in normal_messages)
+    assert all("[entity] " in message.splitlines()[0] for message in normal_messages)
     assert normal.count("Phone:") == diagnostic.count("Phone:") == 1
     assert normal.count("Logs:") == diagnostic.count("Logs:") == 1
 
@@ -475,9 +475,9 @@ def test_server_save_flags_set_env_vars(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _patch_server_runtime_deps(mocker)
-    monkeypatch.delenv("PHYSICLAW_SAVE_TOOL_CALLS", raising=False)
-    monkeypatch.delenv("PHYSICLAW_SAVE_SNAPSHOTS", raising=False)
-    monkeypatch.delenv("PHYSICLAW_SAVE_SCREENSHOTS", raising=False)
+    monkeypatch.delenv("ENTITY_SAVE_TOOL_CALLS", raising=False)
+    monkeypatch.delenv("ENTITY_SAVE_SNAPSHOTS", raising=False)
+    monkeypatch.delenv("ENTITY_SAVE_SCREENSHOTS", raising=False)
 
     server_mod.server(
         port=8048,
@@ -493,14 +493,14 @@ def test_server_save_flags_set_env_vars(
 
     import os
 
-    assert os.environ["PHYSICLAW_SAVE_TOOL_CALLS"] == "1"
-    assert os.environ["PHYSICLAW_SAVE_SNAPSHOTS"] == "1"
-    assert os.environ["PHYSICLAW_SAVE_SCREENSHOTS"] == "1"
+    assert os.environ["ENTITY_SAVE_TOOL_CALLS"] == "1"
+    assert os.environ["ENTITY_SAVE_SNAPSHOTS"] == "1"
+    assert os.environ["ENTITY_SAVE_SCREENSHOTS"] == "1"
 
 
 @pytest.mark.parametrize("argv", [["mcp"], ["server", "--no-runtime"]])
 def test_server_external_mode_skips_model_resolution(mocker, caplog, argv) -> None:
-    from physiclaw.cli import app
+    from entity.cli import app
 
     deps = _patch_server_runtime_deps(mocker, missing_model=True)
 
@@ -515,20 +515,19 @@ def test_server_external_mode_skips_model_resolution(mocker, caplog, argv) -> No
     deps["serve"].assert_called_once()
 
 
-@pytest.mark.parametrize("argv", [[], ["server"]])
 @pytest.mark.parametrize("missing_model", [True, False])
 def test_server_without_provider_key_starts_mcp_and_hardware_setup(
-    mocker, caplog, argv, missing_model
+    mocker, caplog, missing_model
 ) -> None:
     """Fresh installs and model-only configs can calibrate without an agent."""
-    from physiclaw.cli import app
+    from entity.cli import app
 
     deps = _patch_server_runtime_deps(mocker, missing_model=missing_model)
     deps["key_status"].return_value = (None, None)
     maintenance = mocker.patch.object(server_mod, "_run_startup_maintenance")
     wizard = mocker.patch.object(server_mod, "_open_hardware_wizard")
 
-    result = runner.invoke(app, argv)
+    result = runner.invoke(app, ["server"])
 
     assert result.exit_code == 0, result.output
     assert "No provider API key configured" in caplog.text
@@ -575,13 +574,13 @@ def test_server_with_key_but_no_model_starts_mcp_only(mocker, caplog):
         (
             "openai/test",
             "synthetic-config",
-            {"PHYSICLAW_MODEL": "anthropic/test"},
+            {"ENTITY_MODEL": "anthropic/test"},
             None,
         ),
         (
             "",
             "",
-            {"PHYSICLAW_MODEL": "qwen/test", "DASHSCOPE_API_KEY": "synthetic-alias"},
+            {"ENTITY_MODEL": "qwen/test", "DASHSCOPE_API_KEY": "synthetic-alias"},
             "qwen/test",
         ),
     ],
@@ -589,17 +588,25 @@ def test_server_with_key_but_no_model_starts_mcp_only(mocker, caplog):
 def test_runtime_selection_requires_the_selected_providers_key(
     monkeypatch, model, config_key, env, expected_ref
 ):
-    from physiclaw.common import config
+    from entity.common import config
 
     for name in os.environ:
-        if name.endswith("_API_KEY") or name == "PHYSICLAW_MODEL":
+        if name.endswith("_API_KEY") or name == "ENTITY_MODEL":
             monkeypatch.delenv(name)
     settings = config.Config()
     settings.agent.model = model
-    settings.provider.openai_api_key = config_key
+    if config_key:
+        config.config_path().write_text(
+            f'[provider]\nopenai_api_key = "{config_key}"\n', encoding="utf-8"
+        )
     monkeypatch.setattr(config, "CONFIG", settings)
     for name, value in env.items():
         monkeypatch.setenv(name, value)
+
+    if env.get("ENTITY_MODEL", "").startswith(("qwen/", "anthropic/")):
+        with pytest.raises(typer.Exit):
+            server_mod._resolve_runtime_model(no_runtime=False)
+        return
 
     ref, source, label = server_mod._resolve_runtime_model(no_runtime=False)
 
@@ -609,12 +616,12 @@ def test_runtime_selection_requires_the_selected_providers_key(
         assert label == "external MCP client"
     else:
         assert source
-        assert "engine=physiclaw" in label
+        assert "engine=entity" in label
 
 
 @pytest.mark.parametrize("ref", ["invalid", "unknown/model"])
 def test_invalid_explicit_model_is_not_silently_replaced_with_mcp(monkeypatch, ref):
-    monkeypatch.setenv("PHYSICLAW_MODEL", ref)
+    monkeypatch.setenv("ENTITY_MODEL", ref)
 
     with pytest.raises(typer.Exit) as error:
         server_mod._resolve_runtime_model(no_runtime=False)
@@ -689,7 +696,7 @@ def test_server_skills_sync_gated_on_runtime(
     # The official pack feeds the in-tree engine's prompt — startup
     # maintenance must fetch it only when a runtime will consume it.
     _patch_server_runtime_deps(mocker)
-    sync_spy = mocker.patch("physiclaw.cli.sync_official_skills.maybe_auto_sync")
+    sync_spy = mocker.patch("entity.cli.sync_official_skills.maybe_auto_sync")
 
     server_mod.server(
         port=8048,
@@ -710,11 +717,11 @@ def test_server_no_runtime_logs_external_client_hint(
     mocker,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    # `physiclaw mcp` users land here — the /mcp endpoint line must say how
+    # `entity mcp` users land here — the /mcp endpoint line must say how
     # to point an external MCP client at it, not just print a bare URL.
     _patch_server_runtime_deps(mocker)
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.cli.server"):
+    with caplog.at_level(logging.INFO, logger="entity.cli.server"):
         server_mod.server(
             port=8048,
             host="127.0.0.1",
@@ -728,7 +735,7 @@ def test_server_no_runtime_logs_external_client_hint(
         )
 
     msgs = " ".join(r.getMessage() for r in caplog.records)
-    assert "claude mcp add --transport http physiclaw http://127.0.0.1:8048/mcp" in msgs
+    assert "claude mcp add --transport http entity http://127.0.0.1:8048/mcp" in msgs
 
 
 def test_server_logs_single_phone_url_when_no_mdns(
@@ -741,7 +748,7 @@ def test_server_logs_single_phone_url_when_no_mdns(
         fallback="http://127.0.0.1:8048",
     )
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.cli.server"):
+    with caplog.at_level(logging.INFO, logger="entity.cli.server"):
         server_mod.server(
             port=8048,
             host="127.0.0.1",
@@ -903,7 +910,7 @@ def test_resume_thread_verify_mode(
     assert call.args == (None,)
     assert call.kwargs["verify"] is expected_verify
     # The default assembly's state objects ride along as parameters.
-    assert {"physiclaw", "calib", "phone"} <= set(call.kwargs)
+    assert {"controller", "calib", "phone"} <= set(call.kwargs)
     interrupt_spy.assert_not_called()
 
 
@@ -975,7 +982,7 @@ def _server_kwargs() -> dict:
 
 
 def test_server_refuses_when_live_server_recorded(mocker, capsys) -> None:
-    """A second `physiclaw server` must exit BEFORE writing runtime state —
+    """A second `entity server` must exit BEFORE writing runtime state —
     its write+atexit-clear would otherwise erase the LIVE server's record."""
     deps = _patch_server_runtime_deps(mocker)
     deps["state"].read_live.return_value = {
@@ -1020,18 +1027,18 @@ def test_port_in_use_probes_real_socket() -> None:
     assert server_mod._port_in_use("127.0.0.1", port) is False
 
 
-# ---------- auto_calibrate branch (physiclaw auto) ----------
+# ---------- auto_calibrate branch (entity auto) ----------
 
 
 def test_server_auto_calibrate_starts_thread_and_skips_wizard(mocker, caplog) -> None:
-    from physiclaw.common.log_style import ConsoleFilter
+    from entity.common.log_style import ConsoleFilter
 
     caplog.set_level(logging.INFO)
     _patch_server_runtime_deps(mocker)
     open_spy = mocker.patch("webbrowser.open")
     # The branch spawns a thread that lazily imports the setup module and
     # calls its worker — patch that worker where it lives.
-    worker_spy = mocker.patch("physiclaw.cli.setup.hardware.await_bridge_and_calibrate")
+    worker_spy = mocker.patch("entity.cli.setup.hardware.await_bridge_and_calibrate")
     captured = {}
 
     def fake_thread(target, daemon=False):
@@ -1065,13 +1072,13 @@ def test_server_auto_calibrate_starts_thread_and_skips_wizard(mocker, caplog) ->
 
 
 def test_require_vision_model_exits_when_model_missing() -> None:
-    # The autouse physiclaw_home fixture gives a fresh tmp HOME — no model file.
+    # The autouse entity_home fixture gives a fresh tmp HOME — no model file.
     with pytest.raises(typer.Exit):
         server_mod._require_vision_model()
 
 
 def test_require_vision_model_passes_when_model_installed() -> None:
-    from physiclaw.common import paths
+    from entity.common import paths
 
     model = paths.omniparser_onnx()
     model.parent.mkdir(parents=True, exist_ok=True)
@@ -1357,8 +1364,8 @@ def test_server_interrupt_cleans_both_planes_and_restores_signal(mode, mocker):
 
 
 def test_server_refuses_concurrent_start_before_opening_listeners(mocker, capsys):
-    from physiclaw.common import paths
-    from physiclaw.port.locks import exclusive_file_lock
+    from entity.common import paths
+    from entity.port.locks import exclusive_file_lock
 
     deps = _patch_server_runtime_deps(mocker)
     with exclusive_file_lock(paths.runtime_state_file().with_suffix(".lock")):
@@ -1374,8 +1381,8 @@ def test_server_refuses_concurrent_start_before_opening_listeners(mocker, capsys
 def test_server_stops_assistive_touch_before_acquiring_lock_and_binding(mocker):
     from contextlib import ExitStack
 
-    from physiclaw.common import paths
-    from physiclaw.port.locks import exclusive_file_lock
+    from entity.common import paths
+    from entity.port.locks import exclusive_file_lock
 
     deps = _patch_server_runtime_deps(mocker)
     live = {"pid": 42, "port": 8048, "service": "test-assistive-touch"}
@@ -1392,7 +1399,7 @@ def test_server_stops_assistive_touch_before_acquiring_lock_and_binding(mocker):
             held.close()
 
         stopped = mocker.patch(
-            "physiclaw.cli._service_handoff.stop_service", side_effect=stop
+            "entity.cli._service_handoff.stop_service", side_effect=stop
         )
         server_mod.server(**_server_kwargs())
     stopped.assert_called_once_with(live)
@@ -1400,8 +1407,8 @@ def test_server_stops_assistive_touch_before_acquiring_lock_and_binding(mocker):
 
 
 def test_server_startup_failure_releases_listeners_and_lock(mocker):
-    from physiclaw.common import paths
-    from physiclaw.port.locks import exclusive_file_lock
+    from entity.common import paths
+    from entity.port.locks import exclusive_file_lock
 
     deps = _patch_server_runtime_deps(mocker)
     deps["core_server"].build_apps.side_effect = RuntimeError("build failed")
@@ -1458,7 +1465,7 @@ def test_server_reserves_control_and_adjacent_bridge_ports(port, mocker):
 
 @pytest.mark.parametrize("port", ["-1", "0", "65535", "65536"])
 def test_server_cli_rejects_invalid_ports_before_vision_preflight(port, mocker):
-    from physiclaw.cli import app
+    from entity.cli import app
 
     vision = mocker.patch.object(server_mod, "_require_vision_model")
 
@@ -1473,7 +1480,7 @@ def test_server_ipv6_listener_and_endpoint_logs_use_the_same_host(mocker, caplog
     _patch_server_runtime_deps(mocker)
     mocker.patch.object(server_mod.socket, "has_dualstack_ipv6", return_value=True)
 
-    with caplog.at_level(logging.INFO, logger="physiclaw.cli.server"):
+    with caplog.at_level(logging.INFO, logger="entity.cli.server"):
         server_mod.server(host="::1", port=8048, no_setup_hardware=True)
 
     server_mod.socket.create_server.assert_any_call(
@@ -1486,7 +1493,7 @@ def test_server_ipv6_listener_and_endpoint_logs_use_the_same_host(mocker, caplog
 def test_server_reports_lock_permission_error_before_opening_listeners(mocker, capsys):
     deps = _patch_server_runtime_deps(mocker)
     mocker.patch(
-        "physiclaw.port.locks.exclusive_file_lock",
+        "entity.port.locks.exclusive_file_lock",
         side_effect=PermissionError("read-only home"),
     )
 
@@ -1609,7 +1616,7 @@ def test_server_return_cancels_pending_ready_watcher(mocker):
         return False
 
     mocker.patch.object(server_mod.threading, "Thread", side_effect=make_thread)
-    mocker.patch("physiclaw.common.ready.check_ready_once", side_effect=probe)
+    mocker.patch("entity.common.ready.check_ready_once", side_effect=probe)
 
     server_mod.server(port=8048, no_runtime=True, no_setup_hardware=True)
     threads[-1].join(timeout=WAIT_TIMEOUT)
@@ -1620,7 +1627,7 @@ def test_server_return_cancels_pending_ready_watcher(mocker):
 
 
 def test_server_defaults_spawn_runtime_with_info_logging(mocker):
-    from physiclaw.common import logger, paths
+    from entity.common import logger, paths
 
     _patch_server_runtime_deps(mocker)
 
@@ -1637,11 +1644,11 @@ def test_server_enables_raw_camera_saving(mocker, monkeypatch):
     import os
 
     _patch_server_runtime_deps(mocker)
-    monkeypatch.delenv("PHYSICLAW_SAVE_RAW_CAMERA", raising=False)
+    monkeypatch.delenv("ENTITY_SAVE_RAW_CAMERA", raising=False)
 
     server_mod.server(port=8048, no_setup_hardware=True, save_raw_camera=True)
 
-    assert os.environ["PHYSICLAW_SAVE_RAW_CAMERA"] == "1"
+    assert os.environ["ENTITY_SAVE_RAW_CAMERA"] == "1"
 
 
 @pytest.mark.parametrize(
@@ -1700,7 +1707,7 @@ def test_server_wizard_browser_failure_is_nonfatal(mocker, caplog):
 def test_server_invalid_model_reports_original_error_and_exits(mocker, capsys):
     deps = _patch_server_runtime_deps(mocker)
     deps["launcher"].resolve.side_effect = RuntimeError(
-        "unknown provider 'unknown' in ref 'unknown/model' (from PHYSICLAW_MODEL env)"
+        "unknown provider 'unknown' in ref 'unknown/model' (from ENTITY_MODEL env)"
     )
 
     with pytest.raises(typer.Exit) as error:
@@ -1714,5 +1721,5 @@ def test_server_invalid_model_reports_original_error_and_exits(mocker, capsys):
     deps["state"].clear.assert_not_called()
     output = capsys.readouterr().err
     assert "unknown provider 'unknown'" in output
-    assert "PHYSICLAW_MODEL env" in output
+    assert "ENTITY_MODEL env" in output
     assert "no model configured" not in output

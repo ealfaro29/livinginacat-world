@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.server.types` — Pydantic-Annotated tool types.
+"""Tests for `entity.core.server.types` — Pydantic-Annotated tool types.
 
 `Bbox` and `ClipboardText` are `Annotated` aliases that MCPServer
 propagates into JSONSchema. The constraints (ge/le/min_length/
@@ -13,7 +13,7 @@ from __future__ import annotations
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from physiclaw.core.server.types import Bbox, ClipboardText
+from entity.core.server.types import Bbox, ClipboardText
 
 # ---------- Bbox ----------
 

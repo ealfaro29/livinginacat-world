@@ -1,0 +1,71 @@
+/* The bridge changes <html lang> in place. Its calibration layer has no links. */
+.bridge-actions-entry { display: none; }
+.mode-bridge .bridge-actions-entry { display: inline-flex; }
+.bridge-actions-entry .bridge-link { min-height: 48px; font-weight: 650; }
+html[lang="es"] .bridge-actions-entry [lang="en"],
+html[lang="en"] .bridge-actions-entry [lang="es"] { display: none; }
+
+#phone-username:not([hidden]) {
+  display: grid; place-content: center; justify-items: center; gap: 12px;
+  width: 100%; min-height: clamp(156px, 24svh, 215px); padding: 20px 14px;
+  background: #fafaf6; color: #121610; border-radius: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+#phone-username .bridge-link {
+  min-height: 50px; padding: 10px 18px; color: #10130f; background: #e5ff24;
+  border: 2px solid #343a22;
+  font-size: 1.15rem; font-weight: 650; touch-action: manipulation;
+}
+#phone-username .profile-name { font-size: 1.5rem; font-weight: 650; overflow-wrap: anywhere; }
+#phone-username [role="status"] { color: #16331d; font-size: 1.15rem; font-weight: 650; }
+#phone-username [role="status"]:empty, #phone-username:not([hidden]) ~ #bridge-idle { display: none; }
+
+.phone-actions {
+  color-scheme: dark;
+  box-sizing: border-box;
+  margin: 0 auto;
+  max-width: 38rem;
+  min-height: 100vh;
+  padding: max(12px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  background: #10130f;
+  color: #f3f5e9;
+  font: 1rem/1.3 -apple-system, system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+.phone-actions header { display: flex; justify-content: space-between; gap: 16px; }
+.phone-actions header a, .phone-setup-link {
+  display: inline-flex; align-items: center; min-height: 44px;
+  color: #c9d0c2; font-size: .95rem; text-underline-offset: 3px;
+}
+.phone-actions main { margin: 0; }
+.phone-actions h1 {
+  font-size: clamp(2rem, 9vw, 3.2rem); font-weight: 650; letter-spacing: -.045em;
+  line-height: 1.1; margin: 13px 0 18px;
+}
+.phone-action-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.phone-action {
+  display: flex; box-sizing: border-box; flex-direction: column;
+  justify-content: center; align-items: center; text-align: center;
+  min-height: 56px; padding: 8px;
+  background: #21271f; color: #f3f5e9;
+  border: 1px solid #485442; border-radius: 12px;
+  font-size: clamp(1rem, 4.5vw, 1.25rem); font-weight: 650;
+  line-height: 1.25; text-decoration: none; touch-action: manipulation;
+}
+.task-action { min-height: 78px; gap: 4px; }
+.task-action[data-state="ready"] { grid-column: 1 / -1; min-height: 86px; font-size: clamp(1.25rem, 5.5vw, 1.5rem); color: #10130f; background: #e5ff24; border-color: #e5ff24; }
+.task-action[aria-disabled="true"] { background: #293024; border-color: #485442; color: #d2d8ca; }
+.action-state { font-size: .9rem; font-weight: 500; }
+.task-action[data-state="ready"] .action-state { font-size: 1.125rem; font-weight: 650; }
+.task-action[data-state="reserved"] { min-height: 56px; }
+.task-action[data-state="reserved"] .action-state { display: none; }
+@media (max-width: 300px) {
+  .phone-action-list { grid-template-columns: minmax(0, 1fr); }
+}
+.phone-setup-link { margin-top: 12px; }
+.phone-actions :focus-visible { outline: 3px solid white; outline-offset: 2px; }
+
+.phone-actions header {
+  position:sticky;top:0;z-index:1;background:#10130f;
+}

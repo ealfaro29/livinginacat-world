@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.macros.parse` — a macro file → validated spec:
+"""Tests for `entity.macros.parse` — a macro file → validated spec:
 the `verb: object` step grammar, YAML 1.2 + strict type checks, and the
 check grammar."""
 
@@ -7,8 +7,8 @@ from __future__ import annotations
 import pytest
 from jump_fakes import JUMP, pages
 
-from physiclaw.agent.engine.mcp_inventory import discover_mcp_tools
-from physiclaw.macros.model import (
+from entity.agent.engine.mcp_inventory import discover_mcp_tools
+from entity.macros.model import (
     ALLOWED_STEP_TOOLS,
     LOCAL_STEP_TOOLS,
     MAX_CLAUSE_DEPTH,
@@ -21,9 +21,9 @@ from physiclaw.macros.model import (
     OrClause,
     TextClause,
 )
-from physiclaw.macros.parse import parse_inline_macro, parse_macro
-from physiclaw.macros.steps import GotoStep, MarkStep, RunStep
-from physiclaw.macros.store import parse_folder
+from entity.macros.parse import parse_inline_macro, parse_macro
+from entity.macros.steps import GotoStep, MarkStep, RunStep
+from entity.macros.store import parse_folder
 
 VALID = """kind: macro
 schema: 1
@@ -1148,7 +1148,7 @@ def test_parse_rejects_unpopulated_template_placeholder() -> None:
 def test_regression_macro_placeholders_preserve_literal_contact(
     contact, template
 ) -> None:
-    from physiclaw.common.placeholders import write_placeholder_values
+    from entity.common.placeholders import write_placeholder_values
 
     write_placeholder_values({"CONTACT": contact})
     text = HEAD + f"steps:\n  - send_to_clipboard: {template}\n"
@@ -1189,7 +1189,7 @@ def test_a_macro_file_says_which_grammar_it_is_written_in() -> None:
     # newer pack from a typo.
     with pytest.raises(MacroError, match=r"no `schema:` — a pack file says which"):
         parse_macro(VALID.replace("schema: 1\n", ""), "notify-user")
-    with pytest.raises(MacroError, match=r"`schema: 2` needs a newer physiclaw"):
+    with pytest.raises(MacroError, match=r"`schema: 2` needs a newer entity"):
         parse_macro(VALID.replace("schema: 1", "schema: 2"), "notify-user")
     # Below one is no grammar that ever was, so it reads as a malformed
     # value rather than as an older file.

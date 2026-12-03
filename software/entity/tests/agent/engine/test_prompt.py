@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.engine.prompt` — system prompt assembly.
+"""Tests for `entity.agent.engine.prompt` — system prompt assembly.
 
 Module-level `CONTEXT_DIR` points at `agent/context/` in the repo;
 tests redirect it to a per-test tmp dir so doctrine slot rendering
@@ -18,8 +18,8 @@ import pytest
 from hypothesis import HealthCheck, example, given, settings
 from hypothesis import strategies as st
 
-from physiclaw.agent import layout
-from physiclaw.agent.engine import memory, prompt
+from entity.agent import layout
+from entity.agent.engine import memory, prompt
 
 _DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "agent"
 
@@ -56,7 +56,7 @@ def _stub_layout(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def full_prompt_case(_isolate_context_dir, monkeypatch):
-    from physiclaw.agent.llm.context_policy import ContextPolicy
+    from entity.agent.llm.context_policy import ContextPolicy
 
     case = json.loads((_DATA_DIR / "prompt_case.json").read_text(encoding="utf-8"))
     for name, body in case["doctrine"].items():
@@ -230,7 +230,7 @@ def test_doctrine_file_order_pinned() -> None:
         "USER.md",
         "SOUL.md",
         "AGENT.md",
-        "PHYSICLAW.md",
+        "ENTITY.md",
         "TOOLS.md",
         "PERSISTENCE.md",
         "JOBS.md",
@@ -250,7 +250,7 @@ def test_render_doctrine_emits_section_per_existing_file(
     _isolate_context_dir: Path,
 ) -> None:
     (_isolate_context_dir / "IDENTITY.md").write_text(
-        "I am PhysiClaw.\n", encoding="utf-8"
+        "I am Entity.\n", encoding="utf-8"
     )
     (_isolate_context_dir / "AGENT.md").write_text("Be helpful.\n\n", encoding="utf-8")
 
@@ -259,7 +259,7 @@ def test_render_doctrine_emits_section_per_existing_file(
     text = "\n".join(out)
     assert text.startswith("# Doctrine")
     assert "## IDENTITY.md" in text
-    assert "I am PhysiClaw." in text
+    assert "I am Entity." in text
     assert "## AGENT.md" in text
     assert "Be helpful." in text
 
@@ -292,7 +292,7 @@ def test_render_doctrine_substitutes_config_tokens(
 ) -> None:
     # Doctrine quotes engine-enforced thresholds via {{token}} placeholders
     # so the prompt can never drift from the config the engine enforces.
-    from physiclaw.common.config import CONFIG
+    from entity.common.config import CONFIG
 
     (_isolate_context_dir / "CONVENTION.md").write_text(
         "Blocked after {{plan_required_after}} turns; "
@@ -315,7 +315,7 @@ def test_shipped_doctrine_has_no_unresolved_tokens(
     # autouse isolation): a typo'd {{token}} in shipped doctrine must
     # fail CI, not just log at runtime. Also pins that the substituted
     # thresholds actually appear where doctrine quotes them.
-    from physiclaw.common.config import CONFIG
+    from entity.common.config import CONFIG
 
     monkeypatch.setattr(prompt, "CONTEXT_DIR", doctrine_default_dir)
 
@@ -335,7 +335,7 @@ def test_render_doctrine_warns_on_unresolved_token(
         "Cap: {{no_such_token}}.", encoding="utf-8"
     )
 
-    with caplog.at_level(logging.WARNING, logger="physiclaw.agent.engine.prompt"):
+    with caplog.at_level(logging.WARNING, logger="entity.agent.engine.prompt"):
         prompt._render_doctrine()
 
     assert any("unresolved" in r.getMessage() for r in caplog.records)
@@ -389,7 +389,7 @@ def test_render_tooling_handles_tool_without_description() -> None:
 def test_render_tooling_skipped_for_provider_that_opts_out(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from physiclaw.agent.llm.context_policy import ContextPolicy
+    from entity.agent.llm.context_policy import ContextPolicy
 
     monkeypatch.setattr(
         prompt, "context_policy_for", lambda pid: ContextPolicy(inline_tool_index=False)
@@ -423,7 +423,7 @@ def test_deepseek_retains_tool_index_after_replay_review() -> None:
 
 
 def test_tool_index_uses_only_supplied_catalog(monkeypatch):
-    from physiclaw.agent.engine import mcp_inventory
+    from entity.agent.engine import mcp_inventory
 
     monkeypatch.setattr(
         mcp_inventory, "discover_mcp_tools", lambda: pytest.fail("AST fallback")

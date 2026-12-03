@@ -134,54 +134,6 @@ def verification(monkeypatch):
     return calls
 
 
-def test_deploy_pins_before_hook_waits_then_audits_once(
-    docs_hook, verification, tmp_path
-):
-    hook, requests, _ = docs_hook
-
-    def wait(*args):
-        assert requests == [("POST", "/secret")]
-        verification.audit.assert_not_called()
-
-    verification.wait.side_effect = wait
-    assert docs_deploy.main([]) == 0
-    assert [c[0] for c in verification.mock_calls] == ["resolve", "wait", "audit"]
-    verification.resolve.assert_called_once_with(TAG)
-    verification.wait.assert_called_once_with(DEPLOYMENT, TAG, 900, 15)
-    directory = next((tmp_path / REPORTS).iterdir())
-    verification.audit.assert_called_once_with(TAG, directory / "assets.csv")
-    assert json.loads((directory / "deployment.json").read_text(encoding="utf-8")) == {
-        "url": DEPLOYMENT,
-        "hardware_tag": TAG,
-    }
-    log = (directory / "check.log").read_text(encoding="utf-8")
-    assert "verification passed" in log
-    assert hook not in log
-
-
-@pytest.mark.parametrize("stage", ["hook", "wait", "audit", "interrupt"])
-def test_failure_never_redeploys_or_claims_success(
-    docs_hook, verification, tmp_path, stage
-):
-    hook, requests, payload = docs_hook
-    if stage == "hook":
-        payload["success"] = False
-    elif stage == "wait":
-        verification.wait.side_effect = docs_deploy.DeployError("readiness timed out")
-    elif stage == "audit":
-        verification.audit.return_value = 1
-    else:
-        verification.wait.side_effect = KeyboardInterrupt
-    assert docs_deploy.main([]) == (130 if stage == "interrupt" else 1)
-    assert len(requests) == 1
-    if stage != "audit":
-        verification.audit.assert_not_called()
-    log = next((tmp_path / REPORTS).glob("*/check.log")).read_text(encoding="utf-8")
-    assert "verification passed" not in log
-    assert "make check-site-assets" in log
-    assert hook not in log
-
-
 def test_check_only_needs_no_hook_and_preserves_each_report(
     tmp_path, monkeypatch, verification
 ):
@@ -257,34 +209,6 @@ def markers(monkeypatch, clock):
     return configure
 
 
-@pytest.mark.parametrize("audit_result", [0, 1])
-def test_matching_release_markers_still_require_asset_verification(
-    docs_hook, monkeypatch, audit_result, tmp_path
-):
-    _, posts, _ = docs_hook
-    opener = docs_deploy.build_opener(docs_deploy.NoRedirect)
-    probes = []
-    audit = Mock(return_value=audit_result)
-
-    def open_request(request, timeout):
-        if request.get_method() == "POST":
-            return opener.open(request, timeout=timeout)
-        probes.append(request.full_url.split("/.release-version")[0])
-        response = io.BytesIO(TAG.encode())
-        response.status = 200
-        return response
-
-    monkeypatch.setattr(docs_deploy, "build_opener", lambda *_: Mock(open=open_request))
-    monkeypatch.setattr(docs_deploy, "audit_sites", audit)
-    assert docs_deploy.main([]) == audit_result
-
-    assert posts == [("POST", "/secret")]
-    assert probes == [DEPLOYMENT, docs_deploy.PRODUCTION]
-    audit.assert_called_once()
-    log = next((tmp_path / REPORTS).glob("*/check.log")).read_text(encoding="utf-8")
-    assert ("Site asset verification passed" in log) is (audit_result == 0)
-
-
 def test_same_release_redeploy_waits_for_unique_url_before_production(markers, clock):
     requested = markers(
         [
@@ -350,7 +274,7 @@ def run_docs_command(tmp_path, argv):
 
 @pytest.mark.parametrize(
     "target,status,audit_result",
-    [("docs-deploy", 200, 0), ("docs-deploy", 500, 0), ("check-site-assets", 200, 1)],
+    [("check-site-assets", 200, 1)],
 )
 def test_make_target_propagates_result_without_extra_deployments(
     tmp_path, docs_hook, target, status, audit_result
@@ -385,33 +309,6 @@ def test_make_target_propagates_result_without_extra_deployments(
     assert hook not in output
     if audit_result:
         assert "verification failed" in result.stderr
-
-
-def test_docs_hook_missing_configuration_fails(tmp_path):
-    result = run_docs_command(
-        tmp_path, [sys.executable, str(REPO_ROOT / "scripts/docs_deploy.py")]
-    )
-    assert result.returncode == 1
-    assert ".docs-deploy-hook missing" in result.stderr
-
-
-def test_malformed_hook_does_not_disclose_secret_in_traceback(tmp_path):
-    (tmp_path / ".docs-deploy-hook").write_text(
-        "http://127.0.0.1/secret token", encoding="utf-8"
-    )
-    result = run_docs_command(
-        tmp_path,
-        [
-            sys.executable,
-            str(REPO_ROOT / "scripts/docs_deploy.py"),
-            "--hardware-tag",
-            TAG,
-        ],
-    )
-    assert result.returncode == 1
-    assert "Docs deploy hook request failed" in result.stderr
-    assert "secret token" not in result.stdout + result.stderr
-    assert "Traceback" not in result.stderr
 
 
 @pytest.mark.parametrize("error", [BadStatusLine, InvalidURL])
@@ -454,12 +351,9 @@ def test_unusable_hook_response_fails_without_exposing_body(mocker, body, capsys
     assert not capsys.readouterr().out
 
 
-def test_cannot_trigger_deploy_without_resolving_expected_release(
-    docs_hook, verification
-):
-    _, requests, _ = docs_hook
-    verification.resolve.side_effect = ValueError("no published hardware release found")
-    assert docs_deploy.main([]) == 1
-    assert requests == []
-    verification.wait.assert_not_called()
-    verification.audit.assert_not_called()
+def test_entity_checkout_rejects_upstream_deployment(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit) as error:
+        docs_deploy.main([])
+    assert error.value.code == 2
+    assert not (tmp_path / "hardware").exists()

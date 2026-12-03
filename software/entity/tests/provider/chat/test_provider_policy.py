@@ -10,15 +10,15 @@ from types import SimpleNamespace
 import pytest
 from freezegun import freeze_time
 
-from physiclaw.common.provider_errors import (
+from entity.common.provider_errors import (
     ProviderConfigurationError,
     ProviderPermanentError,
     ProviderTransientError,
 )
-from physiclaw.contract.dto import UserMessage
-from physiclaw.contract.structured import OutputSpec
-from physiclaw.provider.client.http_errors import retry_after_seconds
-from physiclaw.provider.services.registry import provider_class
+from entity.contract.dto import UserMessage
+from entity.contract.structured import OutputSpec
+from entity.provider.client.http_errors import retry_after_seconds
+from entity.provider.services.registry import provider_class
 
 
 @pytest.mark.parametrize(
@@ -38,7 +38,7 @@ async def test_exhausted_quota_is_permanent_not_a_rate_limit(
 ):
     import httpx
 
-    from physiclaw.provider.decision.wire import check_response_status
+    from entity.provider.decision.wire import check_response_status
 
     payload = {
         "error": {
@@ -105,7 +105,7 @@ async def test_temporary_or_malformed_429_keeps_rate_limit_retry_hint(
 async def test_invalid_completion_preserves_paid_usage_without_partial_calls(
     vendor, malformation, structured, spec, monkeypatch, respx_mock
 ):
-    from physiclaw.common.provider_errors import ProviderTransientError
+    from entity.common.provider_errors import ProviderTransientError
     from tests.support.provider_responses import response
 
     monkeypatch.setenv(f"{vendor.upper()}_API_KEY", "test")
@@ -235,7 +235,7 @@ async def test_openrouter_only_uses_advertised_capabilities(
 ):
     monkeypatch.setenv("OPENROUTER_API_KEY", "test")
     monkeypatch.setattr(
-        "physiclaw.provider.vendors.openrouter.chat.discovery.load",
+        "entity.provider.vendors.openrouter.chat.discovery.load",
         lambda _: [{"id": "test/model", "supported_parameters": supported}],
     )
     provider = provider_class("openrouter")(model="test/model")

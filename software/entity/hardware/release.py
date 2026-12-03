@@ -283,7 +283,7 @@ def _zip(path: Path, root: Path, files: list[Path]) -> None:
 
 
 def _stage(output: Path, *args: str) -> None:
-    env = {**os.environ, "PHYSICLAW_HW_OUTPUT": str(output)}
+    env = {**os.environ, "ENTITY_HW_OUTPUT": str(output)}
     with buildlog.step(args[0]):
         buildlog.run_process(
             [sys.executable, "-m", "hardware", *args, "--log-format", "json"],
@@ -295,7 +295,7 @@ def _stage(output: Path, *args: str) -> None:
 def run_tests() -> None:
     env = {**os.environ, "PYTHONUTF8": "1"}
     # Cancellation tests must not signal the enclosing release workflow.
-    env.pop("PHYSICLAW_HW_CANCEL_FILE", None)
+    env.pop("ENTITY_HW_CANCEL_FILE", None)
     with buildlog.step("Hardware tests"):
         buildlog.run_process(
             [sys.executable, "-m", "pytest", "tests/hardware", "-q"],
@@ -706,9 +706,7 @@ def publish(version: str) -> None:
 @locked_main
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "action", choices=("prepare", "verify", "preflight", "publish", "deploy")
-    )
+    parser.add_argument("action", choices=("prepare", "verify", "preflight"))
     parser.add_argument("--version", default=os.environ.get("HW_VERSION", ""))
     buildlog.add_arguments(parser)
     args = parser.parse_args(argv)
@@ -717,19 +715,11 @@ def main(argv: list[str] | None = None) -> int:
             f"Hardware release / {args.action}", args, name="release"
         ) as run:
             version = validate_version(args.version)
-            if args.action == "deploy":
-                preflight(version)
-                prepare(version)
-                publish(version)
-            else:
-                {
-                    "prepare": prepare,
-                    "verify": verify,
-                    "preflight": preflight,
-                    "publish": publish,
-                }[args.action](version)
+            {"prepare": prepare, "verify": verify, "preflight": preflight}[args.action](
+                version
+            )
             run.summary = tag_for(version)
-            if args.action in ("prepare", "verify", "deploy", "publish"):
+            if args.action in ("prepare", "verify"):
                 run.output_dir = RELEASE_DIR / tag_for(version)
     except SystemExit as exc:
         return exc.code

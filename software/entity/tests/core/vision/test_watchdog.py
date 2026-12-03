@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.vision.watchdog`."""
+"""Tests for `entity.core.vision.watchdog`."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ import numpy as np
 import pytest
 from freezegun import freeze_time
 
-from physiclaw.core.vision import watchdog
-from physiclaw.core.vision.watchdog import (
+from entity.core.vision import watchdog
+from entity.core.vision.watchdog import (
     BADGE_HUE_RANGES,
     BADGE_MIN_AREA,
     BADGE_S_MIN,
@@ -424,7 +424,7 @@ def test_crop_zones_leaves_1080p_scale_crops_untouched() -> None:
 
 
 def test_poll_resolution_change_resets_baseline_without_wake(clock):
-    from physiclaw.core.calibration.transforms import ScreenTransforms
+    from entity.core.calibration.transforms import ScreenTransforms
 
     identity = np.array([[1.0, 0, 0], [0, 1.0, 0]])
     watch = Watchdog()
@@ -442,7 +442,7 @@ def test_poll_resolution_change_resets_baseline_without_wake(clock):
 
 
 def test_poll_reflected_calibration_detects_banner(clock):
-    from physiclaw.core.calibration.transforms import ScreenTransforms
+    from entity.core.calibration.transforms import ScreenTransforms
 
     identity = np.array([[1.0, 0, 0], [0, 1.0, 0]])
     reflected = np.array([[-1.0, 0, 1], [0, 1.0, 0]])

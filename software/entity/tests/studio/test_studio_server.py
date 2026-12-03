@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.studio.server` — the HTTP marshalling layer,
+"""Tests for `entity.studio.server` — the HTTP marshalling layer,
 handlers called directly (the `core.setup.hardware_handlers` test convention)."""
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ import httpx
 import pytest
 from symlink_helpers import symlink_to
 
-from physiclaw.studio import server
+from entity.studio import server
 from tests.timing_helpers import wait_for
 
 
@@ -149,7 +149,7 @@ async def test_act_null_or_empty_args_remain_valid(args):
             400,
             "published",
         ),
-        (ConnectionError("cannot reach the MCP server"), 502, "physiclaw mcp"),
+        (ConnectionError("cannot reach the MCP server"), 502, "entity mcp"),
         (RuntimeError("tool 'tap' failed: not calibrated"), 500, "not calibrated"),
     ],
 )
@@ -467,7 +467,7 @@ async def test_step_snapshot_sends_the_view_only_past_since(monkeypatch) -> None
 
 @pytest.mark.asyncio
 async def test_step_errors_land_in_the_snapshot_not_the_response(monkeypatch) -> None:
-    from physiclaw.conductor.spec.model import PlaybookError
+    from entity.conductor.spec.model import PlaybookError
 
     monkeypatch.setattr(
         server.stepping, "step", _fake_step({}, error=PlaybookError("no node 'nope'"))
@@ -489,7 +489,7 @@ async def test_step_unreachable_server_carries_the_start_hint(monkeypatch) -> No
     )
     await job.task
 
-    assert "physiclaw mcp" in job.snapshot(0)["error"]
+    assert "entity mcp" in job.snapshot(0)["error"]
 
 
 @pytest.mark.parametrize(
@@ -604,7 +604,7 @@ async def test_macro_runs_the_range_on_the_lent_client(monkeypatch) -> None:
 
 @pytest.mark.asyncio
 async def test_macro_unknown_name_is_refused_before_any_job(monkeypatch) -> None:
-    from physiclaw.macros.model import MacroError
+    from entity.macros.model import MacroError
 
     def missing(name):
         raise MacroError(f"no macro named {name!r}")
@@ -633,7 +633,7 @@ async def test_macros_lists_the_catalog(monkeypatch) -> None:
 
 
 def _recorded(sid: str = "20260908-100000-abc123"):
-    from physiclaw.common import paths
+    from entity.common import paths
 
     d = paths.sessions_dir() / sid
     (d / "images").mkdir(parents=True)
@@ -654,7 +654,7 @@ def _path_request(**params) -> SimpleNamespace:
 
 
 @pytest.mark.asyncio
-async def test_sessions_root_redirects_to_the_newest(physiclaw_home) -> None:
+async def test_sessions_root_redirects_to_the_newest(entity_home) -> None:
     _recorded("20260908-090000-aaaaaa")
     _recorded("20260908-100000-bbbbbb")
 
@@ -665,7 +665,7 @@ async def test_sessions_root_redirects_to_the_newest(physiclaw_home) -> None:
 
 
 @pytest.mark.asyncio
-async def test_sessions_root_without_recordings_is_404(physiclaw_home) -> None:
+async def test_sessions_root_without_recordings_is_404(entity_home) -> None:
     resp = server.handle_sessions(SimpleNamespace())
 
     assert resp.status_code == 404
@@ -673,7 +673,7 @@ async def test_sessions_root_without_recordings_is_404(physiclaw_home) -> None:
 
 @pytest.mark.asyncio
 async def test_session_page_sends_a_suffix_to_its_canonical_address(
-    physiclaw_home,
+    entity_home,
 ) -> None:
     _recorded()
 
@@ -684,7 +684,7 @@ async def test_session_page_sends_a_suffix_to_its_canonical_address(
 
 
 @pytest.mark.asyncio
-async def test_session_page_serves_the_viewer_no_store(physiclaw_home) -> None:
+async def test_session_page_serves_the_viewer_no_store(entity_home) -> None:
     _recorded()
 
     resp = server.handle_session_page(_path_request(sid="20260908-100000-abc123"))
@@ -698,7 +698,7 @@ async def test_session_page_serves_the_viewer_no_store(physiclaw_home) -> None:
 
 
 @pytest.mark.asyncio
-async def test_session_page_unknown_or_ambiguous_sid_is_404(physiclaw_home) -> None:
+async def test_session_page_unknown_or_ambiguous_sid_is_404(entity_home) -> None:
     resp = server.handle_session_page(_path_request(sid="nope"))
 
     assert resp.status_code == 404
@@ -713,7 +713,7 @@ async def test_session_page_unknown_or_ambiguous_sid_is_404(physiclaw_home) -> N
 
 
 @pytest.mark.parametrize("sid", ["<img src=x onerror=alert(1)>", "\"<&'>"])
-def test_regression_missing_session_ref_is_html_text(physiclaw_home, sid):
+def test_regression_missing_session_ref_is_html_text(entity_home, sid):
     response = server.handle_session_page(_path_request(sid=sid))
 
     body = bytes(response.body).decode()
@@ -723,7 +723,7 @@ def test_regression_missing_session_ref_is_html_text(physiclaw_home, sid):
 
 
 def test_regression_session_image_cannot_follow_external_symlink(
-    physiclaw_home, tmp_path
+    entity_home, tmp_path
 ):
     recorded = _recorded()
     external = tmp_path / "private.jpg"
@@ -737,7 +737,7 @@ def test_regression_session_image_cannot_follow_external_symlink(
     assert response.status_code == 404
 
 
-def test_regression_session_page_tolerates_non_object_summary(physiclaw_home):
+def test_regression_session_page_tolerates_non_object_summary(entity_home):
     recorded = _recorded()
     (recorded / "summary.json").write_text('["broken"]', encoding="utf-8")
 
@@ -748,7 +748,7 @@ def test_regression_session_page_tolerates_non_object_summary(physiclaw_home):
 
 
 def test_regression_session_page_rejects_external_directory_alias(
-    physiclaw_home, tmp_path
+    entity_home, tmp_path
 ):
     recorded = _recorded()
     external = tmp_path / "private"
@@ -764,7 +764,7 @@ def test_regression_session_page_rejects_external_directory_alias(
 
 @pytest.mark.parametrize("name", ["page.html", "frame.svg", "unknown.bin"])
 def test_regression_recorded_non_raster_files_are_not_served_as_active_content(
-    physiclaw_home, name
+    entity_home, name
 ):
     recorded = _recorded()
     (recorded / "images" / name).write_text(
@@ -798,7 +798,7 @@ async def test_regression_cancelled_job_reports_why_it_stopped():
 
 @pytest.mark.asyncio
 async def test_session_image_serves_a_frame_and_nothing_outside_images(
-    physiclaw_home,
+    entity_home,
 ) -> None:
     _recorded()
 

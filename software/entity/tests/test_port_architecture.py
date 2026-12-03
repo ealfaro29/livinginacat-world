@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-PRODUCTS = (ROOT / "src/physiclaw", ROOT / "hardware")
+PRODUCTS = (ROOT / "src/entity", ROOT / "hardware")
 NATIVE_MODULES = {"ctypes", "fcntl", "msvcrt", "termios", "tty", "_winapi"}
 
 
@@ -54,7 +54,7 @@ def _workflows(product: Path) -> list[Path]:
 @pytest.mark.parametrize("product", PRODUCTS, ids=["application", "hardware"])
 def test_port_depends_only_on_itself_and_its_runtime_libraries(product):
     prefix = f"{product.name}.port"
-    libraries = {"cv2", "numpy"} if product.name == "physiclaw" else set()
+    libraries = {"cv2", "numpy"} if product.name == "entity" else set()
 
     violations = [
         f"{path.relative_to(ROOT)} -> {module}"

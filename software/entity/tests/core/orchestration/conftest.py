@@ -15,10 +15,10 @@ from unittest.mock import MagicMock, create_autospec
 import numpy as np
 import pytest
 
-from physiclaw.core.bridge.state import BridgeState
-from physiclaw.core.hardware.arm import StylusArm
-from physiclaw.core.hardware.camera import Camera
-from physiclaw.core.hardware.frame_reader import PublishedFrame
+from entity.core.bridge.state import BridgeState
+from entity.core.hardware.arm import StylusArm
+from entity.core.hardware.camera import Camera
+from entity.core.hardware.frame_reader import PublishedFrame
 
 
 def _bridge_double():
@@ -78,6 +78,9 @@ def _fake_transforms(*, swipe_end=(0.5, 0.6)):
     t.pct_to_grbl_mm.side_effect = lambda x, y: (x * 10, y * 20)
     t.swipe_end_pct.return_value = swipe_end
     t.pct_to_grbl = _diag_10_20_affine()
+    t.pct_to_cam = np.array([[1.0, 0, 0], [0, 1.0, 0]])
+    t.cam_size = (100, 200)
+    t.camera_projection = None
     return t
 
 
@@ -93,6 +96,8 @@ def _wire_rig(rig, *, transforms=None):
     rig.calibration.transforms.return_value = transforms or _fake_transforms()
     rig.calibration.summary.return_value = {"step1": "OK"}
     rig.calibration.cam_rotation = None
+    rig.calibration.viewport_shift = None
+    rig.calibration.screen_dimension = None
     rig.calibration.pct_to_grbl = None
     rig.calibration.confirmed_park_corners = ()
     rig.calibration.travel_limits = {}

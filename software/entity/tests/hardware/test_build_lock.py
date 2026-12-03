@@ -15,13 +15,13 @@ from tests.timing_helpers import WAIT_TIMEOUT
 
 def test_separate_process_is_rejected_but_child_can_inherit(tmp_path, monkeypatch):
     monkeypatch.setattr(lock, "OUTPUT_DIR", tmp_path)
-    env = {**os.environ, "PHYSICLAW_HW_OUTPUT": str(tmp_path)}
+    env = {**os.environ, "ENTITY_HW_OUTPUT": str(tmp_path)}
     script = (
         "from hardware.build_lock import build_lock\nwith build_lock(): print('locked')"
     )
     with lock.build_lock():
         env.update(os.environ)
-        env["PHYSICLAW_HW_OUTPUT"] = str(tmp_path)
+        env["ENTITY_HW_OUTPUT"] = str(tmp_path)
         rejected = subprocess.run(
             [sys.executable, "-c", script], env=env, capture_output=True
         )
@@ -67,9 +67,9 @@ path = Path(sys.argv[1])
 with path.open('a+b') as probe:
     if os.name == 'nt':
         import msvcrt
-        key, value = 'PHYSICLAW_HW_LOCK_HANDLE', msvcrt.get_osfhandle(probe.fileno())
+        key, value = 'ENTITY_HW_LOCK_HANDLE', msvcrt.get_osfhandle(probe.fileno())
     else:
-        key, value = 'PHYSICLAW_HW_LOCK_FD', probe.fileno()
+        key, value = 'ENTITY_HW_LOCK_FD', probe.fileno()
 os.environ[key] = str(value)
 with output_lock(path):
     print('independent writer acquired lock')
@@ -87,7 +87,7 @@ with output_lock(path):
 def test_contending_builds_are_rejected_and_killed_writer_releases_lock(tmp_path):
     """Real processes contend in three waves, then recover after a hard kill."""
     marker = tmp_path / "ready"
-    env = {**os.environ, "PHYSICLAW_HW_OUTPUT": str(tmp_path)}
+    env = {**os.environ, "ENTITY_HW_OUTPUT": str(tmp_path)}
     holder_code = """
 import sys
 from pathlib import Path

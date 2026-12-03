@@ -1,7 +1,7 @@
-"""Tests for `physiclaw.cli.clear` — deleting saved debug images.
+"""Tests for `entity.cli.clear` — deleting saved debug images.
 
-All paths derive from `paths.HOME`, which the autouse `physiclaw_home`
-fixture repoints to a per-test tmp dir — no real `~/.physiclaw` is touched.
+All paths derive from `paths.HOME`, which the autouse `entity_home`
+fixture repoints to a per-test tmp dir — no real `~/.local/share/entity/active-profile` is touched.
 
 Mutation review accepts prose/decoration changes and a one-byte size offset
 in the approximate megabyte display. Directory selection, deletion failures,
@@ -18,9 +18,9 @@ import typer
 from symlink_helpers import symlink_to
 from typer.testing import CliRunner
 
-from physiclaw.common import paths
+from entity.common import paths
 
-clear_mod = importlib.import_module("physiclaw.cli.clear")
+clear_mod = importlib.import_module("entity.cli.clear")
 
 app = typer.Typer()
 app.command()(clear_mod.clear)

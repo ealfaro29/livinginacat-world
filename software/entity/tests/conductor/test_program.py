@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.conductor.walk.program` and its step executors — the
+"""Tests for `entity.conductor.walk.program` and its step executors — the
 walk: opening peek and locate, moves with their enter/verify checks,
 declared recovery, the ask (send, hold, judge, consent), the tell
 (send, move on), suspension, money, and the walk's telemetry."""
@@ -34,14 +34,14 @@ from conductor_fakes import (
     thread_screen as _thread,
 )
 
-from physiclaw.conductor.bench import runs
-from physiclaw.conductor.drive import build, setup
-from physiclaw.conductor.load import channel
-from physiclaw.conductor.load.pack import load_spec
-from physiclaw.conductor.route import lints
-from physiclaw.conductor.spec import limits
-from physiclaw.conductor.spec.model import PlaybookError
-from physiclaw.conductor.walk import program, suspension
+from entity.conductor.bench import runs
+from entity.conductor.drive import build, setup
+from entity.conductor.load import channel
+from entity.conductor.load.pack import load_spec
+from entity.conductor.route import lints
+from entity.conductor.spec import limits
+from entity.conductor.spec.model import PlaybookError
+from entity.conductor.walk import program, suspension
 
 # ---------- the walk ----------
 
@@ -172,7 +172,7 @@ route:
 
 
 def test_failed_agent_call_hands_over() -> None:
-    from physiclaw.conductor.micro.decision import MicroRequest
+    from entity.conductor.micro.decision import MicroRequest
 
     write_pack(playbooks={"flow": AGENT_FLOW})
     p = _program(keyword="milk")
@@ -398,7 +398,7 @@ def test_gate_reply_outside_the_declared_words_is_read_in_the_thread() -> None:
     # "那就来一份吧" is a yes in spirit, but the ask declared 好的/不用: the
     # words do not decide, so the model that read the request reads the
     # reply — in the session's thread, with the ask and the replies.
-    from physiclaw.conductor.micro.decision import READ_REPLY, MicroRequest
+    from entity.conductor.micro.decision import READ_REPLY, MicroRequest
 
     p, h, send = _at_gate()
     ask = send.tool_calls[1].arguments["inputs"]["message"]
@@ -412,7 +412,7 @@ def test_gate_reply_outside_the_declared_words_is_read_in_the_thread() -> None:
 
 
 def test_a_reply_the_model_reads_as_confirm_binds_consent_like_a_yes() -> None:
-    from physiclaw.conductor.micro.decision import MicroOutcome
+    from entity.conductor.micro.decision import MicroOutcome
 
     p, h, send = _at_gate()
     _reply_arrives(p, h, send, "那就来一份吧")
@@ -427,7 +427,7 @@ def test_a_reply_the_model_reads_as_confirm_binds_consent_like_a_yes() -> None:
 
 
 def test_a_reply_the_model_reads_as_deny_hands_over_as_a_no() -> None:
-    from physiclaw.conductor.micro.decision import MicroOutcome
+    from entity.conductor.micro.decision import MicroOutcome
 
     p, h, send = _at_gate()
     _reply_arrives(p, h, send, "算了吧")
@@ -443,7 +443,7 @@ def test_a_reply_the_model_reads_as_deny_hands_over_as_a_no() -> None:
     [("confirm", "ask itself is not on the thread"), ("deny", "user declined the ask")],
 )
 def test_model_read_reply_without_the_current_ask_never_binds_consent(answer, reason):
-    from physiclaw.conductor.micro.decision import MicroOutcome
+    from entity.conductor.micro.decision import MicroOutcome
 
     p, h, send = _at_gate()
     ask = send.tool_calls[1].arguments["inputs"]["message"]
@@ -459,7 +459,7 @@ def test_model_read_reply_without_the_current_ask_never_binds_consent(answer, re
 
 
 def test_a_reply_the_model_cannot_read_hands_over_before_any_payment() -> None:
-    from physiclaw.conductor.micro.decision import MicroOutcome
+    from entity.conductor.micro.decision import MicroOutcome
 
     p, h, send = _at_gate()
     _reply_arrives(p, h, send, "多少钱来着")
@@ -618,8 +618,8 @@ def test_session_setup_builds_the_boot_and_hidden_registry() -> None:
     # a channel that has none: a dry Program over its route, carrying
     # the activation (the menu of enabled playbooks) for its `activate`
     # step, and the whole dispatch table beside it.
-    from physiclaw.common import paths
-    from physiclaw.conductor.spec.model import SelectNode
+    from entity.common import paths
+    from entity.conductor.spec.model import SelectNode
 
     write_channel(CHANNEL_OPEN)
     write_pack(playbooks={"flow": FLOW})
@@ -677,7 +677,7 @@ def test_session_setup_builds_no_boot_without_an_enabled_playbook() -> None:
 
 
 def test_session_setup_prefers_a_suspended_walk_over_the_boot() -> None:
-    from physiclaw.common.logger import write_json_atomic
+    from entity.common.logger import write_json_atomic
 
     write_channel(CHANNEL_OPEN)
     write_pack(playbooks={"flow": FLOW})
@@ -699,8 +699,8 @@ def test_session_setup_prefers_a_suspended_walk_over_the_boot() -> None:
 
 
 def test_activation_builds_a_request_over_the_thread_screen() -> None:
-    from physiclaw.common.listing import Screen
-    from physiclaw.conductor.micro.decision import PARSE_TASK, MicroOutcome
+    from entity.common.listing import Screen
+    from entity.conductor.micro.decision import PARSE_TASK, MicroOutcome
 
     write_channel(CHANNEL_OPEN)
     write_pack(playbooks={"flow": FLOW})
@@ -750,7 +750,7 @@ def test_activation_menu_renders_the_input_example() -> None:
 
 
 def test_activation_rejects_unresolvable_inputs_and_not_a_task() -> None:
-    from physiclaw.conductor.micro.decision import MicroOutcome
+    from entity.conductor.micro.decision import MicroOutcome
 
     write_channel(CHANNEL_OPEN)
     write_pack(playbooks={"flow": FLOW})
@@ -776,7 +776,7 @@ def test_activation_rejects_unresolvable_inputs_and_not_a_task() -> None:
 
 
 def test_scaffolded_channel_pack_parses_and_loads_disabled() -> None:
-    from physiclaw.conductor.load import scaffold
+    from entity.conductor.load import scaffold
 
     scaffold.init_pack("channel/wechat")
 
@@ -787,7 +787,7 @@ def test_scaffolded_channel_pack_parses_and_loads_disabled() -> None:
     assert ch is not None
     assert ch.send is None and ch.open is None
     assert ch.boot is None and ch.pack is not None
-    from physiclaw.conductor.load.pack import load_pack
+    from entity.conductor.load.pack import load_pack
 
     pack = load_pack("channel")
     assert set(pack.macros) == {"send", "open"} and not pack.macro_errors
@@ -806,7 +806,7 @@ def test_gate_ask_is_the_filled_template_exactly() -> None:
 def test_waiting_notice_quotes_the_question_once_across_silent_polls(caplog) -> None:
     import logging
 
-    from physiclaw.common.log_style import ConsoleFilter, TaggedFormatter
+    from entity.common.log_style import ConsoleFilter, TaggedFormatter
 
     with caplog.at_level(logging.INFO):
         p, h, send = _at_gate()
@@ -826,7 +826,7 @@ def test_suspension_persists_consent_across_the_wake() -> None:
     # The consented total rides the projection (the Gate half of
     # `Program.state`), so a walk restored from it can never resume into
     # a refused payment.
-    from physiclaw.common.logger import write_json_atomic
+    from entity.common.logger import write_json_atomic
 
     p, h, send = _at_gate()
     _reply_arrives(p, h, send, "好的")
@@ -841,13 +841,13 @@ def test_suspension_persists_consent_across_the_wake() -> None:
 def test_suspend_status_literal_matches_the_sentinel() -> None:
     # program.py spells WAIT literally (the conductor may not import
     # engine runtimes); this pins its constant to the sentinel's spelling.
-    from physiclaw.agent.runtime.sentinel import WAIT
+    from entity.agent.runtime.sentinel import WAIT
 
     assert program.SUSPEND_STATUS == WAIT
 
 
 def test_done_status_literal_matches_the_sentinel() -> None:
-    from physiclaw.agent.runtime.sentinel import DONE
+    from entity.agent.runtime.sentinel import DONE
 
     assert program.DONE_STATUS == DONE
 
@@ -959,7 +959,7 @@ def _write_suspended(playbook: str, idx: int, **over) -> None:
     """suspended.json with the boilerplate defaulted — tests pass only
     their deltas. The production shape is `Program.state`; a
     schema change is edited here once beside the tests that fake it."""
-    from physiclaw.common.logger import write_json_atomic
+    from entity.common.logger import write_json_atomic
 
     data = {
         "schema": suspension.SUSPENDED_SCHEMA,
@@ -1372,8 +1372,8 @@ def _learn_results() -> None:
     """Calibrated geometry for `results` — an overlay verdict needs it."""
     from conductor_fakes import make_learned
 
-    from physiclaw.conductor.load import prints
-    from physiclaw.conductor.spec.pages import LearnedPage
+    from entity.conductor.load import prints
+    from entity.conductor.spec.pages import LearnedPage
 
     def anchor(text, cy):
         return make_learned(text, 0.5, cy, pos_tol=0.03)
@@ -1474,7 +1474,7 @@ def test_failed_payment_call_logs_the_purchase_and_briefs_it() -> None:
     # Consent is spent when the pay macro is dispatched; an error result
     # means money MAY have moved: the purchase line lands and the brief
     # says the payment fired with an unverified result.
-    from physiclaw.common import daylog
+    from entity.common import daylog
 
     p, h, send = _at_gate()
     back = _reply_arrives(p, h, send, "好的")
@@ -1654,7 +1654,7 @@ def test_completed_payment_walk_records_history_fields() -> None:
 def test_payment_fire_writes_the_doctrine_purchase_log_line() -> None:
     # The conductor is the one doing the purchasing, so it writes the
     # daily-log line itself, the moment the payment move's result lands.
-    from physiclaw.common import daylog
+    from entity.common import daylog
 
     p, h, send = _at_gate()
     back = _reply_arrives(p, h, send, "好的")
@@ -1686,7 +1686,7 @@ def test_a_resumed_walk_does_not_log_last_wakes_payment_again() -> None:
     # A resumed walk must not write it a second time under today's date
     # — that record is what the doctrine reads to decide whether to buy
     # again.
-    from physiclaw.common import daylog
+    from entity.common import daylog
 
     p, h, send = _at_gate(playbook=TRAILING_ASK)
     back = _reply_arrives(p, h, send, "好的")
@@ -1712,7 +1712,7 @@ def test_suspend_writes_the_close_routine_log_line() -> None:
     # A conductor-suspended wake never runs the model, and the walk has
     # no per-step logs — without this line the suspension is invisible
     # to the next wake's memory window.
-    from physiclaw.common import daylog
+    from entity.common import daylog
 
     p, h, send = _at_gate()
     _suspend_via_silence(p, h, send)
@@ -1727,7 +1727,7 @@ def test_session_setup_assembles_the_activation_context() -> None:
     # The agent's OWN memory convention feeds parse_task: the recent
     # daily-log window — the same record the model reads at wake, never
     # a conductor-private store (runs.jsonl stays telemetry).
-    from physiclaw.common import daylog
+    from entity.common import daylog
 
     write_channel(CHANNEL_OPEN)
     daylog.append_log("[11:02] demo: bought milk ¥45 — reported to the user")
@@ -1744,7 +1744,7 @@ def test_abandon_records_a_mid_flight_walk_and_breadcrumbs_it() -> None:
     # The killed-session path: the plugin's teardown abandons a walk cut
     # short — one telemetry row plus the daily-log breadcrumb, since
     # this walk had acted.
-    from physiclaw.common import daylog
+    from entity.common import daylog
 
     write_pack(playbooks={"flow": FLOW})
     p = _program(keyword="milk")
@@ -1781,7 +1781,7 @@ def test_abandon_is_a_no_op_for_unstarted_and_closed_walks() -> None:
 
 
 def test_failed_agent_call_records_handover_with_micro_count() -> None:
-    from physiclaw.conductor.micro.decision import MicroRequest
+    from entity.conductor.micro.decision import MicroRequest
 
     write_pack(playbooks={"flow": AGENT_FLOW})
     p = _program(keyword="milk")
@@ -1924,7 +1924,7 @@ def test_a_deny_is_answered_by_the_ask_before_the_brief() -> None:
 
 
 def test_a_deny_the_model_read_is_answered_too() -> None:
-    from physiclaw.conductor.micro.decision import MicroOutcome
+    from entity.conductor.micro.decision import MicroOutcome
 
     p, h, send = _at_gate(playbook=ANSWERING)
     _reply_arrives(p, h, send, "算了吧")
@@ -2054,7 +2054,7 @@ def test_a_suspension_carries_the_threads_think_level() -> None:
     # walk completes, and the close's `summarize` is that wake's FIRST
     # model call. Without the level travelling it goes out at the
     # vendor's default — on a thinking model, minutes over one line.
-    from physiclaw.conductor.micro.decision import SUMMARIZE
+    from entity.conductor.micro.decision import SUMMARIZE
 
     write_pack(playbooks={"flow": FLOW})
     spec, pack = load_spec("demo", "flow")
@@ -2105,7 +2105,7 @@ def test_the_asks_verdict_reaches_every_exit_as_an_answer() -> None:
     # handed over later for some other reason never told the model the
     # user had already agreed. It rides its own slot, NOT `decided`,
     # which is the ref namespace an agent step's returns own.
-    from physiclaw.conductor.walk import brief
+    from entity.conductor.walk import brief
 
     p, h, send = _at_gate()
     _feed(h, send, _thread(("buy it?", 0.75, 0.3)))

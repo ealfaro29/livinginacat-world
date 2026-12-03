@@ -1,6 +1,6 @@
-"""Tests for `physiclaw.cli.reset` — clearing calibration + the learned layout.
+"""Tests for `entity.cli.reset` — clearing calibration + the learned layout.
 
-The autouse `physiclaw_home` fixture (tests/conftest.py) re-points
+The autouse `entity_home` fixture (tests/conftest.py) re-points
 `paths.HOME` at a fresh tmp dir per test, so `calibration_dir()` and
 `screen_layout_dir()` live under it and deletion is isolated.
 """
@@ -10,8 +10,8 @@ from __future__ import annotations
 import typer
 from typer.testing import CliRunner
 
-from physiclaw.cli.reset import reset
-from physiclaw.common import paths
+from entity.cli.reset import reset
+from entity.common import paths
 
 runner = CliRunner()
 

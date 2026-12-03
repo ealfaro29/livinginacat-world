@@ -12,13 +12,13 @@ from __future__ import annotations
 import pytest
 from conductor_fakes import CHANNEL_OPEN
 
-from physiclaw.conductor.bench import runs
-from physiclaw.conductor.drive.conductor import Conductor
-from physiclaw.contract.dto import (
+from entity.conductor.bench import runs
+from entity.conductor.drive.conductor import Conductor
+from entity.contract.dto import (
     SystemMessage,
     UserMessage,
 )
-from physiclaw.contract.turn import TurnMetadata
+from entity.contract.turn import TurnMetadata
 
 TURN_METADATA = TurnMetadata("session", 0, None, 300)
 
@@ -40,9 +40,9 @@ def _one_node_program():
     the locate peek; a history without that peek's result makes the next
     advance hand over — enough to pin the conductor's arbitration without
     a pack on disk."""
-    from physiclaw.conductor.spec.model import Playbook, TellNode
-    from physiclaw.conductor.steps.table import STEPS
-    from physiclaw.conductor.walk.program import Program
+    from entity.conductor.spec.model import Playbook, TellNode
+    from entity.conductor.steps.table import STEPS
+    from entity.conductor.walk.program import Program
 
     spec = Playbook(
         app="demo",
@@ -82,7 +82,7 @@ class FakeMicro:
         self.metadata = []
 
     async def run(self, req, *, metadata):
-        from physiclaw.conductor.micro.decision import MicroResult
+        from entity.conductor.micro.decision import MicroResult
 
         self.requests.append(req)
         self.metadata.append(metadata)
@@ -98,9 +98,9 @@ class FakeMicro:
 def _agent_program():
     """A Program opening with one pure-text agent step — the shared
     scaffolding of the broker tests."""
-    from physiclaw.conductor.spec.model import AgentNode, Playbook
-    from physiclaw.conductor.steps.table import STEPS
-    from physiclaw.conductor.walk.program import Program
+    from entity.conductor.spec.model import AgentNode, Playbook
+    from entity.conductor.steps.table import STEPS
+    from entity.conductor.walk.program import Program
 
     nodes: tuple = (
         AgentNode(
@@ -129,7 +129,7 @@ async def _walk_to_decision(conductor, history) -> None:
     """Drive the opening peek and feed its one-row screen result."""
     from conductor_fakes import make_screen
 
-    from physiclaw.contract.dto import ToolResultMessage
+    from entity.contract.dto import ToolResultMessage
 
     peek = await conductor.advance(history, metadata=TURN_METADATA)
     assert peek.tool_names() == ["note", "peek"]
@@ -144,7 +144,7 @@ async def _walk_to_decision(conductor, history) -> None:
 
 @pytest.mark.asyncio
 async def test_advance_brokers_decision_requests_through_the_micro_caller() -> None:
-    from physiclaw.conductor.micro.decision import AGENT_FIELDS, SUMMARIZE, MicroOutcome
+    from entity.conductor.micro.decision import AGENT_FIELDS, SUMMARIZE, MicroOutcome
 
     prog = _agent_program()
     micro = FakeMicro(
@@ -191,9 +191,9 @@ async def test_advance_activates_a_playbook_off_the_thread_screen() -> None:
     arbiter, with no second driver."""
     from conductor_fakes import FLOW, thread_screen, write_channel, write_pack
 
-    from physiclaw.conductor.drive import setup
-    from physiclaw.conductor.micro.decision import PARSE_TASK, MicroOutcome
-    from physiclaw.contract.dto import ToolResultMessage
+    from entity.conductor.drive import setup
+    from entity.conductor.micro.decision import PARSE_TASK, MicroOutcome
+    from entity.contract.dto import ToolResultMessage
 
     write_channel(CHANNEL_OPEN)
     write_pack(playbooks={"flow": FLOW})
@@ -247,8 +247,8 @@ async def test_abandon_covers_an_untaken_baton() -> None:
         write_pack,
     )
 
-    from physiclaw.conductor.drive import setup
-    from physiclaw.conductor.micro.decision import MicroOutcome
+    from entity.conductor.drive import setup
+    from entity.conductor.micro.decision import MicroOutcome
 
     write_channel(CHANNEL_OPEN)
     write_pack(playbooks={"flow": FLOW})
@@ -277,8 +277,8 @@ async def test_abandon_covers_an_untaken_baton() -> None:
 
 @pytest.mark.asyncio
 async def test_a_program_bug_becomes_a_crash_record_and_silence(mocker) -> None:
-    from physiclaw.conductor.walk.program import Phase
-    from physiclaw.conductor.walk.walklog import Outcome
+    from entity.conductor.walk.program import Phase
+    from entity.conductor.walk.walklog import Outcome
 
     program = _one_node_program()
     mocker.patch.object(program, "_advance", side_effect=RuntimeError("bug"))
@@ -294,7 +294,7 @@ async def test_a_program_bug_becomes_a_crash_record_and_silence(mocker) -> None:
 
 @pytest.mark.asyncio
 async def test_a_failing_crash_record_still_goes_quiet(mocker) -> None:
-    from physiclaw.conductor.walk.program import Phase
+    from entity.conductor.walk.program import Phase
 
     program = _one_node_program()
     mocker.patch.object(program, "_advance", side_effect=RuntimeError("bug"))

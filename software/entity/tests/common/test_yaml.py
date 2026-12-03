@@ -3,7 +3,7 @@
 import pytest
 from ruamel.yaml.error import YAMLError
 
-from physiclaw.common.yaml import safe_yaml
+from entity.common.yaml import safe_yaml
 
 
 @pytest.mark.parametrize(

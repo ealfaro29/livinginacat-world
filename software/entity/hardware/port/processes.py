@@ -22,7 +22,7 @@ from typing import Any, Protocol
 from hardware.port import locks
 from hardware.port._select import native as _native
 
-_CANCEL_ENV = "PHYSICLAW_HW_CANCEL_FILE"
+_CANCEL_ENV = "ENTITY_HW_CANCEL_FILE"
 
 
 class _ProcessTree(Protocol):
@@ -101,7 +101,7 @@ def cancel_on_interrupt(cancelled: Event) -> Iterator[None]:
     previous_path = os.environ.get(_CANCEL_ENV)
     directory = None
     if _native.CANCELLATION_MARKER_REQUIRED and previous_path is None:
-        directory = tempfile.TemporaryDirectory(prefix="physiclaw-cancel-")
+        directory = tempfile.TemporaryDirectory(prefix="entity-cancel-")
         path = Path(directory.name) / "cancel"
     elif previous_path:
         path = Path(previous_path)

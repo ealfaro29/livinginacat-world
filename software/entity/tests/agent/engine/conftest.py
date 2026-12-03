@@ -8,14 +8,14 @@ from pathlib import Path
 
 import pytest
 
-from physiclaw.agent.engine import memory
-from physiclaw.macros.parse import parse_macro
+from entity.agent.engine import memory
+from entity.macros.parse import parse_macro
 
 
 @pytest.fixture
 def isolated_job_store(tmp_path, monkeypatch):
     """Keep both job readers and writers on the same per-test path."""
-    from physiclaw.agent.engine import job_store, jobs
+    from entity.agent.engine import job_store, jobs
 
     path = tmp_path / "jobs.md"
     monkeypatch.setattr(job_store, "JOBS_PATH", path)
@@ -41,10 +41,10 @@ def private_macro_run(mocker, private_macro_pack):
 
     from engine_fakes import FakeMcpClient, FakeProvider, _asst, _reply, _tc
 
-    from physiclaw.agent.engine import engine, mcp_tool
-    from physiclaw.agent.engine.provenance import PluginBinding
-    from physiclaw.agent.runtime.sentinel import DONE
-    from physiclaw.contract.plugin import ProposedTurn, SessionSetup
+    from entity.agent.engine import engine, mcp_tool
+    from entity.agent.engine.provenance import PluginBinding
+    from entity.agent.runtime.sentinel import DONE
+    from entity.contract.plugin import ProposedTurn, SessionSetup
 
     mcp = FakeMcpClient()
     provider = FakeProvider(

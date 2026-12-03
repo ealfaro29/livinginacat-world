@@ -38,7 +38,7 @@ landmarks:
     at: [0.884, 0.246, 0.977, 0.298]                # right after 加入购物车: an icon, top right
 
 # The pages every route lands on, declared once: anchors (semantics —
-# geometry is captured on YOUR device via `physiclaw playbooks pages
+# geometry is captured on YOUR device via `entity playbooks pages
 # calibrate taobao`) and the recover hand each page runs when a walk
 # is not where it must be. A route may declare its own hand for a page
 # to override these for that walk.

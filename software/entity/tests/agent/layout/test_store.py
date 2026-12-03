@@ -14,10 +14,10 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.agent import layout
-from physiclaw.agent.layout import store
-from physiclaw.common import paths
-from physiclaw.common.text import write_text
+from entity.agent import layout
+from entity.agent.layout import store
+from entity.common import paths
+from entity.common.text import write_text
 
 
 def _saved():
@@ -365,7 +365,7 @@ def test_recorded_paste_geometry_remains_valid_after_rounding(left, width):
     from pathlib import Path
     from unittest.mock import patch
 
-    from physiclaw.common.bbox import validate_bbox
+    from entity.common.bbox import validate_bbox
 
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)

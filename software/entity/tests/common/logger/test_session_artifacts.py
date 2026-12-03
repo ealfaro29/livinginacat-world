@@ -13,8 +13,8 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from symlink_helpers import symlink_to
 
-from physiclaw.common.logger import session_artifacts as artifacts
-from physiclaw.common.logger.session_artifacts import (
+from entity.common.logger import session_artifacts as artifacts
+from entity.common.logger.session_artifacts import (
     append_stats,
     build_summary,
     image_filename,
@@ -105,7 +105,7 @@ def test_write_json_atomic_write_failure_preserves_previous_file(
     path = directory / "state.json"
     path.write_text('{"previous": true}', encoding="utf-8")
     mocker.patch(
-        "physiclaw.common.text.write_text",
+        "entity.common.text.write_text",
         side_effect=OSError("disk full"),
     )
 

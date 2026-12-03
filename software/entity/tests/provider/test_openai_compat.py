@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.provider.chat.openai_compat`.
+"""Tests for `entity.provider.chat.openai_compat`.
 
 The provider uses `httpx.AsyncClient` (inherited from BaseChatProvider)
 to POST to `/chat/completions`. Tests use `respx` to fake the HTTP
@@ -14,11 +14,11 @@ import httpx
 import pytest
 import respx
 
-from physiclaw.common.provider_errors import (
+from entity.common.provider_errors import (
     ProviderPermanentError,
     ProviderTransientError,
 )
-from physiclaw.contract.dto import (
+from entity.contract.dto import (
     AssistantMessage,
     FinishReason,
     SystemMessage,
@@ -28,9 +28,9 @@ from physiclaw.contract.dto import (
     Usage,
     UserMessage,
 )
-from physiclaw.contract.turn import TurnMetadata
-from physiclaw.provider.chat.history import EPHEMERAL_CACHE_CONTROL
-from physiclaw.provider.chat.openai_compat import (
+from entity.contract.turn import TurnMetadata
+from entity.provider.chat.history import EPHEMERAL_CACHE_CONTROL
+from entity.provider.chat.openai_compat import (
     OpenAICacheMarkers,
     OpenAICompatibleProvider,
     _normalize_finish,
@@ -106,7 +106,7 @@ def test_normalize_finish_unknown_value_falls_back_to_stop_with_warning(
 ) -> None:
     import logging
 
-    with caplog.at_level(logging.DEBUG, logger="physiclaw.provider.chat"):
+    with caplog.at_level(logging.DEBUG, logger="entity.provider.chat"):
         out = _normalize_finish("future_unknown_reason")
 
     assert out == FinishReason.STOP
@@ -418,7 +418,7 @@ async def test_chat_maps_429_to_transient(
         json={"error": "rate limited"},
     )
 
-    with caplog.at_level(logging.DEBUG, logger="physiclaw.provider.chat"):
+    with caplog.at_level(logging.DEBUG, logger="entity.provider.chat"):
         with pytest.raises(ProviderTransientError, match=r"^HTTP 429: "):
             await provider.chat([UserMessage(content="x")], [])
 
@@ -451,7 +451,7 @@ async def test_chat_maps_400_to_permanent(
         json={"error": "bad model"},
     )
 
-    with caplog.at_level(logging.DEBUG, logger="physiclaw.provider.chat"):
+    with caplog.at_level(logging.DEBUG, logger="entity.provider.chat"):
         with pytest.raises(ProviderPermanentError, match=r"^HTTP 400: "):
             await provider.chat([UserMessage(content="x")], [])
 
@@ -767,7 +767,7 @@ def test_parse_response_generates_id_when_tool_call_id_missing(
     provider: _TestOpenAI, mocker
 ) -> None:
     mocker.patch(
-        "physiclaw.provider.chat.openai_compat.uuid.uuid4",
+        "entity.provider.chat.openai_compat.uuid.uuid4",
         return_value=mocker.MagicMock(hex="abcdef1234567890"),
     )
     raw = {
@@ -1065,8 +1065,8 @@ async def test_unmeasured_vendor_sends_nothing_extra(
 async def test_structured_continuation_preserves_reasoning(
     vendor, model, reasoning, monkeypatch, respx_mock
 ):
-    from physiclaw.contract.structured import OutputSpec
-    from physiclaw.provider.services.registry import provider_class
+    from entity.contract.structured import OutputSpec
+    from entity.provider.services.registry import provider_class
 
     monkeypatch.setenv(f"{vendor.upper()}_API_KEY", "test")
     provider = provider_class(vendor)(model=model, base_url="https://fixture.test")
@@ -1179,7 +1179,7 @@ async def test_structured_continuation_preserves_reasoning(
 async def test_generate_structured_rejection_retains_reply_and_accounts_once(
     provider, body, kind, mocker
 ):
-    from physiclaw.contract.structured import OutputSpec
+    from entity.contract.structured import OutputSpec
 
     sink = mocker.Mock()
     provider.usage_sink = sink
@@ -1203,7 +1203,7 @@ async def test_generate_structured_rejection_retains_reply_and_accounts_once(
 async def test_generate_structured_interleaved_chat_has_no_sticky_options(provider):
     import json
 
-    from physiclaw.contract.structured import OutputSpec
+    from entity.contract.structured import OutputSpec
 
     body = {
         "choices": [
@@ -1243,7 +1243,7 @@ async def test_generate_structured_interleaved_chat_has_no_sticky_options(provid
 
 
 def test_output_spec_does_not_accept_transport_from_caller():
-    from physiclaw.contract.structured import OutputSpec
+    from entity.contract.structured import OutputSpec
 
     with pytest.raises(TypeError, match="transport"):
         OutputSpec("sample", {}, dict, transport="native")

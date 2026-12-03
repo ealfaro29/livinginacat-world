@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.cli.doctor` — health-check command.
+"""Tests for `entity.cli.doctor` — health-check command.
 
 Mutation review accepts changes limited to prose/decoration, seven versus
 eight SHA characters, one extra warmup frame, one-character clipping limits,
@@ -27,7 +27,7 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from typer.testing import CliRunner
 
-doctor_mod = importlib.import_module("physiclaw.cli.doctor")
+doctor_mod = importlib.import_module("entity.cli.doctor")
 
 app = typer.Typer()
 app.command()(doctor_mod.doctor)
@@ -58,9 +58,9 @@ def test_list_cameras_returns_open_indices(mocker, backend) -> None:
         return cap
 
     mocker.patch.object(cv2, "VideoCapture", side_effect=make_cap)
-    mocker.patch("physiclaw.port.camera_backend", return_value=backend)
+    mocker.patch("entity.port.camera_backend", return_value=backend)
     mocker.patch(
-        "physiclaw.core.hardware.camera.silenced_stderr",
+        "entity.core.hardware.camera.silenced_stderr",
         return_value=MagicMock(__enter__=lambda s: s, __exit__=lambda *a: None),
     )
 
@@ -80,7 +80,7 @@ def test_list_cameras_breaks_after_two_misses(mocker) -> None:
 
     spy = mocker.patch.object(cv2, "VideoCapture", side_effect=make_cap)
     mocker.patch(
-        "physiclaw.core.hardware.camera.silenced_stderr",
+        "entity.core.hardware.camera.silenced_stderr",
         return_value=MagicMock(__enter__=lambda s: s, __exit__=lambda *a: None),
     )
 
@@ -178,9 +178,9 @@ def test_probe_camera_frame_ok(mocker) -> None:
     fake_cap = MagicMock()
     fake_cap.read.return_value = (True, fake_frame)
     capture = mocker.patch.object(cv2, "VideoCapture", return_value=fake_cap)
-    mocker.patch("physiclaw.port.camera_backend", return_value=cv2.CAP_DSHOW)
+    mocker.patch("entity.port.camera_backend", return_value=cv2.CAP_DSHOW)
     mocker.patch(
-        "physiclaw.core.hardware.camera.silenced_stderr",
+        "entity.core.hardware.camera.silenced_stderr",
         return_value=MagicMock(__enter__=lambda s: s, __exit__=lambda *a: None),
     )
 
@@ -198,7 +198,7 @@ def test_probe_camera_frame_no_frame(mocker) -> None:
     fake_cap.read.return_value = (False, None)
     mocker.patch.object(cv2, "VideoCapture", return_value=fake_cap)
     mocker.patch(
-        "physiclaw.core.hardware.camera.silenced_stderr",
+        "entity.core.hardware.camera.silenced_stderr",
         return_value=MagicMock(__enter__=lambda s: s, __exit__=lambda *a: None),
     )
 
@@ -228,7 +228,7 @@ def test_probe_calibration_deep_unreadable(mocker) -> None:
     fake_cal_module.Calibration.from_dict.side_effect = ValueError("bad")
     mocker.patch.dict(
         "sys.modules",
-        {"physiclaw.core.calibration.state": fake_cal_module},
+        {"entity.core.calibration.state": fake_cal_module},
     )
 
     out = _render_check(doctor_mod._probe_calibration_deep())
@@ -247,7 +247,7 @@ def test_probe_calibration_deep_complete(mocker) -> None:
     fake_cal_module.Calibration.from_dict.return_value = fake_cal
     mocker.patch.dict(
         "sys.modules",
-        {"physiclaw.core.calibration.state": fake_cal_module},
+        {"entity.core.calibration.state": fake_cal_module},
     )
 
     out = _render_check(doctor_mod._probe_calibration_deep())
@@ -266,7 +266,7 @@ def test_probe_calibration_deep_partial_with_missing(mocker) -> None:
     fake_cal_module.Calibration.from_dict.return_value = fake_cal
     mocker.patch.dict(
         "sys.modules",
-        {"physiclaw.core.calibration.state": fake_cal_module},
+        {"entity.core.calibration.state": fake_cal_module},
     )
 
     out = _render_check(doctor_mod._probe_calibration_deep())
@@ -286,7 +286,7 @@ def test_probe_calibration_deep_partial_no_missing(mocker) -> None:
     fake_cal_module.Calibration.from_dict.return_value = fake_cal
     mocker.patch.dict(
         "sys.modules",
-        {"physiclaw.core.calibration.state": fake_cal_module},
+        {"entity.core.calibration.state": fake_cal_module},
     )
 
     out = _render_check(doctor_mod._probe_calibration_deep())
@@ -340,7 +340,7 @@ def test_skills_lines_empty(mocker, tmp_path: Path) -> None:
     fake_skills.installed_skill_dirs.return_value = []
     fake_skills.read_provenance.return_value = None
     fake_skills.PROVENANCE_FILE = ".installed-from"
-    mocker.patch.dict("sys.modules", {"physiclaw.cli.skills": fake_skills})
+    mocker.patch.dict("sys.modules", {"entity.cli.skills": fake_skills})
 
     lines = [_render_check(check) for check in doctor_mod._skills_lines()]
 
@@ -360,7 +360,7 @@ def test_skills_lines_with_provenance(mocker, tmp_path: Path) -> None:
         "sha": "abc1234",
     }
     fake_skills.PROVENANCE_FILE = ".installed-from"
-    mocker.patch.dict("sys.modules", {"physiclaw.cli.skills": fake_skills})
+    mocker.patch.dict("sys.modules", {"entity.cli.skills": fake_skills})
 
     lines = [_render_check(check) for check in doctor_mod._skills_lines()]
 
@@ -379,7 +379,7 @@ def test_skills_lines_uses_sha_when_no_ref(mocker, tmp_path: Path) -> None:
         "sha": "abcdef0123",
     }
     fake_skills.PROVENANCE_FILE = ".installed-from"
-    mocker.patch.dict("sys.modules", {"physiclaw.cli.skills": fake_skills})
+    mocker.patch.dict("sys.modules", {"entity.cli.skills": fake_skills})
 
     lines = [_render_check(check) for check in doctor_mod._skills_lines()]
 
@@ -394,7 +394,7 @@ def test_skills_lines_local_skill(mocker, tmp_path: Path) -> None:
     fake_skills.installed_skill_dirs.return_value = [skill_dir]
     fake_skills.read_provenance.return_value = None
     fake_skills.PROVENANCE_FILE = ".installed-from"
-    mocker.patch.dict("sys.modules", {"physiclaw.cli.skills": fake_skills})
+    mocker.patch.dict("sys.modules", {"entity.cli.skills": fake_skills})
 
     lines = [_render_check(check) for check in doctor_mod._skills_lines()]
 
@@ -410,7 +410,7 @@ def test_skills_lines_unparseable_provenance(mocker, tmp_path: Path) -> None:
     fake_skills.installed_skill_dirs.return_value = [skill_dir]
     fake_skills.read_provenance.return_value = None
     fake_skills.PROVENANCE_FILE = ".installed-from"
-    mocker.patch.dict("sys.modules", {"physiclaw.cli.skills": fake_skills})
+    mocker.patch.dict("sys.modules", {"entity.cli.skills": fake_skills})
 
     lines = [_render_check(check) for check in doctor_mod._skills_lines()]
 
@@ -435,9 +435,9 @@ def _patch_doctor_environment(
     cp = MagicMock(spec=Path)
     cp.exists.return_value = True
     cp.__str__ = lambda s: "/fake/config.toml"
-    mocker.patch("physiclaw.common.config.config_path", return_value=cp)
+    mocker.patch("entity.common.config.config_path", return_value=cp)
     # doctor re-parses the file for freshness; the fake path has no body.
-    mocker.patch("physiclaw.common.config.load")
+    mocker.patch("entity.common.config.load")
 
     onnx = MagicMock(spec=Path)
     onnx.exists.return_value = model_exists
@@ -478,11 +478,11 @@ def _patch_doctor_environment(
     fake_launcher.resolve.return_value = ("openai/gpt-5", "config")
     mocker.patch.dict(
         "sys.modules",
-        {"physiclaw.agent.runtime.launcher": fake_launcher},
+        {"entity.agent.runtime.launcher": fake_launcher},
     )
 
     mocker.patch(
-        "physiclaw.provider.provider_key_status",
+        "entity.provider.provider_key_status",
         return_value=(None, "config") if key_unset else ("sk-***x", "env"),
     )
 
@@ -491,7 +491,7 @@ def _patch_doctor_environment(
     fake_grbl.candidate_ports.return_value = ["/dev/cu.usbserial-X"]
     mocker.patch.dict(
         "sys.modules",
-        {"physiclaw.core.hardware.grbl": fake_grbl},
+        {"entity.core.hardware.grbl": fake_grbl},
     )
 
 
@@ -512,7 +512,7 @@ def test_doctor_server_running_and_ready(mocker) -> None:
     result = runner.invoke(app, [])
 
     assert result.exit_code == 0
-    assert "PhysiClaw doctor" in result.output
+    assert "Entity doctor" in result.output
     assert "checks passed" in result.output
 
 
@@ -526,7 +526,7 @@ def test_doctor_optional_defaults_do_not_require_action(mocker) -> None:
     )
     config_path = mocker.Mock()
     config_path.exists.return_value = False
-    mocker.patch("physiclaw.common.config.config_path", return_value=config_path)
+    mocker.patch("entity.common.config.config_path", return_value=config_path)
     mocker.patch.object(doctor_mod.shutil, "which", return_value=None)
 
     result = runner.invoke(app, [])
@@ -552,11 +552,11 @@ def test_doctor_server_not_running_probes_locally(mocker) -> None:
     assert result.exit_code == 0
     assert "Not running" in result.output
     assert "Arm" in result.output
-    assert "physiclaw setup local-vision-model" in result.output
+    assert "entity setup local-vision-model" in result.output
     assert "Start the server and open the hardware setup wizard" in result.output
     steps = result.output.split("Next steps", 1)[1]
-    assert "physiclaw models key openai" in steps
-    assert "physiclaw setup hardware" not in steps
+    assert "entity models key openai" in steps
+    assert "entity setup hardware" not in steps
 
 
 def test_doctor_no_cameras_detected_offline(mocker) -> None:
@@ -575,7 +575,7 @@ def test_doctor_no_grbl_detected(mocker) -> None:
     fake_grbl.candidate_ports.return_value = []
     mocker.patch.dict(
         "sys.modules",
-        {"physiclaw.core.hardware.grbl": fake_grbl},
+        {"entity.core.hardware.grbl": fake_grbl},
     )
 
     result = runner.invoke(app, [])
@@ -590,7 +590,7 @@ def test_doctor_no_grbl_with_candidate_ports(mocker) -> None:
     fake_grbl.candidate_ports.return_value = ["/dev/cu.usbserial-A"]
     mocker.patch.dict(
         "sys.modules",
-        {"physiclaw.core.hardware.grbl": fake_grbl},
+        {"entity.core.hardware.grbl": fake_grbl},
     )
 
     result = runner.invoke(app, [])
@@ -638,7 +638,7 @@ def test_doctor_engine_invalid_when_resolve_fails(mocker) -> None:
     fake_launcher.resolve.side_effect = RuntimeError("no model set")
     mocker.patch.dict(
         "sys.modules",
-        {"physiclaw.agent.runtime.launcher": fake_launcher},
+        {"entity.agent.runtime.launcher": fake_launcher},
     )
 
     result = runner.invoke(app, [])
@@ -662,7 +662,7 @@ def test_doctor_no_config_uses_defaults(mocker) -> None:
     _patch_doctor_environment(mocker, server_status=None)
     cp = MagicMock(spec=Path)
     cp.exists.return_value = False
-    mocker.patch("physiclaw.common.config.config_path", return_value=cp)
+    mocker.patch("entity.common.config.config_path", return_value=cp)
 
     result = runner.invoke(app, [])
 
@@ -761,7 +761,7 @@ def test_probe_provider_deep_setup_error_returns_error(mocker) -> None:
     fake_provider.make_chat_provider.side_effect = ValueError("missing api key")
     mocker.patch.dict(
         "sys.modules",
-        {"physiclaw.provider": fake_provider},
+        {"entity.provider": fake_provider},
     )
 
     out = _render_check(doctor_mod._probe_provider_deep("openai", "gpt-5"))
@@ -781,7 +781,7 @@ def test_probe_provider_deep_chat_exception_returns_error(mocker) -> None:
     fake_module.make_chat_provider.return_value = fake_prov
     mocker.patch.dict(
         "sys.modules",
-        {"physiclaw.provider": fake_module},
+        {"entity.provider": fake_module},
     )
 
     out = _render_check(doctor_mod._probe_provider_deep("openai", "gpt-5"))
@@ -791,7 +791,7 @@ def test_probe_provider_deep_chat_exception_returns_error(mocker) -> None:
 
 
 def test_probe_provider_deep_empty_reply_returns_error(mocker) -> None:
-    from physiclaw.contract.dto import (
+    from entity.contract.dto import (
         AssistantMessage,
         FinishReason,
     )
@@ -809,7 +809,7 @@ def test_probe_provider_deep_empty_reply_returns_error(mocker) -> None:
     fake_module.make_chat_provider.return_value = fake_prov
     mocker.patch.dict(
         "sys.modules",
-        {"physiclaw.provider": fake_module},
+        {"entity.provider": fake_module},
     )
 
     out = _render_check(doctor_mod._probe_provider_deep("openai", "gpt-5"))
@@ -818,14 +818,14 @@ def test_probe_provider_deep_empty_reply_returns_error(mocker) -> None:
 
 
 def test_probe_provider_deep_vision_check_fails(mocker) -> None:
-    from physiclaw.contract.dto import (
+    from entity.contract.dto import (
         AssistantMessage,
         FinishReason,
         Usage,
     )
 
     asst = AssistantMessage(
-        content="something else",  # no "physiclaw" in reply
+        content="something else",  # no "entity" in reply
         tool_calls=[],
         finish_reason=FinishReason.STOP,
         usage=Usage(prompt_tokens=100, completion_tokens=10),
@@ -838,24 +838,24 @@ def test_probe_provider_deep_vision_check_fails(mocker) -> None:
     fake_module.make_chat_provider.return_value = fake_prov
     mocker.patch.dict(
         "sys.modules",
-        {"physiclaw.provider": fake_module},
+        {"entity.provider": fake_module},
     )
 
     out = _render_check(doctor_mod._probe_provider_deep("openai", "gpt-5"))
 
     assert "Image recognition failed" in out
-    assert "PhysiClaw" in out
+    assert "Entity" in out
 
 
 def test_probe_provider_deep_success_with_usage(mocker) -> None:
-    from physiclaw.contract.dto import (
+    from entity.contract.dto import (
         AssistantMessage,
         FinishReason,
         Usage,
     )
 
     asst = AssistantMessage(
-        content="PhysiClaw",
+        content="Entity",
         tool_calls=[],
         finish_reason=FinishReason.STOP,
         usage=Usage(prompt_tokens=200, completion_tokens=2),
@@ -868,25 +868,25 @@ def test_probe_provider_deep_success_with_usage(mocker) -> None:
     fake_module.make_chat_provider.return_value = fake_prov
     mocker.patch.dict(
         "sys.modules",
-        {"physiclaw.provider": fake_module},
+        {"entity.provider": fake_module},
     )
 
     out = _render_check(doctor_mod._probe_provider_deep("openai", "gpt-5"))
 
     # Success rendered as ok.
-    assert "PhysiClaw" in out
+    assert "Entity" in out
     assert "200 input + 2 output tokens" in out
 
 
 def test_probe_provider_deep_success_no_usage(mocker) -> None:
-    from physiclaw.contract.dto import (
+    from entity.contract.dto import (
         AssistantMessage,
         FinishReason,
         Usage,
     )
 
     asst = AssistantMessage(
-        content="PhysiClaw",
+        content="Entity",
         tool_calls=[],
         finish_reason=FinishReason.STOP,
         usage=Usage(prompt_tokens=0, completion_tokens=0),
@@ -899,7 +899,7 @@ def test_probe_provider_deep_success_no_usage(mocker) -> None:
     fake_module.make_chat_provider.return_value = fake_prov
     mocker.patch.dict(
         "sys.modules",
-        {"physiclaw.provider": fake_module},
+        {"entity.provider": fake_module},
     )
 
     out = _render_check(doctor_mod._probe_provider_deep("openai", "gpt-5"))
@@ -915,7 +915,7 @@ def test_doctor_invalid_active_model_ref(mocker) -> None:
     )
     fake_cfg = MagicMock()
     fake_cfg.parse_model_ref.side_effect = ValueError("bad ref")
-    mocker.patch.dict("sys.modules", {"physiclaw.common.config": fake_cfg})
+    mocker.patch.dict("sys.modules", {"entity.common.config": fake_cfg})
 
     result = runner.invoke(app, [])
 
@@ -926,11 +926,11 @@ def test_doctor_invalid_active_model_ref(mocker) -> None:
 def test_doctor_warns_when_config_invalid(mocker) -> None:
     """doctor must re-parse config.toml — the file may have been edited
     since any import-time load — and surface a parse error, not crash."""
-    from physiclaw.common.config import ConfigError
+    from entity.common.config import ConfigError
 
     _patch_doctor_environment(mocker, server_status=None)
     mocker.patch(
-        "physiclaw.common.config.load", side_effect=ConfigError("unknown key: portt")
+        "entity.common.config.load", side_effect=ConfigError("unknown key: portt")
     )
 
     result = runner.invoke(app, [])
@@ -943,16 +943,16 @@ def test_doctor_warns_when_config_invalid(mocker) -> None:
 @pytest.fixture
 def doctor_io(mocker, monkeypatch):
     """Real diagnostic flow and files; fake only network/device boundaries."""
-    monkeypatch.setenv("PHYSICLAW_DISABLE_UPDATE_CHECK", "1")
+    monkeypatch.setenv("ENTITY_DISABLE_UPDATE_CHECK", "1")
     mocker.patch(
-        "physiclaw.agent.runtime.launcher.resolve",
+        "entity.agent.runtime.launcher.resolve",
         return_value=("openai/test-model", "test"),
     )
     key_status = mocker.patch(
-        "physiclaw.provider.provider_key_status", return_value=(None, "test")
+        "entity.provider.provider_key_status", return_value=(None, "test")
     )
-    mocker.patch("physiclaw.port.hardware_permission_hints", return_value=[])
-    mocker.patch("physiclaw.core.hardware.grbl.candidate_ports", return_value=[])
+    mocker.patch("entity.port.hardware_permission_hints", return_value=[])
+    mocker.patch("entity.core.hardware.grbl.candidate_ports", return_value=[])
     return SimpleNamespace(
         key_status=key_status,
         live=mocker.patch.object(
@@ -963,7 +963,7 @@ def doctor_io(mocker, monkeypatch):
             doctor_mod._http, "fetch_json", return_value={"connected": False}
         ),
         detect=mocker.patch(
-            "physiclaw.core.hardware.grbl.detect_grbl", return_value=None
+            "entity.core.hardware.grbl.detect_grbl", return_value=None
         ),
         camera=mocker.patch("cv2.VideoCapture", side_effect=lambda *a: _Capture()),
     )
@@ -1234,7 +1234,7 @@ def test_doctor_frame_quality_respects_calibrated_geometry(
 ):
     import numpy as np
 
-    from physiclaw.core.calibration.state import Calibration
+    from entity.core.calibration.state import Calibration
 
     cal = Calibration(
         cam_size=cam_size,
@@ -1258,7 +1258,7 @@ def test_doctor_frame_quality_respects_calibrated_geometry(
 def test_doctor_missing_opencv_still_finishes_report(doctor_io, mocker, hint):
     doctor_io.api.return_value = None
     mocker.patch.dict("sys.modules", {"cv2": None})
-    mocker.patch("physiclaw.port.opencv_import_hint", return_value=hint)
+    mocker.patch("entity.port.opencv_import_hint", return_value=hint)
 
     result = runner.invoke(app, ["--deep"])
 
@@ -1306,20 +1306,20 @@ def test_doctor_provider_probe_sends_valid_image_and_closes_client(
 ):
     from PIL import Image
 
-    from physiclaw.contract.dto import AssistantMessage, FinishReason
+    from entity.contract.dto import AssistantMessage, FinishReason
 
-    mocker.patch("physiclaw.provider.provider_key_status", return_value=("***", "test"))
+    mocker.patch("entity.provider.provider_key_status", return_value=("***", "test"))
     mocker.patch("time.perf_counter", side_effect=[10.0, 12.5])
     provider = SimpleNamespace(
         chat=mocker.AsyncMock(
             return_value=AssistantMessage(
-                content="PhysiClaw\nok", tool_calls=[], finish_reason=FinishReason.STOP
+                content="Entity\nok", tool_calls=[], finish_reason=FinishReason.STOP
             ),
             side_effect=failure,
         ),
         aclose=mocker.AsyncMock(),
     )
-    mocker.patch("physiclaw.provider.make_chat_provider", return_value=provider)
+    mocker.patch("entity.provider.make_chat_provider", return_value=provider)
 
     result = runner.invoke(app, ["--deep"])
 
@@ -1349,7 +1349,7 @@ def test_doctor_enumerates_only_bounded_camera_indices(doctor_io):
 def test_doctor_serial_interrupt_restores_logging(doctor_io, mocker):
     doctor_io.api.return_value = None
     doctor_io.detect.side_effect = KeyboardInterrupt
-    logger = logging.getLogger("physiclaw.core.hardware.grbl")
+    logger = logging.getLogger("entity.core.hardware.grbl")
     mocker.patch.object(logger, "level", logging.INFO)
 
     with pytest.raises(KeyboardInterrupt):
@@ -1371,7 +1371,7 @@ def test_doctor_camera_scan_stops_after_initial_consecutive_misses(doctor_io):
 
 def test_doctor_suppresses_grbl_probe_logging_only_during_detection(doctor_io):
     doctor_io.api.return_value = None
-    logger = logging.getLogger("physiclaw.core.hardware.grbl")
+    logger = logging.getLogger("entity.core.hardware.grbl")
     before = logger.level
     observed = []
     doctor_io.detect.side_effect = lambda: observed.append(logger.level)
@@ -1422,7 +1422,7 @@ def test_doctor_partial_calibration_names_missing_values(doctor_io):
 
     assert result.exit_code == 0, result.exception
     assert "Missing values: pct_to_cam" in result.output
-    assert "physiclaw setup hardware" in result.output.split("Next steps", 1)[1]
+    assert "entity setup hardware" in result.output.split("Next steps", 1)[1]
 
 
 def test_doctor_bridge_requires_explicit_connection_flag(doctor_io):
@@ -1513,7 +1513,7 @@ def test_doctor_live_engine_metadata_takes_precedence(doctor_io):
     doctor_io.live.return_value = {
         "host": "127.0.0.1",
         "port": 9048,
-        "model_ref": "deepseek/live-model",
+        "model_ref": "openai/live-model",
         "model_source": "environment",
     }
 
@@ -1521,12 +1521,12 @@ def test_doctor_live_engine_metadata_takes_precedence(doctor_io):
 
     assert result.exit_code == 0, result.exception
     assert "Source: live server, environment" in result.output
-    doctor_io.key_status.assert_called_once_with("deepseek")
+    doctor_io.key_status.assert_called_once_with("openai")
 
 
 def test_doctor_shallow_check_does_not_contact_provider(doctor_io, mocker):
     doctor_io.key_status.return_value = ("***", "test")
-    make = mocker.patch("physiclaw.provider.make_chat_provider")
+    make = mocker.patch("entity.provider.make_chat_provider")
 
     result = runner.invoke(app, [])
 
@@ -1549,14 +1549,14 @@ def test_doctor_next_step_distinguishes_offline_from_unready_server(
     result = runner.invoke(app, [])
 
     assert result.exit_code == 0, result.exception
-    assert "\n     physiclaw setup local-vision-model\n" in result.output
+    assert "\n     entity setup local-vision-model\n" in result.output
     assert recommendation in result.output.split("Next steps", 1)[1]
 
 
 def test_doctor_surfaces_platform_hardware_permission_hints(doctor_io, mocker):
     doctor_io.api.return_value = None
     mocker.patch(
-        "physiclaw.port.hardware_permission_hints",
+        "entity.port.hardware_permission_hints",
         return_value=["camera permission requires attention"],
     )
 
@@ -1573,7 +1573,7 @@ def test_doctor_external_mode_needs_no_agent_provider(doctor_io, mocker, argumen
         "port": 8048,
         "no_runtime": True,
     }
-    resolve = mocker.patch("physiclaw.agent.runtime.launcher.resolve")
+    resolve = mocker.patch("entity.agent.runtime.launcher.resolve")
     provider_probe = mocker.patch.object(doctor_mod, "_probe_provider_deep")
 
     result = runner.invoke(app, arguments)
@@ -1589,7 +1589,7 @@ def test_doctor_external_mode_needs_no_agent_provider(doctor_io, mocker, argumen
 def test_doctor_reports_live_model_failure_without_resolving_shell(
     doctor_io, mocker, arguments
 ):
-    startup_error = "unknown provider 'unsupported' (from PHYSICLAW_MODEL env)"
+    startup_error = "unknown provider 'unsupported' (from ENTITY_MODEL env)"
     doctor_io.live.return_value = {
         "host": "127.0.0.1",
         "port": 8048,
@@ -1598,7 +1598,7 @@ def test_doctor_reports_live_model_failure_without_resolving_shell(
         "no_runtime": False,
     }
     resolve = mocker.patch(
-        "physiclaw.agent.runtime.launcher.resolve",
+        "entity.agent.runtime.launcher.resolve",
         return_value=("openai/shell-model", "current shell"),
     )
     provider_probe = mocker.patch.object(doctor_mod, "_probe_provider_deep")

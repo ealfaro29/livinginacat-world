@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.vision.preprocess` — shared frame stages."""
+"""Tests for `entity.core.vision.preprocess` — shared frame stages."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
 
-from physiclaw.core.vision.preprocess import (
+from entity.core.vision.preprocess import (
     CONFIG,
     crop_to_phone_screen,
     gaussian_blur,

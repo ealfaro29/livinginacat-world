@@ -9,12 +9,12 @@ from pathlib import Path
 
 from conductor_fakes import HOME, RESULTS, write_pack
 
-from physiclaw.common import paths
-from physiclaw.common.listing import Screen
-from physiclaw.conductor.load import pack as pb
-from physiclaw.conductor.spec.match import PageCheck
-from physiclaw.macros import store
-from physiclaw.macros.steps import GotoStep, MarkStep
+from entity.common import paths
+from entity.common.listing import Screen
+from entity.conductor.load import pack as pb
+from entity.conductor.spec.match import PageCheck
+from entity.macros import store
+from entity.macros.steps import GotoStep, MarkStep
 
 HOP = """\
 kind: macro

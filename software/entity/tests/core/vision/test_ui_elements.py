@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.vision.ui_elements`."""
+"""Tests for `entity.core.vision.ui_elements`."""
 
 from __future__ import annotations
 
@@ -8,9 +8,9 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-from physiclaw.common.log_style import FailureState
-from physiclaw.core.vision import ui_elements
-from physiclaw.core.vision.ui_elements import (
+from entity.common.log_style import FailureState
+from entity.core.vision import ui_elements
+from entity.core.vision.ui_elements import (
     UIElement,
     _clean,
     _dedupe,
@@ -261,7 +261,7 @@ def test_detect_icons_handles_missing_model(
     fake_det = MagicMock()
     fake_det.detect.side_effect = FileNotFoundError("no model")
 
-    with caplog.at_level(logging.WARNING, logger="physiclaw.core.vision.ui_elements"):
+    with caplog.at_level(logging.WARNING, logger="entity.core.vision.ui_elements"):
         out = _detect_icons(
             np.zeros((10, 10, 3), dtype=np.uint8),
             10,
@@ -323,7 +323,7 @@ def test_detect_texts_handles_import_error(
     fake_reader = MagicMock()
     fake_reader.read.side_effect = ImportError("rapidocr")
 
-    with caplog.at_level(logging.WARNING, logger="physiclaw.core.vision.ui_elements"):
+    with caplog.at_level(logging.WARNING, logger="entity.core.vision.ui_elements"):
         out = ui_elements._detect_texts(
             np.zeros((10, 10, 3), dtype=np.uint8),
             10,
@@ -345,7 +345,7 @@ def test_detect_texts_degrades_on_runtime_failure(
     fake_reader = MagicMock()
     fake_reader.read.side_effect = RuntimeError("missing recognition model")
 
-    with caplog.at_level(logging.WARNING, logger="physiclaw.core.vision.ui_elements"):
+    with caplog.at_level(logging.WARNING, logger="entity.core.vision.ui_elements"):
         out = ui_elements._detect_texts(
             np.zeros((10, 10, 3), dtype=np.uint8),
             10,
@@ -416,7 +416,7 @@ def test_detect_ui_elements_filters_via_clean(mocker) -> None:
     ],
 )
 def test_detect_ui_elements_discards_bad_result_preserves_valid_neighbor(bbox, conf):
-    from physiclaw.core.vision.ocr import TextResult
+    from entity.core.vision.ocr import TextResult
 
     frame = np.zeros((100, 100, 3), dtype=np.uint8)
     reader = MagicMock()
@@ -434,7 +434,7 @@ def test_detect_ui_elements_discards_bad_result_preserves_valid_neighbor(bbox, c
 
 
 def test_detect_ui_elements_discards_box_collapsed_by_listing_rounding():
-    from physiclaw.core.vision.ocr import TextResult
+    from entity.core.vision.ocr import TextResult
 
     frame = np.zeros((1000, 4000, 3), dtype=np.uint8)
     reader = MagicMock()
@@ -445,3 +445,14 @@ def test_detect_ui_elements_discards_box_collapsed_by_listing_rounding():
     result, _ = detect_ui_elements(frame, icon_detector=detector, ocr_reader=reader)
 
     assert result == []
+
+
+def test_text_only_profile_observation_skips_icon_inference(monkeypatch):
+    frame = np.zeros((48, 32, 3), dtype=np.uint8)
+    reader = MagicMock()
+    reader.read.return_value = []
+    detector = MagicMock(side_effect=AssertionError("unexpected icon inference"))
+    monkeypatch.setattr(ui_elements, "_detect_icons", detector)
+    detect_ui_elements(frame, ocr_reader=reader, include_icons=False)
+    reader.read.assert_called_once()
+    detector.assert_not_called()

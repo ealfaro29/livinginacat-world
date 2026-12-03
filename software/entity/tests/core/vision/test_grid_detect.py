@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.vision.grid_detect`."""
+"""Tests for `entity.core.vision.grid_detect`."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 import pytest
 
-from physiclaw.core.vision.grid_detect import (
+from entity.core.vision.grid_detect import (
     DOT_MAX_AREA,
     DOT_MIN_AREA,
     _dot_area_bounds,
@@ -189,7 +189,7 @@ def test_compute_affine_transforms_raises_on_too_few_points() -> None:
 
 def test_detect_orange_dot_returns_center(mocker) -> None:
     spy = mocker.patch(
-        "physiclaw.core.vision.grid_detect.find_largest_hsv_blob",
+        "entity.core.vision.grid_detect.find_largest_hsv_blob",
         return_value=(123.4, 56.7),
     )
     frame = _frame()
@@ -207,7 +207,7 @@ def test_detect_orange_dot_returns_center(mocker) -> None:
 
 def test_detect_orange_dot_returns_none_when_no_blob(mocker) -> None:
     mocker.patch(
-        "physiclaw.core.vision.grid_detect.find_largest_hsv_blob",
+        "entity.core.vision.grid_detect.find_largest_hsv_blob",
         return_value=None,
     )
 

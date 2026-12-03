@@ -1,0 +1,1 @@
+ALTER TABLE media_assets ADD COLUMN native_saved INTEGER NOT NULL DEFAULT 0;

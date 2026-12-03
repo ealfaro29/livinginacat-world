@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.debug.stepping` — the driver behind
+"""Tests for `entity.debug.stepping` — the driver behind
 `playbooks step` and the studio's playbook panel: the catalog the
 panel lists, the seeded-output fast-forward, and the JSON the CLI
 prints for an agent's loop. The CLI's own flag tests live beside the
@@ -31,17 +31,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "conductor"))
 from conductor_fakes import make_screen, write_pack
 from typer.testing import CliRunner
 
-from physiclaw.cli import app
-from physiclaw.common import paths
-from physiclaw.conductor.spec import model
-from physiclaw.debug import stepping
+from entity.cli import app
+from entity.common import paths
+from entity.conductor.spec import model
+from entity.debug import stepping
 
 runner = CliRunner()
 HOME = make_screen(("Files", 0.5, 0.1)).text
 
 
 def _user_macro(name, steps="  - home_screen\n"):
-    from physiclaw.macros import store
+    from entity.macros import store
 
     path = store.init_macro(name)
     path.write_text(
@@ -93,9 +93,9 @@ class _FakeMcp:
 @pytest.fixture
 def pack(mocker):
     write_pack(playbooks={"flow": FLOW}, macros=("open-app", "add-cart"))
-    mocker.patch("physiclaw.agent.engine.mcp_tool.McpClient", _FakeMcp)
+    mocker.patch("entity.agent.engine.mcp_tool.McpClient", _FakeMcp)
     mocker.patch(
-        "physiclaw.macros.runner.run_and_record",
+        "entity.macros.runner.run_and_record",
         new=mocker.AsyncMock(
             return_value=mocker.Mock(
                 ok=True,
@@ -103,7 +103,7 @@ def pack(mocker):
                     {
                         "type": "text",
                         "text": "ran",
-                        "_meta": {"physiclaw/macro_ok": True},
+                        "_meta": {"entity/macro_ok": True},
                     },
                     {"type": "text", "text": HOME},
                 ],
@@ -116,7 +116,7 @@ def pack(mocker):
         calls.append(1)
         raise RuntimeError("no model configured")
 
-    mocker.patch("physiclaw.conductor.drive.rehearsal.micro_caller", no_model)
+    mocker.patch("entity.conductor.drive.rehearsal.micro_caller", no_model)
     return calls
 
 
@@ -192,7 +192,7 @@ def test_status_json_reports_none_before_the_first_step(pack) -> None:
 
 
 def test_macro_catalog_lists_user_and_pack_macros_with_steps(pack) -> None:
-    from physiclaw.macros import store as macro_store
+    from entity.macros import store as macro_store
 
     macro_store.init_macro("mine")
     items = {m["name"]: m for m in stepping.macro_catalog()}
@@ -207,7 +207,7 @@ def test_macro_catalog_lists_user_and_pack_macros_with_steps(pack) -> None:
 
 
 def test_find_macro_resolves_pack_and_user_names(pack) -> None:
-    from physiclaw.macros.model import MacroError
+    from entity.macros.model import MacroError
 
     assert stepping.find_macro("demo/open-app").name == "open-app"
     with pytest.raises(MacroError, match="no macro 'demo/nope'") as missing:
@@ -327,7 +327,7 @@ def test_find_user_macro_skips_other_entries_and_returns_valid_spec():
 
 @pytest.mark.parametrize("scope", ["user", "pack"])
 def test_find_invalid_macro_reports_its_parse_error(scope):
-    from physiclaw.macros.model import MacroError
+    from entity.macros.model import MacroError
 
     root = write_pack(macros=("bad",))
     user = _user_macro("bad")
@@ -429,7 +429,7 @@ def test_node_info_preserves_node_kind_pages_and_macro_namespace(
 
 
 def test_position_derives_missing_label_and_copies_state(pack):
-    from physiclaw.conductor.load.pack import load_spec
+    from entity.conductor.load.pack import load_spec
 
     spec, _ = load_spec("demo", "flow")
     state = {
@@ -502,7 +502,7 @@ def test_status_reads_existing_walk_filename_and_keeps_round_label(pack):
 
 
 async def test_run_user_macro_defaults_to_its_own_recording_name():
-    from physiclaw.macros import runlog, stats
+    from entity.macros import runlog, stats
 
     _user_macro("mine")
     seen = []
@@ -528,8 +528,8 @@ async def test_run_user_macro_defaults_to_its_own_recording_name():
 
 
 async def test_run_macro_bad_input_records_under_qualified_name_before_any_gesture():
-    from physiclaw.macros import stats
-    from physiclaw.macros.model import MacroError
+    from entity.macros import stats
+    from entity.macros.model import MacroError
 
     write_pack(app="alpha", macros=("open-app",))
     mcp = _FakeMcp()
@@ -551,7 +551,7 @@ async def test_run_macro_bad_input_records_under_qualified_name_before_any_gestu
 async def test_run_macro_reports_abort_without_observer_and_keeps_qualified_history(
     mocker,
 ):
-    from physiclaw.macros import stats
+    from entity.macros import stats
 
     write_pack(app="alpha", macros=("open-app",))
     mcp = _FakeMcp()
@@ -596,7 +596,7 @@ async def test_step_to_end_continues_until_a_node_needs_repair(pack):
 async def test_regression_invalid_step_target_preserves_script_and_position(
     pack, target, existing
 ):
-    from physiclaw.debug import thread as vthread
+    from entity.debug import thread as vthread
 
     vthread.seed("keep task", ["keep reply"])
     state = {
@@ -633,7 +633,7 @@ async def test_regression_invalid_step_target_preserves_script_and_position(
 async def test_step_applies_gesture_range_and_unlock_preamble_once_per_invocation(
     pack, mocker
 ):
-    from physiclaw.conductor.drive import rehearsal
+    from entity.conductor.drive import rehearsal
 
     walk = mocker.spy(rehearsal, "walk")
 
@@ -678,7 +678,7 @@ async def test_step_default_range_runs_the_real_macro_runner():
 
 
 async def test_step_with_empty_input_keeps_reply_staged(pack):
-    from physiclaw.debug import thread as vthread
+    from entity.debug import thread as vthread
 
     await stepping.step(
         "demo",
@@ -739,7 +739,7 @@ async def test_step_to_named_node_includes_that_node(pack):
 async def test_step_suspends_an_unanswered_ask_and_persists_gate(pack, mocker):
     from conductor_fakes import write_channel
 
-    from physiclaw.conductor.walk.suspension import suspended_path
+    from entity.conductor.walk.suspension import suspended_path
 
     write_channel()
     write_pack(
@@ -751,7 +751,7 @@ async def test_step_suspends_an_unanswered_ask_and_persists_gate(pack, mocker):
         macros=("open-app",),
     )
     mocker.patch(
-        "physiclaw.conductor.drive.rehearsal.asyncio.sleep", new=mocker.AsyncMock()
+        "entity.conductor.drive.rehearsal.asyncio.sleep", new=mocker.AsyncMock()
     )
     suspended_path().write_text("real wake pending", encoding="utf-8")
 
@@ -766,7 +766,7 @@ async def test_step_suspends_an_unanswered_ask_and_persists_gate(pack, mocker):
 
 
 async def test_run_macro_emits_the_step_log_and_shows_the_view(pack, mocker) -> None:
-    from physiclaw.macros import runner as macro_runner
+    from entity.macros import runner as macro_runner
 
     lines: list[str] = []
     seen: list = []
@@ -790,7 +790,7 @@ async def test_run_macro_emits_the_step_log_and_shows_the_view(pack, mocker) -> 
 
 
 async def test_regression_macro_history_and_observer_keep_qualified_names():
-    from physiclaw.macros import runlog, stats
+    from entity.macros import runlog, stats
 
     write_pack(app="alpha", macros=("open-app",))
     write_pack(app="beta", macros=("open-app",))
@@ -874,7 +874,7 @@ def test_catalog_lists_the_channel_boot_with_its_activate_step(pack) -> None:
     write_channel(
         "kind: macro\nschema: 1\nname: open\ndescription: d\nsteps:\n  - home_screen\n"
     )
-    from physiclaw.conductor.load import scaffold
+    from entity.conductor.load import scaffold
 
     scaffold.ensure_channel_boot(paths.playbooks_dir() / "channel" / "wechat")
 
@@ -892,9 +892,9 @@ def test_stepping_the_boot_reads_the_staged_reply_as_the_request(pack, mocker) -
     # activate step's parse_task runs over the virtual thread.
     from conductor_fakes import write_channel
 
-    from physiclaw.conductor.load import scaffold
-    from physiclaw.conductor.micro.decision import MicroOutcome, MicroResult
-    from physiclaw.debug import thread as vthread
+    from entity.conductor.load import scaffold
+    from entity.conductor.micro.decision import MicroOutcome, MicroResult
+    from entity.debug import thread as vthread
 
     write_channel(
         "kind: macro\nschema: 1\nname: open\ndescription: d\nsteps:\n  - home_screen\n"
@@ -912,7 +912,7 @@ def test_stepping_the_boot_reads_the_staged_reply_as_the_request(pack, mocker) -
             return None
 
     mocker.patch(
-        "physiclaw.conductor.drive.rehearsal.micro_caller",
+        "entity.conductor.drive.rehearsal.micro_caller",
         side_effect=lambda rlog=None: _Micro(),
     )
 

@@ -1,10 +1,10 @@
-"""Tests for `physiclaw.conductor.walk.gate` — the consent transitions
+"""Tests for `entity.conductor.walk.gate` — the consent transitions
 (quote, hold, consent, spend) and the suspension projection that
 carries them across wakes."""
 
 from __future__ import annotations
 
-from physiclaw.conductor.walk.gate import Gate
+from entity.conductor.walk.gate import Gate
 
 
 def test_gate_quote_records_the_total_and_its_labels() -> None:

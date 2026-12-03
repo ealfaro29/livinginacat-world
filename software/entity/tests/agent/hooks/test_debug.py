@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.hooks.debug` — the debug wake: gated on
+"""Tests for `entity.agent.hooks.debug` — the debug wake: gated on
 debug mode's env var, one-shot on fire.
 
 Accepted mutation survivors: three log-message decorations and decoration of
@@ -13,13 +13,13 @@ from pathlib import Path
 
 import pytest
 
-from physiclaw.agent.hooks import debug
-from physiclaw.agent.hooks.debug import debug_wake, wake_path
-from physiclaw.agent.runtime.hook import check_hooks
-from physiclaw.common import paths
-from physiclaw.common.config import DEBUG_ENV_VAR
-from physiclaw.common.logger import write_json_atomic
-from physiclaw.common.text import read_text
+from entity.agent.hooks import debug
+from entity.agent.hooks.debug import debug_wake, wake_path
+from entity.agent.runtime.hook import check_hooks
+from entity.common import paths
+from entity.common.config import DEBUG_ENV_VAR
+from entity.common.logger import write_json_atomic
+from entity.common.text import read_text
 
 
 def _arm(payload: str) -> None:

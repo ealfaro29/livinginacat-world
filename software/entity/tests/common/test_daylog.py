@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.common.daylog` — the shared daily-log file
+"""Tests for `entity.common.daylog` — the shared daily-log file
 format (engine and conductor both write and read it; the engine's
 tool-facing API delegates here)."""
 
@@ -10,7 +10,7 @@ import re
 import pytest
 from freezegun import freeze_time
 
-from physiclaw.common import daylog, paths
+from entity.common import daylog, paths
 
 
 @pytest.fixture(autouse=True)

@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.hardware.frame_reader` — the frame pump +
+"""Tests for `entity.core.hardware.frame_reader` — the frame pump +
 self-healing supervisor, exercised with scripted callables (no threads
 except where the thread itself is under test, no cv2)."""
 
@@ -11,8 +11,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from physiclaw.core.hardware import frame_reader as fr_mod
-from physiclaw.core.hardware.frame_reader import FrameReader
+from entity.core.hardware import frame_reader as fr_mod
+from entity.core.hardware.frame_reader import FrameReader
 
 
 @pytest.fixture(autouse=True)

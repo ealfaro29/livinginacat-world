@@ -6,8 +6,8 @@ import cv2
 import numpy as np
 import pytest
 
-from physiclaw.core.calibration.camera_map import _pin_focus
-from physiclaw.port.backends import darwin, dshow, linux, v4l2, windows
+from entity.core.calibration.camera_map import _pin_focus
+from entity.port.backends import darwin, dshow, linux, v4l2, windows
 
 
 @pytest.mark.parametrize(

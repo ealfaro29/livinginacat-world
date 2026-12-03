@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.trace.viewer` — the session viewer's model
+"""Tests for `entity.agent.trace.viewer` — the session viewer's model
 and page."""
 
 # Mutation review accepts three annotation-only edits, a 50-to-51 picker limit,
@@ -17,7 +17,7 @@ from hypothesis import example, given
 from hypothesis import strategies as st
 from symlink_helpers import symlink_to
 
-from physiclaw.agent.trace import viewer
+from entity.agent.trace import viewer
 
 JPEG = b"\xff\xd8\xff\xd9"
 
@@ -76,7 +76,7 @@ def session_dir(tmp_path: Path) -> Path:
     rewritten = [first[0], {"role": "user", "content": "summary of what went before"}]
     (d / "events.jsonl").write_text(
         _lines(
-            {"t": "2026-09-08T10:00:00.000", "event": "env", "physiclaw": "0.5.0"},
+            {"t": "2026-09-08T10:00:00.000", "event": "env", "entity": "0.5.0"},
             {
                 "t": "2026-09-08T10:00:00.100",
                 "event": "request",

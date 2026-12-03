@@ -10,15 +10,15 @@ from contextvars import Context
 
 import pytest
 
-from physiclaw.common import log_style
-from physiclaw.common.logger import logger as logger_mod
-from physiclaw.common.logger.context import (
+from entity.common import log_style
+from entity.common.logger import logger as logger_mod
+from entity.common.logger.context import (
     bind_log_context,
     record_fields,
     reset_log_context,
 )
-from physiclaw.common.logger.logger import _TaggedFormatter, logged, setup_logging
-from physiclaw.common.logger.structured import JsonLogFormatter
+from entity.common.logger.logger import _TaggedFormatter, logged, setup_logging
+from entity.common.logger.structured import JsonLogFormatter
 from tests.timing_helpers import wait_for
 
 
@@ -27,8 +27,8 @@ def output_logs(tmp_path, monkeypatch):
     # Avoid closing pytest's own capture handlers when basicConfig(force=True)
     # runs; restore the original root after closing our temporary handlers.
     root = logging.getLogger()
-    monkeypatch.delenv("PHYSICLAW_LOG_FORMAT", raising=False)
-    monkeypatch.delenv("PHYSICLAW_LOG_COMPONENTS", raising=False)
+    monkeypatch.delenv("ENTITY_LOG_FORMAT", raising=False)
+    monkeypatch.delenv("ENTITY_LOG_COMPONENTS", raising=False)
     monkeypatch.setattr(root, "handlers", [])
     monkeypatch.setattr(root, "level", root.level)
     console = io.StringIO()
@@ -48,7 +48,7 @@ def test_new_components_are_quiet_until_they_opt_into_user_notices(
     output_logs, verbose
 ):
     console, directory = output_logs(logging.DEBUG if verbose else logging.INFO)
-    for name in ("physiclaw.future_component", "third_party.future_component"):
+    for name in ("entity.future_component", "third_party.future_component"):
         log = logging.getLogger(name)
         log.info("internal diagnostic from %s", name)
         log.info("Helpful update from %s", name, extra={"console": True})
@@ -64,7 +64,7 @@ def test_new_components_are_quiet_until_they_opt_into_user_notices(
 @pytest.mark.parametrize("verbose", [False, True])
 def test_legacy_message_indentation_does_not_shift_normal_notices(output_logs, verbose):
     console, directory = output_logs(logging.DEBUG if verbose else logging.INFO)
-    logging.getLogger("physiclaw.core.calibration.viewport").warning(
+    logging.getLogger("entity.core.calibration.viewport").warning(
         "    Camera needs attention"
     )
 
@@ -83,12 +83,12 @@ async def test_camera_advice_reaches_setup_and_diagnostics_only(
 ):
     import numpy as np
 
-    from physiclaw.core.calibration import camera_frame
-    from physiclaw.core.setup import calibration_handlers as handler
+    from entity.core.calibration import camera_frame
+    from entity.core.setup import calibration_handlers as handler
     from tests.core.conftest import stream_request, wire_locked
 
     if mode == "json":
-        monkeypatch.setenv("PHYSICLAW_LOG_FORMAT", "json")
+        monkeypatch.setenv("ENTITY_LOG_FORMAT", "json")
     console, directory = output_logs(
         logging.DEBUG if mode == "verbose" else logging.INFO
     )
@@ -128,8 +128,8 @@ async def test_camera_advice_reaches_setup_and_diagnostics_only(
 
 
 def test_task_recap_stays_with_its_outcome_and_retains_full_saved_text(output_logs):
-    from physiclaw.agent.trace import Trace
-    from physiclaw.agent.trace.store import Images
+    from entity.agent.trace import Trace
+    from entity.agent.trace.store import Images
 
     console, directory = output_logs()
     trace = Trace("recap-format", Images("recap-format"))
@@ -152,7 +152,7 @@ def test_task_recap_stays_with_its_outcome_and_retains_full_saved_text(output_lo
 @pytest.mark.parametrize("verbose", [False, True])
 def test_bookkeeping_stays_on_disk_and_verbose_reveals_it(output_logs, verbose):
     console, directory = output_logs(logging.DEBUG if verbose else logging.INFO)
-    log = logging.getLogger("physiclaw.agent.engine.loop")
+    log = logging.getLogger("entity.agent.engine.loop")
     log.debug("request diagnostic")
     log.info("token accounting", extra={"console": False})
     log.info("action completed", extra={"console": True})
@@ -172,7 +172,7 @@ def test_bookkeeping_stays_on_disk_and_verbose_reveals_it(output_logs, verbose):
             "action failed",
         )
     )
-    assert "physiclaw.agent.engine.loop:" in saved
+    assert "entity.agent.engine.loop:" in saved
     assert "pid=" in saved and "thread=" in saved
     assert re.search(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{4}", saved)
     assert "\033" not in terminal + saved
@@ -180,7 +180,7 @@ def test_bookkeeping_stays_on_disk_and_verbose_reveals_it(output_logs, verbose):
 
 def test_console_summary_does_not_replace_full_saved_message(output_logs, capsys):
     console, directory = output_logs()
-    log = logging.getLogger("physiclaw.agent.engine.dispatch")
+    log = logging.getLogger("entity.agent.engine.dispatch")
     log.info(
         "complete diagnostic payload",
         extra={"console_message": "concise result", "console": True},
@@ -232,7 +232,7 @@ def test_exception_details_are_short_only_in_normal_output(output_logs, verbose)
     try:
         raise ValueError(error)
     except ValueError:
-        logging.getLogger("physiclaw.provider").exception("Model request failed")
+        logging.getLogger("entity.provider").exception("Model request failed")
 
     terminal = console.getvalue()
     saved = (directory / "runtime.log").read_text(encoding="utf-8")
@@ -249,14 +249,14 @@ def test_cause_already_in_message_is_not_repeated(output_logs):
     try:
         raise OSError("camera unavailable")
     except OSError:
-        logging.getLogger("physiclaw.camera").warning(
+        logging.getLogger("entity.camera").warning(
             "Capture failed: %s", "camera unavailable", exc_info=True
         )
     assert console.getvalue().count("camera unavailable") == 1
 
 
 def test_failure_state_reports_changed_causes_and_new_outages():
-    from physiclaw.common.log_style import FailureState
+    from entity.common.log_style import FailureState
 
     state = FailureState()
     assert not state.recovered()
@@ -274,7 +274,7 @@ def test_failure_state_reports_changed_causes_and_new_outages():
 )
 def test_terminal_columns_align_for_all_severities(level):
     record = logging.LogRecord(
-        "physiclaw.core.hardware.camera",
+        "entity.core.hardware.camera",
         level,
         "camera.py",
         41,
@@ -282,12 +282,12 @@ def test_terminal_columns_align_for_all_severities(level):
         (),
         None,
     )
-    plain = _TaggedFormatter("physiclaw", False).format(record)
-    colored = _TaggedFormatter("physiclaw", True).format(record)
+    plain = _TaggedFormatter("entity", False).format(record)
+    colored = _TaggedFormatter("entity", True).format(record)
     assert logger_mod._ANSI_RE.sub("", colored) == plain
     first, second = plain.splitlines()
     assert second == " " * first.index("first") + "second"
-    assert first.index("[physiclaw]") == len("00:00:00 INFO  ")
+    assert first.index("[entity]") == len("00:00:00 INFO  ")
     assert "hardware.camera | first" in first
 
 
@@ -296,7 +296,7 @@ def test_saved_exception_survives_console_first_or_file_first():
         raise RuntimeError("provider broke")
     except RuntimeError:
         record = logging.LogRecord(
-            "physiclaw.provider.test",
+            "entity.provider.test",
             logging.ERROR,
             "test.py",
             19,
@@ -315,8 +315,8 @@ def test_saved_exception_survives_console_first_or_file_first():
 
 
 def test_each_call_shows_compact_usage_and_saves_full_accounting(output_logs):
-    from physiclaw.agent.trace import Trace
-    from physiclaw.agent.trace.store import Images
+    from entity.agent.trace import Trace
+    from entity.agent.trace.store import Images
 
     console, directory = output_logs()
     trace = Trace("terminal-session", Images("terminal-session"))
@@ -375,9 +375,9 @@ def test_each_call_shows_compact_usage_and_saves_full_accounting(output_logs):
 def test_json_stream_preserves_full_messages_context_and_exceptions(
     output_logs, monkeypatch
 ):
-    monkeypatch.setenv("PHYSICLAW_LOG_FORMAT", "json")
+    monkeypatch.setenv("ENTITY_LOG_FORMAT", "json")
     console, directory = output_logs()
-    log = logging.getLogger("physiclaw.agent.engine.dispatch")
+    log = logging.getLogger("entity.agent.engine.dispatch")
     context = bind_log_context(session_id="session-A", turn=0)
     message = "line one\nline two\033[31mred\033[0m\ud800"
     try:
@@ -424,18 +424,18 @@ def test_json_stream_preserves_full_messages_context_and_exceptions(
 
 @pytest.mark.parametrize("style", ["pretty", "json"])
 @pytest.mark.parametrize(
-    "pattern", ["hardware.camera", "hardware.*", "physiclaw.core.hardware.camera"]
+    "pattern", ["hardware.camera", "hardware.*", "entity.core.hardware.camera"]
 )
 def test_component_filter_limits_debug_chatter_but_preserves_all_warnings(
     output_logs, monkeypatch, style, pattern
 ):
-    monkeypatch.setenv("PHYSICLAW_LOG_FORMAT", style)
-    monkeypatch.setenv("PHYSICLAW_LOG_COMPONENTS", pattern)
+    monkeypatch.setenv("ENTITY_LOG_FORMAT", style)
+    monkeypatch.setenv("ENTITY_LOG_COMPONENTS", pattern)
     console, directory = output_logs(logging.DEBUG)
-    logging.getLogger("physiclaw.core.hardware.camera").debug("camera diagnostic")
-    logging.getLogger("physiclaw.agent.engine.loop").debug("model diagnostic")
-    logging.getLogger("physiclaw.agent.engine.loop").warning("provider unavailable")
-    logging.getLogger("physiclaw.agent.engine.dispatch").error("action failed")
+    logging.getLogger("entity.core.hardware.camera").debug("camera diagnostic")
+    logging.getLogger("entity.agent.engine.loop").debug("model diagnostic")
+    logging.getLogger("entity.agent.engine.loop").warning("provider unavailable")
+    logging.getLogger("entity.agent.engine.dispatch").error("action failed")
 
     text = console.getvalue()
     assert "camera diagnostic" in text and "model diagnostic" not in text
@@ -448,10 +448,10 @@ def test_component_filter_limits_debug_chatter_but_preserves_all_warnings(
 def test_unknown_log_format_falls_back_with_an_actionable_warning(
     output_logs, monkeypatch
 ):
-    monkeypatch.setenv("PHYSICLAW_LOG_FORMAT", "typo")
+    monkeypatch.setenv("ENTITY_LOG_FORMAT", "typo")
     console, _ = output_logs()
 
-    assert "Unknown PHYSICLAW_LOG_FORMAT='typo'" in console.getvalue()
+    assert "Unknown ENTITY_LOG_FORMAT='typo'" in console.getvalue()
     assert "choose pretty or json" in console.getvalue()
 
 
@@ -461,7 +461,7 @@ def test_log_context_default_cannot_be_mutated_across_fresh_contexts():
         default["session_id"] = "leaked"
 
     record = logging.LogRecord(
-        "physiclaw.test", logging.INFO, "test.py", 1, "hi", (), None
+        "entity.test", logging.INFO, "test.py", 1, "hi", (), None
     )
     assert Context().run(record_fields, record) == {}
 
@@ -469,7 +469,7 @@ def test_log_context_default_cannot_be_mutated_across_fresh_contexts():
 async def test_log_context_is_isolated_between_tasks_and_restored_after_cancellation():
     formatter = JsonLogFormatter("runtime")
     record = logging.LogRecord(
-        "physiclaw.test", logging.INFO, "test.py", 1, "hi", (), None
+        "entity.test", logging.INFO, "test.py", 1, "hi", (), None
     )
     outer = bind_log_context(session_id="parent", turn=9)
     gate = asyncio.Event()
@@ -505,10 +505,10 @@ async def test_log_context_is_isolated_between_tasks_and_restored_after_cancella
 def test_json_boot_errors_are_parseable_before_logging_starts(monkeypatch, capsys):
     import typer
 
-    from physiclaw.cli._format import exit_error
+    from entity.cli._format import exit_error
 
     monkeypatch.setattr(logging.getLogger(), "handlers", [])
-    monkeypatch.setenv("PHYSICLAW_LOG_FORMAT", "json")
+    monkeypatch.setenv("ENTITY_LOG_FORMAT", "json")
     with pytest.raises(typer.Exit) as error:
         exit_error("vision model missing", code=2)
 
@@ -519,10 +519,10 @@ def test_json_boot_errors_are_parseable_before_logging_starts(monkeypatch, capsy
 
 
 def test_json_session_footer_exposes_numeric_totals(output_logs, monkeypatch):
-    from physiclaw.agent.trace import Trace
-    from physiclaw.agent.trace.store import Images
+    from entity.agent.trace import Trace
+    from entity.agent.trace.store import Images
 
-    monkeypatch.setenv("PHYSICLAW_LOG_FORMAT", "json")
+    monkeypatch.setenv("ENTITY_LOG_FORMAT", "json")
     console, _ = output_logs()
     trace = Trace("json-footer", Images("json-footer"))
     trace.write({"event": "usage", "call": "turn", "input": 1234, "output": 50})
@@ -542,7 +542,7 @@ def test_json_session_footer_exposes_numeric_totals(output_logs, monkeypatch):
 async def test_json_mcp_transport_records_have_tool_events_and_timings(
     output_logs, monkeypatch
 ):
-    monkeypatch.setenv("PHYSICLAW_LOG_FORMAT", "json")
+    monkeypatch.setenv("ENTITY_LOG_FORMAT", "json")
     console, _ = output_logs(logging.DEBUG)
 
     @logged
@@ -572,64 +572,64 @@ def test_now_default_is_task_level_but_every_detail_is_saved(output_logs, verbos
     console, directory = output_logs(logging.DEBUG if verbose else logging.INFO)
     notices = [
         (
-            "physiclaw.cli.server",
-            "PhysiClaw 0.7.1",
-            "PhysiClaw 0.7.1 — starting hardware",
+            "entity.cli.server",
+            "Entity 0.7.1",
+            "Entity 0.7.1 — starting hardware",
         ),
         (
-            "physiclaw.agent.runtime.runtime",
-            "physiclaw ready=True",
+            "entity.agent.runtime.runtime",
+            "entity ready=True",
             "Ready — watching for tasks",
         ),
         (
-            "physiclaw.agent.engine.engine",
+            "entity.agent.engine.engine",
             "Session private-session started | model=test/model | triggers=['cron:job-id']",
             "Scheduled task started",
         ),
         (
-            "physiclaw.agent.engine.builtin_tool",
+            "entity.agent.engine.builtin_tool",
             "Plan step started: Find the requested item",
             "Working on: Find the requested item",
         ),
         (
-            "physiclaw.agent.trace.trace",
+            "entity.agent.trace.trace",
             "END session=private-session outcome=DONE turns=5 tools=10",
             "Task completed (12.0s)",
         ),
     ]
     diagnostics = [
-        ("physiclaw.core.server.warm_start", "loaded bundle rotation=2 complete=True"),
-        ("physiclaw.core.hardware.iphone", "AT screen position CSS (39,260)"),
-        ("physiclaw.port.backends.darwin", "UVC IOKit control live"),
-        ("physiclaw.core.hardware.arm", "Arm connected /dev/cu.usbserial-1110"),
-        ("physiclaw.core.hardware.arm", "Arm setup complete"),
-        ("physiclaw.core.hardware.camera", "capture=3840x2160 requested=3840x2160"),
-        ("physiclaw.core.orchestration.rig", "Re-pinned GRBL origin from park spot"),
+        ("entity.core.server.warm_start", "loaded bundle rotation=2 complete=True"),
+        ("entity.core.hardware.iphone", "AT screen position CSS (39,260)"),
+        ("entity.port.backends.darwin", "UVC IOKit control live"),
+        ("entity.core.hardware.arm", "Arm connected /dev/cu.usbserial-1110"),
+        ("entity.core.hardware.arm", "Arm setup complete"),
+        ("entity.core.hardware.camera", "capture=3840x2160 requested=3840x2160"),
+        ("entity.core.orchestration.rig", "Re-pinned GRBL origin from park spot"),
         (
-            "physiclaw.core.server.warm_start",
+            "entity.core.server.warm_start",
             "trusting the parked arm; skipping bridge wait",
         ),
         (
-            "physiclaw.core.orchestration.perception",
+            "entity.core.orchestration.perception",
             "exposure tune converged median=15 clip=0%",
         ),
-        ("physiclaw.agent.engine.mcp_tool", "MCP client connected"),
-        ("physiclaw.agent.engine.loop", "turn 0 PLAYBOOK channel/boot note peek"),
-        ("physiclaw.agent.engine.dispatch", "note: conductor observing the screen"),
+        ("entity.agent.engine.mcp_tool", "MCP client connected"),
+        ("entity.agent.engine.loop", "turn 0 PLAYBOOK channel/boot note peek"),
+        ("entity.agent.engine.dispatch", "note: conductor observing the screen"),
         (
-            "physiclaw.agent.engine.dispatch",
+            "entity.agent.engine.dispatch",
             "peek: id kind label bbox conf <image 197124b>",
         ),
         (
-            "physiclaw.core.vision.ui_elements",
+            "entity.core.vision.ui_elements",
             "detected 41 UI elements icon=6.67s ocr=3.46s",
         ),
         (
-            "physiclaw.conductor.walk.program",
+            "entity.conductor.walk.program",
             "read after peek: thread missing QiaoQian",
         ),
         (
-            "physiclaw.core.orchestration.observation",
+            "entity.core.orchestration.observation",
             "gesture view frame dark; tuning exposure",
         ),
     ]
@@ -639,13 +639,13 @@ def test_now_default_is_task_level_but_every_detail_is_saved(output_logs, verbos
         )
     for name, message in diagnostics:
         logging.getLogger(name).info(message)
-    logging.getLogger("physiclaw.agent.runtime.launcher").debug(
+    logging.getLogger("entity.agent.runtime.launcher").debug(
         "model selection and config provenance"
     )
-    logging.getLogger("physiclaw.cli.sync_official_skills").debug(
+    logging.getLogger("entity.cli.sync_official_skills").debug(
         "official skills already up to date"
     )
-    logging.getLogger("physiclaw.agent.engine.dispatch").warning(
+    logging.getLogger("entity.agent.engine.dispatch").warning(
         "Could not tap; check phone connection", extra={"console": False}
     )
 

@@ -1,5 +1,5 @@
-.PHONY: test-bootstrap test test-cov test-all-cov test-fast test-encoding test-encoding-0 test-encoding-1 test-slow test-integration test-all testall test-studio-ui mutate lint fmt typecheck loc help firmware bump build publish release release-check release-start release-status release-approve release-watch docs-deploy check-site-assets \
-        manual hw-help hw-parts hw-build hw-check hw-step hw-print hw-manual hw-manual-pdf hw-sourcing hw-url hw-drawing hw-rebuild hw-preflight hw-prepare hw-verify hw-publish hw-release _hw-package
+.PHONY: test-bootstrap test test-cov test-all-cov test-fast test-encoding test-encoding-0 test-encoding-1 test-slow test-integration test-all testall test-studio-ui mutate lint fmt typecheck loc help firmware bump build release-check check-site-assets \
+        manual hw-help hw-parts hw-build hw-check hw-step hw-print hw-manual hw-manual-pdf hw-sourcing hw-url hw-drawing hw-rebuild hw-preflight hw-prepare hw-verify
 
 PY ?= uv run
 PYTHON ?= $(PY) python
@@ -10,7 +10,7 @@ PYTEST = $(PY) --locked --group dev --group cad pytest
 # Keep the source in pyproject.toml so relative paths merge across OS checkouts.
 COVERAGE = --cov --cov-report=term-missing --cov-report=html --cov-branch
 
-# Like the other targets, docs-deploy runs from the checkout by default.
+# The read-only site asset check runs from the checkout by default.
 # External -f callers can set this path explicitly; the hook stays relative to
 # their working directory. Pass the path as environment data, never shell text.
 DOCS_DEPLOY_SCRIPT ?= scripts/docs_deploy.py
@@ -46,7 +46,7 @@ help:
 	@echo "  test-all              - every test, including slow and integration"
 	@echo "  testall               - alias for test-all"
 	@echo "  test-studio-ui        - JavaScript UI regressions (Node 22+)"
-	@echo "  mutate MOD=path       - mutmut on a path (e.g. MOD=src/physiclaw/agent/engine/validator.py)"
+	@echo "  mutate MOD=path       - mutmut on a path (e.g. MOD=src/entity/agent/engine/validator.py)"
 	@echo "  lint                  - ruff check + format check (repository Python files)"
 	@echo "  fmt                   - ruff format (repository Python files)"
 	@echo "  typecheck             - mypy on application and hardware port (scope in [tool.mypy])"
@@ -54,17 +54,8 @@ help:
 	@echo "  firmware [ARGS=...]    - rebuild fluidnc.zip, preserve output/.cache; ARGS=--help for options"
 	@echo "  bump [VERSION=X.Y.Z]   - increment a stable version's patch number by default."
 	@echo "                          Set VERSION explicitly for major/minor/prereleases."
-	@echo "                          Commits version + lockfile locally; push main before release."
-	@echo "  build                 - uv build wheel + sdist for the version in pyproject.toml"
-	@echo "  release-check         - check lockfile, upstream and exact-commit main CI; no tag/push."
-	@echo "  release-start         - repeat preflight, push the version tag and start release CI."
-	@echo "  release-status        - show release progress and the next action (read-only)."
-	@echo "  release-approve       - approve PyPI publication after release checks pass."
-	@echo "  release-watch         - follow CI to completion (read-only)."
-	@echo "                          Uses this version + commit; RUN_ID=ID selects a specific run."
-	@echo "                          Status/approval/watch require gh; JSON=1 for status/approval."
-	@echo "  release, publish      - compatibility aliases for release-start."
-	@echo "                          VERBOSE=1 shows command logs; NO_COLOR=1 disables color."
+	@echo "  build                 - build local Entity distributions in dist/"
+	@echo "  release-check         - verify the built artifacts and their manifest locally"
 	@echo ""
 	@$(MAKE) --no-print-directory hw-help
 
@@ -107,7 +98,7 @@ test-studio-ui:
 	node --test tests/studio/test_studio_ui.cjs tests/agent/test_viewer_ui.cjs tests/core/test_setup_hardware_ui.cjs tests/core/test_bridge_focus_ui.cjs tests/cli/test_assistive_touch_ui.cjs
 
 mutate:
-	$(if $(strip $(MOD)),,$(error usage: make mutate MOD=src/physiclaw/<path>))
+	$(if $(strip $(MOD)),,$(error usage: make mutate MOD=src/entity/<path>))
 	$(PY) mutmut run --paths-to-mutate "$(MOD)"
 
 lint:
@@ -131,10 +122,10 @@ firmware:
 	@$(PY) firmware/firmware.py $(ARGS)
 
 # --- Release workflow ---------------------------------------------------------
-# See RELEASING.md for commands and Trusted Publisher configuration.
+# See RELEASING.md for the local Entity build and verification commands.
 # One cross-platform driver keeps each action sequential under make -j.
 # --no-project avoids syncing dependencies before checking the working tree.
-bump build publish release release-check release-start release-status release-approve release-watch:
+bump build release-check:
 	@$(PY) --no-project python scripts/release.py $@
 
 # --- Hardware CAD pipeline ----------------------------------------------------
@@ -154,10 +145,7 @@ hw-help:
 	@echo "    make hw-verify HW_VERSION=X.Y        Verify an existing bundle without rebuilding"
 	@echo ""
 	@echo "  Release (commit and push main first):"
-	@echo "    make hw-release HW_VERSION=X.Y       Prepare -> verify -> publish -> deploy and check sites"
-	@echo "    make hw-publish HW_VERSION=X.Y       Publish a prepared bundle -> deploy and check sites"
 	@echo "    make hw-preflight HW_VERSION=X.Y     Check Git/GitHub readiness; no upload"
-	@echo "    make docs-deploy [HW_VERSION=X.Y]    Trigger docs, wait for readiness, check both sites"
 	@echo "    make check-site-assets [HW_VERSION=X.Y]  Check both sites without deploying"
 	@echo "      DOCS_DEPLOY_SCRIPT=path overrides the driver location for external -f use"
 	@echo ""
@@ -224,9 +212,7 @@ hw-drawing:
 hw-rebuild:
 	@$(HW) build --no-cache $(ARGS)
 
-# All release entry points delegate to the same guarded Python workflow.
-# Each is a single recipe, so make -j cannot reorder preflight/build/publish.
-# hw-prepare and hw-verify are local; hw-release and hw-publish publish.
+# Build and inspect hardware bundles locally.
 hw-preflight:
 	@$(HW_DOC) release preflight $(ARGS)
 
@@ -235,22 +221,6 @@ hw-prepare:
 
 hw-verify:
 	@$(HW_DOC) release verify $(ARGS)
-
-hw-release:
-	@$(HW) release deploy $(ARGS)
-
-hw-publish:
-	@$(HW_DOC) release publish $(ARGS)
-
-# Keep the legacy internal target on the guarded publication path.
-_hw-package: hw-publish
-
-# Redeploy docs.physiclaw.ai after a hardware release: the site pulls the
-# manual, sourcing guide and drawing from the latest release at build time.
-# The Cloudflare Pages deploy hook URL is a secret (anyone holding it can
-# trigger a deploy), so it lives in the gitignored .docs-deploy-hook, one line.
-docs-deploy:
-	@$(PYTHON) -c "import os, runpy; runpy.run_path(os.environ['DOCS_DEPLOY_SCRIPT'], run_name='__main__')"
 
 check-site-assets:
 	@$(PYTHON) -c "import os, runpy, sys; sys.argv.append('--check-only'); runpy.run_path(os.environ['DOCS_DEPLOY_SCRIPT'], run_name='__main__')"

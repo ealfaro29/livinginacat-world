@@ -4,7 +4,7 @@ from dataclasses import FrozenInstanceError, fields
 
 import pytest
 
-from physiclaw.contract.turn import TurnInput, TurnMetadata
+from entity.contract.turn import TurnInput, TurnMetadata
 
 
 def test_turn_metadata_is_immutable_and_has_no_producer_context():

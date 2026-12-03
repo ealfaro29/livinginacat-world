@@ -8,7 +8,8 @@
 
 Entity controla un iPhone con el brazo FT412, una cámara y una Raspberry Pi. El panel muestra la tarea actual, la acción en curso y las siguientes tareas. El botón **EN / ES** cambia el idioma. Los títulos de tus tareas conservan el texto que escribiste.
 
-- [Abrir la vista previa interactiva](src/physiclaw/static/entity/index.html?lang=es). También podés abrir el archivo `index.html` directamente en tu navegador. La demo incluye el arranque con el símbolo de Sentient, una tarea de calculadora y la cola.
+- [Abrir la vista previa interactiva](src/entity/static/entity/index.html?lang=es). También podés abrir el archivo `index.html` directamente en tu navegador. La demo incluye el arranque con el símbolo de Sentient, una tarea de calculadora y la cola.
+- [Configurar OpenAI y rotar la clave del proyecto](guides/openai.md#español).
 - [Configurar un teléfono nuevo](guides/telefono.md#español). Incluye la página que se abre en el iPhone, la preparación de AssistiveTouch y la nueva calibración.
 - [Pantalla MKS de 2,4 pulgadas](guides/pantalla.md#español). Estado de la integración de la TS24-R y del logo de arranque.
 - [Grabar una ronda de Pulso](guides/pulso.md#español). El brazo busca cinco blancos con la cámara y el iPhone lleva el marcador.
@@ -23,7 +24,8 @@ Entity controla un iPhone con el brazo FT412, una cámara y una Raspberry Pi. El
 
 Entity operates an iPhone using the FT412 arm, a camera and a Raspberry Pi. Its panel shows the current task, the action in progress and upcoming tasks. Use **EN / ES** to change languages. Your task titles stay in the language you wrote them in.
 
-- [Open the interactive preview](src/physiclaw/static/entity/index.html?lang=en). You can also open the local `index.html` directly in a browser. The demo includes the Sentient startup screen, a calculator task and the queue.
+- [Open the interactive preview](src/entity/static/entity/index.html?lang=en). You can also open the local `index.html` directly in a browser. The demo includes the Sentient startup screen, a calculator task and the queue.
+- [Set up OpenAI and rotate the project key](guides/openai.md#english).
 - [Set up a new phone](guides/telefono.md#english). This guide covers the iPhone page, AssistiveTouch shortcuts and a fresh calibration.
 - [2.4-inch MKS display](guides/pantalla.md#english). Integration status of the TS24-R panel and startup logo.
 - [Record a round of Pulse](guides/pulso.md#english). The arm finds five targets with its camera and the iPhone keeps score.

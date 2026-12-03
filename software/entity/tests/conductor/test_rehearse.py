@@ -25,18 +25,18 @@ from conductor_fakes import (
     write_pack,
 )
 
-from physiclaw.cli import playbooks as cli
-from physiclaw.common import gesture_vocab
-from physiclaw.conductor.drive import exchange, rehearsal
-from physiclaw.conductor.load.pack import load_spec
-from physiclaw.conductor.walk import suspension
-from physiclaw.contract.dto import ToolCall
+from entity.cli import playbooks as cli
+from entity.common import gesture_vocab
+from entity.conductor.drive import exchange, rehearsal
+from entity.conductor.load.pack import load_spec
+from entity.conductor.walk import suspension
+from entity.contract.dto import ToolCall
 
 
 async def test_rehearsal_caller_closes_the_provider_it_created(mocker) -> None:
     provider = ScriptedProvider([])
-    mocker.patch("physiclaw.common.config.model_ref", return_value="demo/model")
-    mocker.patch("physiclaw.provider.make_chat_provider", return_value=provider)
+    mocker.patch("entity.common.config.model_ref", return_value="openai/mock")
+    mocker.patch("entity.provider.make_chat_provider", return_value=provider)
 
     caller = rehearsal.micro_caller()
     await caller.aclose()
@@ -47,7 +47,7 @@ async def test_rehearsal_caller_closes_the_provider_it_created(mocker) -> None:
 async def test_rehearsal_closes_its_caller_when_abandonment_fails(mocker) -> None:
     from conductor_fakes import build_program
 
-    from physiclaw.conductor.micro.channel import MicroCaller
+    from entity.conductor.micro.channel import MicroCaller
 
     write_pack(playbooks={"flow": AGENT_FLOW})
     program = build_program(dry=True, keyword="milk")
@@ -69,8 +69,8 @@ async def test_turn_exhaustion_bounds_dispatch_and_abandons_with_provider_closed
 ) -> None:
     from conductor_fakes import agent_reply, build_program
 
-    from physiclaw.conductor.micro.channel import MicroCaller
-    from physiclaw.conductor.walk.walklog import Outcome
+    from entity.conductor.micro.channel import MicroCaller
+    from entity.conductor.walk.walklog import Outcome
 
     write_pack(playbooks={"flow": AGENT_FLOW})
     program = build_program(dry=True, keyword="milk")
@@ -142,8 +142,8 @@ def _registry():
     """The qualified dispatch registry a rehearsal builds — the pack's
     macros under `app/name` keys, exactly like the engine's hidden set."""
     write_pack(playbooks={"flow": FLOW}, macros=("open-app", "add-cart"))
-    from physiclaw.conductor.load.pack import load_pack
-    from physiclaw.conductor.spec.pack import qualified_pack
+    from entity.conductor.load.pack import load_pack
+    from entity.conductor.spec.pack import qualified_pack
 
     return qualified_pack("demo", load_pack("demo"))
 
@@ -152,9 +152,9 @@ def _registry():
 
 
 async def test_regression_dispatch_records_pack_macros_separately():
-    from physiclaw.common import paths
-    from physiclaw.conductor.load.pack import load_pack
-    from physiclaw.macros import stats
+    from entity.common import paths
+    from entity.conductor.load.pack import load_pack
+    from entity.macros import stats
 
     write_pack(app="alpha", macros=("open-app",))
     write_pack(app="beta", macros=("open-app",))
@@ -194,7 +194,7 @@ async def test_dispatch_routes_run_macro_to_the_macro_runner(mocker) -> None:
     # run_macro is the LOCAL tool — it must NOT go out as an MCP call.
     mcp = _FakeMcp()
     runner = mocker.patch(
-        "physiclaw.macros.runner.run_and_record",
+        "entity.macros.runner.run_and_record",
         new=mocker.AsyncMock(
             return_value=mocker.Mock(
                 ok=True,
@@ -228,7 +228,7 @@ async def test_dispatch_returns_an_aborted_macro_as_a_result(mocker) -> None:
     mcp = _FakeMcp()
     header = "macro demo/open-app: ABORTED at step 2/3 (guard_failed) — steps 1-1 already executed"
     mocker.patch(
-        "physiclaw.macros.runner.run_and_record",
+        "entity.macros.runner.run_and_record",
         new=mocker.AsyncMock(
             return_value=mocker.Mock(
                 ok=False,
@@ -295,7 +295,7 @@ async def test_dispatch_transform_replaces_a_successful_result(mocker) -> None:
 async def test_dispatch_forwards_macro_step_range_to_the_runner(mocker) -> None:
     mcp = _FakeMcp()
     runner = mocker.patch(
-        "physiclaw.macros.runner.run_and_record",
+        "entity.macros.runner.run_and_record",
         new=mocker.AsyncMock(
             return_value=mocker.Mock(ok=True, blocks=[{"type": "text", "text": "ran"}])
         ),
@@ -323,7 +323,7 @@ async def test_walk_pauses_when_the_stepping_cursor_moves(mocker) -> None:
     write_pack(playbooks={"flow": FLOW}, macros=("open-app", "add-cart"))
     mcp = _FakeMcp()
     mocker.patch(
-        "physiclaw.macros.runner.run_and_record",
+        "entity.macros.runner.run_and_record",
         new=mocker.AsyncMock(
             return_value=mocker.Mock(
                 ok=True,
@@ -336,8 +336,8 @@ async def test_walk_pauses_when_the_stepping_cursor_moves(mocker) -> None:
     )
     program = build_program(dry=True, keyword="milk")
     program.step_one = True
-    from physiclaw.conductor.load.pack import load_pack
-    from physiclaw.conductor.spec.pack import qualified_pack
+    from entity.conductor.load.pack import load_pack
+    from entity.conductor.spec.pack import qualified_pack
 
     registry = qualified_pack("demo", load_pack("demo"))
 
@@ -372,12 +372,12 @@ async def test_a_completed_walk_reports_completion_and_keeps_a_real_suspension(
     # walk left mid-purchase, sending that wake back to the top.
     from conductor_fakes import build_program
 
-    from physiclaw.conductor.load.pack import load_pack
-    from physiclaw.conductor.spec.pack import qualified_pack
+    from entity.conductor.load.pack import load_pack
+    from entity.conductor.spec.pack import qualified_pack
 
     write_pack(playbooks={"flow": ONE_MOVE}, macros=("open-app",))
     mocker.patch(
-        "physiclaw.macros.runner.run_and_record",
+        "entity.macros.runner.run_and_record",
         new=mocker.AsyncMock(
             return_value=mocker.Mock(
                 ok=True,
@@ -408,8 +408,8 @@ async def test_a_stopped_walk_reports_a_stop_and_drops_nothing(mocker) -> None:
     # — the loop reports the stop, and there is no suspension to drop.
     from conductor_fakes import build_program
 
-    from physiclaw.conductor.load.pack import load_pack
-    from physiclaw.conductor.spec.pack import qualified_pack
+    from entity.conductor.load.pack import load_pack
+    from entity.conductor.spec.pack import qualified_pack
 
     write_pack(
         playbooks={
@@ -420,7 +420,7 @@ async def test_a_stopped_walk_reports_a_stop_and_drops_nothing(mocker) -> None:
         macros=("open-app", "add-cart"),
     )
     mocker.patch(
-        "physiclaw.macros.runner.run_and_record",
+        "entity.macros.runner.run_and_record",
         new=mocker.AsyncMock(
             return_value=mocker.Mock(
                 ok=True,
@@ -469,11 +469,11 @@ async def test_a_suspended_walk_reports_the_suspension_and_drops_its_file(
     # drops that file, and only that one.
     from conductor_fakes import build_program, write_channel
 
-    from physiclaw.conductor.load.pack import load_pack
-    from physiclaw.conductor.spec.pack import qualified_pack
+    from entity.conductor.load.pack import load_pack
+    from entity.conductor.spec.pack import qualified_pack
 
     mocker.patch(
-        "physiclaw.conductor.drive.rehearsal.asyncio.sleep", new=mocker.AsyncMock()
+        "entity.conductor.drive.rehearsal.asyncio.sleep", new=mocker.AsyncMock()
     )
     write_channel()
     write_pack(playbooks={"flow": ASKING}, macros=("open-app",))
@@ -481,7 +481,7 @@ async def test_a_suspended_walk_reports_the_suspension_and_drops_its_file(
     # thread, so every landing and every reply peek reads the same way.
     both = make_screen(("综合", 0.5, 0.1), ("MyChat", 0.5, 0.05)).text
     mocker.patch(
-        "physiclaw.macros.runner.run_and_record",
+        "entity.macros.runner.run_and_record",
         new=mocker.AsyncMock(
             return_value=mocker.Mock(
                 ok=True,
@@ -514,10 +514,10 @@ async def test_rehearse_drives_the_walk_and_persists_nothing(mocker) -> None:
     mcp = _FakeMcp()
     mocker.patch.object(cli, "McpClient", return_value=mcp, create=True)
     mocker.patch(
-        "physiclaw.agent.engine.mcp_tool.McpClient", return_value=mcp, create=True
+        "entity.agent.engine.mcp_tool.McpClient", return_value=mcp, create=True
     )
     mocker.patch(
-        "physiclaw.macros.runner.run_and_record",
+        "entity.macros.runner.run_and_record",
         new=mocker.AsyncMock(
             return_value=mocker.Mock(
                 ok=True,
@@ -536,7 +536,7 @@ async def test_rehearse_drives_the_walk_and_persists_nothing(mocker) -> None:
 
 
 async def test_rehearse_rejects_bad_inputs_before_touching_the_phone() -> None:
-    from physiclaw.conductor.spec.model import PlaybookError
+    from entity.conductor.spec.model import PlaybookError
 
     write_pack(playbooks={"flow": FLOW}, macros=("open-app", "add-cart"))
 
@@ -598,9 +598,9 @@ OPENAI_REPLY = {
 def _fake_micro(monkeypatch):
     """`micro_caller` → a caller that logs one round-trip to the sink the
     walk wired, then answers `done` with the return field."""
-    from physiclaw.conductor.micro.decision import MicroOutcome, MicroResult
-    from physiclaw.conductor.spec.calls import AGENT_DONE
-    from physiclaw.contract.dto import MicroRecord
+    from entity.conductor.micro.decision import MicroOutcome, MicroResult
+    from entity.conductor.spec.calls import AGENT_DONE
+    from entity.contract.dto import MicroRecord
 
     class Caller:
         def __init__(self, rlog):
@@ -645,7 +645,7 @@ async def test_walk_captures_each_model_round_trip(monkeypatch, mocker) -> None:
 
     write_pack(playbooks={"flow": AGENT_FLOW}, macros=("open-app",))
     mocker.patch(
-        "physiclaw.macros.runner.run_and_record",
+        "entity.macros.runner.run_and_record",
         new=mocker.AsyncMock(
             return_value=mocker.Mock(
                 ok=True,
@@ -657,8 +657,8 @@ async def test_walk_captures_each_model_round_trip(monkeypatch, mocker) -> None:
         ),
     )
     _fake_micro(monkeypatch)
-    from physiclaw.conductor.load.pack import load_pack
-    from physiclaw.conductor.spec.pack import qualified_pack
+    from entity.conductor.load.pack import load_pack
+    from entity.conductor.spec.pack import qualified_pack
 
     program = build_program(dry=True, keyword="milk")
     registry = qualified_pack("demo", load_pack("demo"))
@@ -694,7 +694,7 @@ async def test_walk_without_raw_still_hands_exchanges_to_the_hook(
 
     write_pack(playbooks={"flow": AGENT_FLOW}, macros=("open-app",))
     mocker.patch(
-        "physiclaw.macros.runner.run_and_record",
+        "entity.macros.runner.run_and_record",
         new=mocker.AsyncMock(
             return_value=mocker.Mock(
                 ok=True,
@@ -706,8 +706,8 @@ async def test_walk_without_raw_still_hands_exchanges_to_the_hook(
         ),
     )
     _fake_micro(monkeypatch)
-    from physiclaw.conductor.load.pack import load_pack
-    from physiclaw.conductor.spec.pack import qualified_pack
+    from entity.conductor.load.pack import load_pack
+    from entity.conductor.spec.pack import qualified_pack
 
     lines: list[str] = []
     seen: list[dict] = []
@@ -758,7 +758,7 @@ def test_exchange_lines_folds_the_replayed_turns_and_reads_both_shapes() -> None
 
 @pytest.mark.parametrize("repair", [False, True])
 def test_exchanges_keep_the_current_request_after_folding_history(repair) -> None:
-    from physiclaw.conductor.micro.decision import MicroRequest
+    from entity.conductor.micro.decision import MicroRequest
 
     history = (("user", "old screen"), ("assistant", "old reply"))
     req = MicroRequest(

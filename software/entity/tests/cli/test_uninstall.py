@@ -1,6 +1,6 @@
-"""Tests for `physiclaw.cli.uninstall` — removal of user data.
+"""Tests for `entity.cli.uninstall` — removal of user data.
 
-The `physiclaw_home` autouse fixture (in `tests/conftest.py`) makes
+The `entity_home` autouse fixture (in `tests/conftest.py`) makes
 ``paths.HOME`` a fresh tmp dir per test. We populate it with placeholder
 files to verify deletion vs. preservation.
 """
@@ -13,8 +13,8 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
-from physiclaw.cli.uninstall import uninstall
-from physiclaw.common import config as _config
+from entity.cli.uninstall import uninstall
+from entity.common import config as _config
 
 
 def _make_app() -> typer.Typer:
@@ -29,14 +29,14 @@ def runner() -> CliRunner:
 
 
 @pytest.fixture
-def populated_home(physiclaw_home: Path) -> Path:
+def populated_home(entity_home: Path) -> Path:
     """Drop a few placeholder files under HOME so deletion has something to remove."""
-    (physiclaw_home / "config.toml").write_text("# fake config\n", encoding="utf-8")
-    (physiclaw_home / "calibration").mkdir()
-    (physiclaw_home / "calibration" / "bundle.json").write_text("{}", encoding="utf-8")
-    (physiclaw_home / "models").mkdir()
-    (physiclaw_home / "models" / "marker").write_text("x", encoding="utf-8")
-    return physiclaw_home
+    (entity_home / "config.toml").write_text("# fake config\n", encoding="utf-8")
+    (entity_home / "calibration").mkdir()
+    (entity_home / "calibration" / "bundle.json").write_text("{}", encoding="utf-8")
+    (entity_home / "models").mkdir()
+    (entity_home / "models" / "marker").write_text("x", encoding="utf-8")
+    return entity_home
 
 
 # ---------- --data ----------
@@ -50,7 +50,7 @@ def test_uninstall_data_yes_removes_home(
     assert result.exit_code == 0, result.stdout
     assert not populated_home.exists()
     assert "Removed" in result.stdout
-    assert "uv tool uninstall physiclaw" in result.stdout
+    assert "uv tool uninstall sentient-entity" in result.stdout
 
 
 def test_uninstall_all_is_alias_for_data(
@@ -97,7 +97,7 @@ def test_uninstall_config_removes_only_config(
 
 
 def test_uninstall_config_when_missing_skips_gracefully(
-    physiclaw_home: Path,
+    entity_home: Path,
     runner: CliRunner,
 ) -> None:
     # No config.toml created.
@@ -142,7 +142,7 @@ def test_uninstall_interactive_yes_removes_home(
     populated_home: Path,
     runner: CliRunner,
 ) -> None:
-    # First prompt: "Remove everything?" → y; Second: "Remove all PhysiClaw data?" → y
+    # First prompt: "Remove everything?" → y; Second: "Remove all Entity data?" → y
     result = runner.invoke(_make_app(), [], input="y\ny\n")
 
     assert result.exit_code == 0
@@ -158,22 +158,22 @@ def test_uninstall_interactive_first_no_keeps_data(
     assert result.exit_code == 0
     assert populated_home.exists()
     # No "Cancelled" — user explicitly chose nothing to remove.
-    assert "uv tool uninstall physiclaw" in result.stdout
+    assert "uv tool uninstall sentient-entity" in result.stdout
 
 
 def test_uninstall_interactive_no_home_skips_gracefully(
-    physiclaw_home: Path,
+    entity_home: Path,
     runner: CliRunner,
 ) -> None:
     # Remove the auto-created home dir to simulate a fresh box.
-    physiclaw_home.rmdir()
-    assert not physiclaw_home.exists()
+    entity_home.rmdir()
+    assert not entity_home.exists()
 
     result = runner.invoke(_make_app(), [])
 
     assert result.exit_code == 0
-    assert "No PhysiClaw data found" in result.stdout
-    assert "uv tool uninstall physiclaw" in result.stdout
+    assert "No Entity data found" in result.stdout
+    assert "uv tool uninstall sentient-entity" in result.stdout
 
 
 # ---------- always-printed final reminder ----------
@@ -186,7 +186,7 @@ def test_final_reminder_prints_even_when_nothing_done(
     # User declines the interactive prompt — we still want the manual reminder.
     result = runner.invoke(_make_app(), [], input="n\n")
 
-    assert "uv tool uninstall physiclaw" in result.stdout
+    assert "uv tool uninstall sentient-entity" in result.stdout
 
 
 def test_final_reminder_prints_after_dry_run(
@@ -195,7 +195,7 @@ def test_final_reminder_prints_after_dry_run(
 ) -> None:
     result = runner.invoke(_make_app(), ["--data", "--dry-run"])
 
-    assert "uv tool uninstall physiclaw" in result.stdout
+    assert "uv tool uninstall sentient-entity" in result.stdout
 
 
 # ---------- --data + --config (--data wins) ----------
@@ -223,7 +223,7 @@ def test_uninstall_reports_delete_failure_cleanly(
     # surface as a clean `error: could not remove …` line, exit 1, and skip
     # the "Removed"/manual-step echoes — not a bare traceback.
     mocker.patch(
-        "physiclaw.cli.uninstall._delete",
+        "entity.cli.uninstall._delete",
         side_effect=PermissionError("denied"),
     )
 

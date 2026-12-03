@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.common.config` — TOML loader, write, set/unset, model
+"""Tests for `entity.common.config` — TOML loader, write, set/unset, model
 ref resolution, provider credential resolution.
 
 Module-level `CONFIG` is loaded once at import and refreshed by
@@ -27,7 +27,7 @@ import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
 
-from physiclaw.common import config
+from entity.common import config
 
 
 @pytest.fixture(autouse=True)
@@ -39,9 +39,9 @@ def _isolated_config(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture(autouse=True)
 def _no_model_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Drop PHYSICLAW_MODEL from the env so model-ref tests aren't
+    """Drop ENTITY_MODEL from the env so model-ref tests aren't
     contaminated by the host shell."""
-    monkeypatch.delenv("PHYSICLAW_MODEL", raising=False)
+    monkeypatch.delenv("ENTITY_MODEL", raising=False)
 
 
 # ---------- ConfigError ----------
@@ -91,7 +91,7 @@ def test_config_error_is_value_error_subclass() -> None:
         ("engine", "step_stuck_urgent", 12),
         ("engine", "plan_required_after", 8),
         # AgentConfig
-        ("agent", "model", ""),
+        ("agent", "model", "openai/gpt-5-mini"),
         # DecisionConfig
         ("decision", "model", ""),
         ("decision", "mode", "off"),
@@ -116,12 +116,8 @@ def test_config_error_is_value_error_subclass() -> None:
         ("retention", "trace_days", 30),
         # SkillsConfig
         ("skills", "default_source", ""),
-        (
-            "skills",
-            "official_base_url",
-            "https://physiclaw.ai/downloads/official-skills",
-        ),
-        ("skills", "sync_auto", True),
+        ("skills", "official_base_url", ""),
+        ("skills", "sync_auto", False),
         # MacrosConfig
         ("macros", "enabled", True),
     ],
@@ -146,8 +142,8 @@ def test_default_config_factories_not_shared_between_instances() -> None:
 # ---------- config_path ----------
 
 
-def test_config_path_lives_under_paths_HOME(physiclaw_home: Path) -> None:
-    assert config.config_path() == physiclaw_home / "config.toml"
+def test_config_path_lives_under_paths_HOME(entity_home: Path) -> None:
+    assert config.config_path() == entity_home / "config.toml"
 
 
 # ---------- load ----------
@@ -543,8 +539,8 @@ def test_decision_shadow_model_is_unknown_on_load_and_set(tmp_path) -> None:
 def test_to_toml_emits_header_and_section_comments_when_with_comments() -> None:
     out = config.to_toml(config.Config(), with_comments=True)
 
-    assert out.startswith("# PhysiClaw config.")
-    assert "# Timeouts for `physiclaw server --warm-start`" in out
+    assert out.startswith("# Entity config.")
+    assert "# Timeouts for `entity server --warm-start`" in out
     assert "# API model selection." in out
     assert "# Decision model selection and optional execution." in out
     assert "`mode = 'off'` skips projection and inference." in out
@@ -556,11 +552,11 @@ def test_to_toml_emits_header_and_section_comments_when_with_comments() -> None:
     [
         (
             "warm_start",
-            "Timeouts for `physiclaw server --warm-start` hardware reconnect.",
+            "Timeouts for `entity server --warm-start` hardware reconnect.",
         ),
         (
             "auto_pick",
-            "Timeouts for the camera auto-pick step in `physiclaw setup hardware`.",
+            "Timeouts for the camera auto-pick step in `entity setup hardware`.",
         ),
         (
             "engine",
@@ -582,7 +578,7 @@ def test_to_toml_emits_header_and_section_comments_when_with_comments() -> None:
         ("retention", "Purge window for on-disk engine trace logs + cron job history."),
         (
             "macros",
-            "`physiclaw macros`. `enabled = false` hides ALL macros from the "
+            "`entity macros`. `enabled = false` hides ALL macros from the "
             "agent (per-file `enabled` flags don't matter); the CLI authoring "
             "commands keep working so macros can still be rehearsed.",
         ),
@@ -599,7 +595,7 @@ def test_agent_section_comment_includes_provider_model_examples() -> None:
     assert config._SECTION_COMMENTS["agent"] == (
         "API model selection. `model` is a `provider/model` ref, e.g. "
         "`qwen/qwen3.6-plus` or `anthropic/claude-sonnet-5`. "
-        "`PHYSICLAW_MODEL` env var overrides."
+        "`ENTITY_MODEL` env var overrides."
     )
 
 
@@ -614,9 +610,9 @@ def test_provider_section_comment_pinned() -> None:
 
 def test_skills_section_comment_pinned() -> None:
     assert config._SECTION_COMMENTS["skills"] == (
-        "`physiclaw skills`. `default_source`: repo for `install` (empty = "
+        "`entity skills`. `default_source`: repo for `install` (empty = "
         "require `--from`; `owner/repo` or a git URL). `official_base_url` + "
-        "`sync_auto`: the `sync official` pack source + auto-sync at startup."
+        "`sync_auto`: optional operator HTTPS pack and opt-in startup sync."
     )
 
 
@@ -652,7 +648,7 @@ def test_field_inline_comment_pinned(
 def test_to_toml_omits_comments_by_default() -> None:
     out = config.to_toml(config.Config())
 
-    assert "PhysiClaw config." not in out
+    assert "Entity config." not in out
     assert "[server]" in out
 
 
@@ -704,9 +700,9 @@ def test_write_default_creates_empty_overrides_file(tmp_path: Path) -> None:
     config.write_default(p)
 
     text = p.read_text(encoding="utf-8")
-    assert text.startswith("# PhysiClaw config.")
+    assert text.startswith("# Entity config.")
     assert tomllib.loads(text) == {}
-    assert "physiclaw config show" in text
+    assert "entity config show" in text
 
 
 def test_write_default_creates_intermediate_parent_directories(
@@ -1012,13 +1008,13 @@ def test_unset_dotted_refreshes_CONFIG_to_default(tmp_path: Path) -> None:
 
 
 def test_provider_base_url_override_returns_none_when_file_missing(
-    physiclaw_home: Path,
+    entity_home: Path,
 ) -> None:
     assert config.provider_base_url_override("openai") is None
 
 
 def test_provider_base_url_override_returns_none_on_malformed_toml(
-    physiclaw_home: Path,
+    entity_home: Path,
 ) -> None:
     p = config.config_path()
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -1028,7 +1024,7 @@ def test_provider_base_url_override_returns_none_on_malformed_toml(
 
 
 def test_provider_base_url_override_returns_none_when_provider_absent(
-    physiclaw_home: Path,
+    entity_home: Path,
 ) -> None:
     p = config.config_path()
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -1038,7 +1034,7 @@ def test_provider_base_url_override_returns_none_when_provider_absent(
 
 
 def test_provider_base_url_override_returns_string_when_present(
-    physiclaw_home: Path,
+    entity_home: Path,
 ) -> None:
     p = config.config_path()
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -1050,7 +1046,7 @@ def test_provider_base_url_override_returns_string_when_present(
 
 
 def test_provider_base_url_override_returns_none_for_non_string_value(
-    physiclaw_home: Path,
+    entity_home: Path,
 ) -> None:
     p = config.config_path()
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -1060,7 +1056,7 @@ def test_provider_base_url_override_returns_none_for_non_string_value(
 
 
 def test_provider_base_url_override_returns_none_for_flat_providers_table(
-    physiclaw_home: Path,
+    entity_home: Path,
 ) -> None:
     # `[providers]\nopenai = "url"` — a natural flattening of the
     # documented table shape — passes load() (free-form section) and must
@@ -1076,13 +1072,11 @@ def test_provider_base_url_override_returns_none_for_flat_providers_table(
 
 
 def test_model_ref_raises_when_neither_env_nor_config_set() -> None:
-    # Exact-equality on the full message so any prose drift fails the test.
+    config.CONFIG.agent.model = ""
     expected = (
-        "no model configured.\n\n"
-        "  Set an API key for your provider (e.g. anthropic or openai):\n"
-        "    physiclaw models key <provider>\n"
-        "  Select a model from the list shown:\n"
-        "    physiclaw models use <provider>/<model>"
+        "No hay modelo configurado / No model configured.\n"
+        "    entity models key openai\n"
+        "    entity models use openai/gpt-5-mini"
     )
     with pytest.raises(RuntimeError) as exc_info:
         config.model_ref()
@@ -1111,7 +1105,7 @@ def test_model_ref_with_source_reports_env_origin(
     ref, source = config.model_ref_with_source()
 
     assert ref == "x/y"
-    assert source == "PHYSICLAW_MODEL env"
+    assert source == "ENTITY_MODEL env"
 
 
 def test_model_ref_with_source_reports_config_origin() -> None:
@@ -1124,7 +1118,7 @@ def test_model_ref_with_source_reports_config_origin() -> None:
 
 
 def test_model_env_var_constant_pinned() -> None:
-    assert config.MODEL_ENV_VAR == "PHYSICLAW_MODEL"
+    assert config.MODEL_ENV_VAR == "ENTITY_MODEL"
 
 
 # ---------- parse_model_ref ----------
@@ -1316,3 +1310,21 @@ def test_load_accepts_removed_claude_section(tmp_path, caplog):
     assert config.load(path) == config.Config()
     assert "claude" not in path.read_text(encoding="utf-8")
     assert not caplog.text
+
+
+def test_openai_rotation_reloads_active_file_and_honors_env(monkeypatch):
+    from entity.provider.vendors.openai.chat import OpenAIChatProvider
+    from entity.provider.vendors.openai.decision import OpenAIDecisionProvider
+
+    path = config.config_path()
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setattr(config.CONFIG.provider, "openai_api_key", "stale-process-key")
+    for current in ("synthetic-first", "synthetic-next"):
+        path.write_text(f'[provider]\nopenai_api_key = "{current}"\n', encoding="utf-8")
+        for cls in (OpenAIChatProvider, OpenAIDecisionProvider):
+            assert cls.credentials().require_key("openai") == current
+    monkeypatch.setenv("OPENAI_API_KEY", "synthetic-env")
+    assert OpenAIChatProvider.credentials().require_key("openai") == "synthetic-env"
+    monkeypatch.delenv("OPENAI_API_KEY")
+    path.unlink()
+    assert OpenAIChatProvider.credentials().resolve()[0] is None

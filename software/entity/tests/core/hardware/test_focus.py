@@ -7,8 +7,8 @@ import math
 
 import pytest
 
-from physiclaw.core.hardware import focus
-from physiclaw.core.hardware.focus import BLUR_THRESHOLD, CONFIRM_METERS, lock, search
+from entity.core.hardware import focus
+from entity.core.hardware.focus import BLUR_THRESHOLD, CONFIRM_METERS, lock, search
 
 SHARP = 400.0  # comfortably above BLUR_THRESHOLD (80)
 SOFT = 30.0  # mid-hunt / dark-screen territory

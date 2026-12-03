@@ -6,10 +6,10 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from physiclaw.agent.engine.output import ActionCatalog
-from physiclaw.agent.engine.validator import ValidationError
-from physiclaw.contract.decision import decision_json
-from physiclaw.contract.turn import TurnOutput
+from entity.agent.engine.output import ActionCatalog
+from entity.agent.engine.validator import ValidationError
+from entity.contract.decision import decision_json
+from entity.contract.turn import TurnOutput
 
 
 @pytest.fixture(scope="module")

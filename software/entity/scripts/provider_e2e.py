@@ -36,9 +36,9 @@ from functools import cache
 from hashlib import sha256
 from pathlib import Path
 
-from physiclaw.common import paths
-from physiclaw.common.text import append_text
-from physiclaw.contract.dto import (
+from entity.common import paths
+from entity.common.text import append_text
+from entity.contract.dto import (
     AssistantMessage,
     FinishReason,
     ImageBlock,
@@ -50,14 +50,14 @@ from physiclaw.contract.dto import (
     Usage,
     UserMessage,
 )
-from physiclaw.contract.structured import OutputSpec
-from physiclaw.contract.turn import TurnMetadata
-from physiclaw.contract.wire import image_ref
-from physiclaw.provider.services.factory import (
+from entity.contract.structured import OutputSpec
+from entity.contract.turn import TurnMetadata
+from entity.contract.wire import image_ref
+from entity.provider.services.factory import (
     make_chat_provider,
     make_decision_provider,
 )
-from physiclaw.provider.services.registry import chat_provider_ids
+from entity.provider.services.registry import chat_provider_ids
 
 
 def rows(path: Path) -> list[dict]:
@@ -130,7 +130,7 @@ def session_records(session: Path):
 @cache
 def session_output_spec(session: Path):
     """Compile each immutable recorded schema once per replay run."""
-    from physiclaw.agent.engine.output import ActionCatalog
+    from entity.agent.engine.output import ActionCatalog
 
     header = next(r for r in session_records(session) if r["kind"] == "session_start")
     schema = header["output_schema"]
@@ -638,8 +638,8 @@ class Runner:
 
         from mcp.server.mcpserver import MCPServer
 
-        from physiclaw.agent.engine.output import ActionCatalog
-        from physiclaw.core.server.tools import register
+        from entity.agent.engine.output import ActionCatalog
+        from entity.core.server.tools import register
 
         server = MCPServer("provider-contract-test")
         register(server, MagicMock())
@@ -745,8 +745,8 @@ class Runner:
         import cv2
         import numpy as np
 
-        from physiclaw.agent.engine import compact
-        from physiclaw.agent.llm.context_policy import CollapsePolicy
+        from entity.agent.engine import compact
+        from entity.agent.llm.context_policy import CollapsePolicy
 
         system = (
             "You are running a synthetic provider integration test. Return answer=OK and count=7 "
@@ -1019,7 +1019,7 @@ class Runner:
         import cv2
         import numpy as np
 
-        from physiclaw.contract.decision import (
+        from entity.contract.decision import (
             ActionCandidate,
             DecisionContext,
             DecisionElement,

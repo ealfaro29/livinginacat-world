@@ -2,7 +2,7 @@ kind: macro
 schema: 1
 name: cold-launch
 description: quit the Taobao in front and launch it cold — past the opening ad, onto the feed's 推荐 tab, settled
-# Disabled until rehearsed on YOUR device: physiclaw macros run taobao/cold-launch
+# Disabled until rehearsed on YOUR device: entity macros run taobao/cold-launch
 enabled: false
 steps:
   # force_quit kills whatever is in FRONT: run this with Taobao raised.

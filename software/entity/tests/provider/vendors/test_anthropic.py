@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.provider.vendors.anthropic.chat` — adapter class.
+"""Tests for `entity.provider.vendors.anthropic.chat` — adapter class.
 
 This vendor calls Anthropic's
 `/v1/messages` endpoint via the `AsyncAnthropic` SDK; wire-format flow
@@ -12,14 +12,14 @@ import json
 import httpx
 import pytest
 
-from physiclaw.contract.dto import UserMessage
-from physiclaw.provider.vendors.anthropic.chat import (
+from entity.contract.dto import UserMessage
+from entity.provider.vendors.anthropic.chat import (
     AnthropicChatProvider,
 )
 
 
 def test_provider_id_pinned() -> None:
-    """Routing key for the registry. Renaming breaks `physiclaw models
+    """Routing key for the registry. Renaming breaks `entity models
     use anthropic/<id>` and any config references."""
     assert AnthropicChatProvider.PROVIDER_ID == "anthropic"
 
@@ -32,7 +32,7 @@ def test_base_url_pinned_for_documentation() -> None:
 
 def test_inherits_anthropic_compat() -> None:
     """Wire format / response parsing comes from the parent."""
-    from physiclaw.provider.chat.anthropic_compat import (
+    from entity.provider.chat.anthropic_compat import (
         AnthropicCompatibleProvider,
     )
 

@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.agent.hooks.cron`.
+"""Tests for `entity.agent.hooks.cron`.
 
 Accepted mutation survivors: 47 presentation-only changes to diagnostic,
 prompt and CLI text. Tests assert meaningful timestamps, job ids, stored
@@ -13,9 +13,9 @@ from textwrap import dedent
 import pytest
 from freezegun import freeze_time
 
-from physiclaw.agent.engine import job_store
-from physiclaw.agent.engine import jobs as engine_jobs
-from physiclaw.agent.engine.job_store import (
+from entity.agent.engine import job_store
+from entity.agent.engine import jobs as engine_jobs
+from entity.agent.engine.job_store import (
     KIND_ONE_TIME,
     KIND_PERIODIC,
     NEVER,
@@ -23,15 +23,15 @@ from physiclaw.agent.engine.job_store import (
     STATUS_PEND,
     Job,
 )
-from physiclaw.agent.hooks import cron
-from physiclaw.agent.hooks.cron import (
+from entity.agent.hooks import cron
+from entity.agent.hooks.cron import (
     _build_trigger_description,
     _cli,
 )
-from physiclaw.agent.hooks.cron import (
+from entity.agent.hooks.cron import (
     cron as cron_hook,
 )
-from physiclaw.common.log_style import FailureState
+from entity.common.log_style import FailureState
 
 
 @pytest.fixture(autouse=True)
@@ -163,7 +163,7 @@ async def test_cron_returns_none_when_load_jobs_raises(
 
     mocker.patch.object(cron, "load_jobs", side_effect=RuntimeError("boom"))
 
-    with caplog.at_level(logging.ERROR, logger="physiclaw.agent.hooks.cron"):
+    with caplog.at_level(logging.ERROR, logger="entity.agent.hooks.cron"):
         out = await cron_hook()
 
     assert out is None
@@ -271,7 +271,7 @@ async def test_cron_logs_warning_when_purge_stale_raises(
     )
     mocker.patch.object(cron, "purge_stale", side_effect=RuntimeError("nope"))
 
-    with caplog.at_level(logging.ERROR, logger="physiclaw.agent.hooks.cron"):
+    with caplog.at_level(logging.ERROR, logger="entity.agent.hooks.cron"):
         await cron_hook()
 
     assert any("purge_stale failed" in r.getMessage() for r in caplog.records)
@@ -294,7 +294,7 @@ async def test_cron_still_fires_when_update_fields_raises(
     )
     mocker.patch.object(cron, "update_fields", side_effect=OSError("disk full"))
 
-    with caplog.at_level(logging.ERROR, logger="physiclaw.agent.hooks.cron"):
+    with caplog.at_level(logging.ERROR, logger="entity.agent.hooks.cron"):
         with freeze_time("2026-04-28T07:00:00"):
             trigger = await cron_hook()
 
@@ -644,7 +644,7 @@ def _run_module(monkeypatch, *args):
     import runpy
     import sys
 
-    from physiclaw.agent.runtime import hook
+    from entity.agent.runtime import hook
 
     # Exercise the module entry point without leaving its decorator registered.
     with monkeypatch.context() as patcher:
@@ -760,7 +760,7 @@ async def test_missing_next_occurrence_does_not_mark_a_due_job_fired(
 
 @pytest.mark.asyncio
 async def test_cron_registers_and_dispatches_due_jobs(fresh_hook_module, _jobs_path):
-    from physiclaw.agent.runtime.hook import check_hooks
+    from entity.agent.runtime.hook import check_hooks
 
     _jobs_path.write_text(
         _job_text(job_id="due", next_fire_time="2026-04-28T07:00"), encoding="utf-8"

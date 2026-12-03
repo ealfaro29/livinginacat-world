@@ -5,10 +5,11 @@ const path = require('node:path');
 const vm = require('node:vm');
 const {setImmediate} = require('node:timers/promises');
 const {documentFrom} = require('../studio/ui_fixture.cjs');
-const qrcode = require('../../src/physiclaw/static/vendor/qrcode-1.4.4.min.js');
+const qrSource = fs.readFileSync(path.join(__dirname, '../../src/entity/static/vendor/qrcode-1.4.4.min.js'), 'utf8');
+const qrcode = vm.runInNewContext(qrSource + '\nqrcode;');
 
 async function createTestPage(initialSequence = 0, sharedState = null, reducedMotion = false, phonePage = false) {
-  const filename = path.join(__dirname, '../../src/physiclaw/static/assistive-touch/test-assistive-touch.html');
+  const filename = path.join(__dirname, '../../src/entity/static/assistive-touch/test-assistive-touch.html');
   const html = fs.readFileSync(filename, 'utf8');
   const document = documentFrom(html), timers = new Map(), events = new Map();
   document.body = document.querySelector('body');
@@ -32,7 +33,7 @@ async function createTestPage(initialSequence = 0, sharedState = null, reducedMo
   }
   const state = sharedState || {
     instance_id: 'first', screenshot: {sequence: initialSequence, received_at: 1234},
-    clipboard: {text_id: 0, text: 'PhysiClaw-A01-B02', read_sequence: 0},
+    clipboard: {text_id: 0, text: 'Entity-A01-B02', read_sequence: 0},
     connection: {hostname: 'test-mac.local', ip: '192.168.1.42', port: 18124},
   };
   const network = {failed: false, clipboardFailed: false, responseLost: false, holdRead: null, holdWrite: null};
@@ -77,7 +78,7 @@ async function createTestPage(initialSequence = 0, sharedState = null, reducedMo
         assert.deepEqual(body, {});
         codeRequests.push(body);
         state.clipboard.text_id++;
-        state.clipboard.text = `PhysiClaw-000-${state.clipboard.text_id.toString(16).toUpperCase().padStart(3, '0')}`;
+        state.clipboard.text = `Entity-000-${state.clipboard.text_id.toString(16).toUpperCase().padStart(3, '0')}`;
         const snapshot = structuredClone(state);
         if (network.holdWrite) await network.holdWrite;
         if (network.responseLost) throw new Error('response lost after commit');
@@ -168,7 +169,7 @@ test('reduced motion uses a steady highlight instead of a pulse', async () => {
 test('reads the existing server code on open and requests a new code only on click', async () => {
   const ui = await createTestPage();
   const first = ui.el('test-code').textContent;
-  assert.match(first, /^PhysiClaw-[0-9A-F]{3}-[0-9A-F]{3}$/);
+  assert.match(first, /^Entity-[0-9A-F]{3}-[0-9A-F]{3}$/);
   assert.equal(first, ui.state.clipboard.text);
   assert.equal(ui.codeRequests.length, 0);
   await ui.poll();
@@ -200,7 +201,7 @@ test('server restart resets the preview and displays the new server code', async
   const first = ui.el('test-code').textContent;
   ui.state.instance_id = 'second';
   ui.state.screenshot.sequence = 0;
-  ui.state.clipboard = {text_id: 0, text: 'PhysiClaw-ABC-DEF', read_sequence: 0};
+  ui.state.clipboard = {text_id: 0, text: 'Entity-ABC-DEF', read_sequence: 0};
   await ui.poll();
   assert.equal(ui.image.hidden, true);
   assert.notEqual(ui.el('test-code').textContent, first);
@@ -217,9 +218,9 @@ test('network failure is visible and recovers; closing the page stops polling', 
   await ui.poll();
   assert.equal(ui.el('offline').hidden, false);
   assert.equal(ui.el('test-code').disabled, true);
-  assert.equal(ui.el('test-code').textContent, 'PhysiClaw-···-···');
+  assert.equal(ui.el('test-code').textContent, 'Entity-···-···');
   ui.network.failed = false;
-  ui.state.clipboard = {text_id: 1, text: 'PhysiClaw-CCC-DDD', read_sequence: 0};
+  ui.state.clipboard = {text_id: 1, text: 'Entity-CCC-DDD', read_sequence: 0};
   await ui.poll();
   assert.equal(ui.el('offline').hidden, true);
   assert.equal(ui.el('test-code').disabled, false);
@@ -234,7 +235,7 @@ test('failed code changes automatically recover the server value', async () => {
   ui.network.clipboardFailed = true;
   await ui.newCode();
   assert.equal(ui.el('offline').hidden, false);
-  assert.equal(ui.el('test-code').textContent, 'PhysiClaw-···-···');
+  assert.equal(ui.el('test-code').textContent, 'Entity-···-···');
   ui.network.clipboardFailed = false;
   await ui.poll();
   assert.equal(ui.el('test-code').textContent, previous);
@@ -247,7 +248,7 @@ test('a committed code change with a lost response is recovered without another 
   const ui = await createTestPage();
   ui.network.responseLost = true;
   await ui.newCode();
-  assert.equal(ui.el('test-code').textContent, 'PhysiClaw-···-···');
+  assert.equal(ui.el('test-code').textContent, 'Entity-···-···');
   await ui.poll();
   assert.equal(ui.el('test-code').textContent, ui.state.clipboard.text);
   assert.equal(ui.codeRequests.length, 1);
@@ -258,7 +259,7 @@ test('the old code is hidden while a new server value is pending', async () => {
   let release;
   ui.network.holdWrite = new Promise(resolve => { release = resolve; });
   const pending = ui.newCode();
-  assert.equal(ui.el('test-code').textContent, 'PhysiClaw-···-···');
+  assert.equal(ui.el('test-code').textContent, 'Entity-···-···');
   assert.equal(ui.el('test-code').disabled, true);
   release();
   await pending;
@@ -282,7 +283,7 @@ test('restoring a page resumes polling while a previous code change is pending',
   releasePrevious();
   await previous;
   assert.equal(ui.el('test-code').disabled, true);
-  assert.equal(ui.el('test-code').textContent, 'PhysiClaw-···-···');
+  assert.equal(ui.el('test-code').textContent, 'Entity-···-···');
   assert.equal(ui.timers.size, 0);
   releaseCurrent();
   await current;

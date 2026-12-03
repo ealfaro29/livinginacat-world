@@ -1,4 +1,4 @@
-"""Tests for `physiclaw.core.setup.hardware_handlers` — hardware setup HTTP handlers.
+"""Tests for `entity.core.setup.hardware_handlers` — hardware setup HTTP handlers.
 
 Camera identification algorithms live in `core.setup.camera_selection` and
 are tested in `tests/core/setup/test_camera_selection.py`."""
@@ -13,8 +13,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from physiclaw.core.setup import hardware_handlers as handler
-from physiclaw.core.setup.hardware_handlers import (
+from entity.core.setup import hardware_handlers as handler
+from entity.core.setup.hardware_handlers import (
     handle_camera_preview,
     handle_connect_arm,
     handle_connect_camera,
@@ -59,7 +59,7 @@ async def test_handle_connect_arm_happy_path() -> None:
 async def test_handle_connect_arm_missing_device_is_409() -> None:
     """A missing GRBL board is the operator's to fix (plug it in) —
     client state, same 409 convention as the calibration preconditions."""
-    from physiclaw.core.hardware.device import DeviceNotFound
+    from entity.core.hardware.device import DeviceNotFound
 
     rig = _rig_mock()
     rig.connect_arm.side_effect = DeviceNotFound("GRBL device not found")
@@ -72,7 +72,7 @@ async def test_handle_connect_arm_missing_device_is_409() -> None:
 
 @pytest.mark.asyncio
 async def test_handle_connect_arm_reports_the_configured_usb_failure() -> None:
-    from physiclaw.core.hardware.device import MksConnectionError
+    from entity.core.hardware.device import MksConnectionError
 
     rig = _rig_mock()
     rig.connect_arm.side_effect = MksConnectionError("arm_no_reply", "MKS did not answer")
@@ -83,7 +83,7 @@ async def test_handle_connect_arm_reports_the_configured_usb_failure() -> None:
 
 @pytest.mark.asyncio
 async def test_handle_connect_camera_missing_device_is_409() -> None:
-    from physiclaw.core.hardware.device import DeviceNotFound
+    from entity.core.hardware.device import DeviceNotFound
 
     rig = _fake_rig_cam_index()
     rig.connect_camera.side_effect = DeviceNotFound("Cannot open camera index 3")
@@ -416,9 +416,9 @@ async def test_camera_preview_route_reuses_exclusively_owned_camera(fake_mcp, mo
     import cv2
     import numpy as np
 
-    from physiclaw.core.orchestration.rig import HardwareRig
-    from physiclaw.core.setup import camera_selection
-    from physiclaw.core.setup.hardware_routes import register
+    from entity.core.orchestration.rig import HardwareRig
+    from entity.core.setup import camera_selection
+    from entity.core.setup.hardware_routes import register
 
     rig = HardwareRig()
     rig._cam = MagicMock(index=2)
