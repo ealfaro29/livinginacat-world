@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https://m.media-amazon.com; connect-src https://livinginacat-admin.sentient-proposal-comments.workers.dev; base-uri 'none'; form-action 'none'">
+  <title>Paquetes · Living in a Cat World</title>
+  <link rel="icon" href="/assets/brand/robot-cat-48.png">
+  <link rel="stylesheet" href="/paquetes/overview.css">
+  <script src="/paquetes/overview.js" defer></script>
+</head>
+<body>
+  <header class="top wrap">
+    <a class="brand" href="/">
+      <img src="/assets/brand/robot-cat-48.png" width="34" height="34" alt="">
+      <span>Living in a Cat World</span>
+    </a>
+    <div class="top-actions">
+      <button type="button" id="language" class="quiet" aria-label="Switch to English">EN</button>
+      <button type="button" id="lock" class="quiet" hidden data-copy="lock">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="login" id="login" aria-labelledby="login-title">
+      <div class="login-cover">
+        <span class="eyebrow">ENTITY V2</span>
+        <h1 id="login-title" data-copy="title">Seguimiento de paquetes</h1>
+        <div class="route" aria-label="Amazon, Speedy, Costa Rica">
+          <span>Amazon</span><span>Speedy</span><span>Costa Rica</span>
+        </div>
+      </div>
+      <form id="access" class="login-form">
+        <span class="lock-mark" aria-hidden="true"></span>
+        <h2 data-copy="private">Acceso privado</h2>
+        <label for="password" data-copy="password">Contraseña</label>
+        <input id="password" type="password" autocomplete="current-password" maxlength="128" required>
+        <button class="primary" id="submit" type="submit" data-copy="enter">Entrar</button>
+        <p id="login-message" role="status" class="message" hidden></p>
+      </form>
+    </section>
+
+    <div id="overview" hidden>
+      <section class="hero" aria-labelledby="overview-title">
+        <div class="hero-title">
+          <span class="eyebrow">ENTITY V2</span>
+          <h1 id="overview-title" data-copy="title">Seguimiento de paquetes</h1>
+          <p id="checked" class="checked"></p>
+        </div>
+        <div class="metrics" id="metrics"></div>
+      </section>
+      <section class="section" aria-labelledby="consolidations-title">
+        <div class="section-head">
+          <h2 id="consolidations-title" data-copy="groups">Consolidados</h2>
+          <span class="legend"><i></i><span data-copy="speedyReceived">Recibido por Speedy</span></span>
+        </div>
+        <div id="groups" class="groups"></div>
+      </section>
+
+      <section class="section inventory" aria-labelledby="packages-title">
+        <div class="section-head">
+          <h2 id="packages-title" data-copy="packages">Paquetes</h2>
+          <button type="button" class="quiet" id="reload" data-copy="refresh">Actualizar</button>
+        </div>
+        <div class="filters">
+          <div id="filters" class="tabs" role="group" aria-label="Filtrar paquetes"></div>
+          <label class="search">
+            <span class="search-icon" aria-hidden="true"></span>
+            <span class="sr-only" data-copy="search">Buscar artículo o guía</span>
+            <input type="search" id="search" placeholder="Buscar artículo o guía">
+          </label>
+        </div>
+        <div class="result-info">
+          <p id="shown" aria-live="polite"></p>
+          <button type="button" class="tag" id="clear-group" hidden></button>
+        </div>
+        <p id="dashboard-message" role="status" class="message" hidden></p>
+        <div id="packages" class="package-grid"></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
