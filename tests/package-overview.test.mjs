@@ -1,0 +1,78 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { Miniflare, convertV4MiniflareOptions } from "miniflare";
+import { digest, passwordHash } from "../backend/worker.mjs";
+
+test("package overview rejects public reads and keeps its session separate from owner access", async (t) => {
+  const password = "package-test-fixture";
+  const salt = "a".repeat(64);
+  const key = "b".repeat(64);
+  const ingest = "ingestion-test-fixture";
+  const site = "https://livinginacat.world";
+  const mf = new Miniflare(convertV4MiniflareOptions({
+    modules: ["worker", "model"].map((name) => ({ type: "ESModule", path: path.resolve(`backend/${name}.mjs`) })),
+    compatibilityDate: "2026-10-26",
+    d1Databases: ["DB"],
+    bindings: {
+      PACKAGE_OVERVIEW_AUTH: JSON.stringify({ salt, hash: await passwordHash(password, salt), key }),
+      INGEST_TOKEN_HASH: await digest(ingest),
+    },
+    ratelimits: { LOGIN_RATE: { simple: { limit: 40, period: 60 }, namespace_id: "63840" } },
+  }));
+  t.after(() => mf.dispose());
+  const db = await mf.getD1Database("DB");
+  const schema = await readFile("backend/migrations/0004_entity_package_overview.sql", "utf8");
+  await db.prepare(schema).run();
+  const request = (route, { method = "GET", bearer, origin, body } = {}) =>
+    mf.dispatchFetch(`https://admin.test${route}`, {
+      method,
+      headers: {
+        ...(origin && { Origin: origin }),
+        ...(bearer && { Authorization: `Bearer ${bearer}` }),
+        ...(body && { "Content-Type": "application/json" }),
+      },
+      ...(body && { body: JSON.stringify(body) }),
+    });
+  const login = "/api/package-overview/session";
+  const data = "/api/package-overview/data";
+  const load = "/api/ingest/package-overview";
+  const fixture = {
+    checkedAt: "2026-12-06T08:00:00.000Z",
+    groups: [{ id: "11", assigned: 1, maximum: 10, received: 0, assignable: true }],
+    packages: [{
+      tracking: "TEST123", groupId: "11", stage: "transit", prealert: true,
+      items: [{ title: "Test item", quantity: 1, image: "https://m.media-amazon.com/images/I/test.jpg" }],
+    }],
+  };
+  const publish = (body, bearer = ingest) => request(load, { method: "POST", body, bearer });
+  assert.equal((await request(data)).status, 403);
+  const gated = await request(data, { origin: site });
+  assert.equal(gated.status, 401);
+  assert.equal(gated.headers.get("Access-Control-Allow-Origin"), site);
+  assert.equal(gated.headers.get("Cache-Control"), "no-store");
+  assert.equal((await request(login, {
+    method: "POST", origin: "https://example.test", body: { password },
+  })).status, 403);
+  assert.equal((await request(login, {
+    method: "POST", origin: site, body: { password: "incorrect" },
+  })).status, 401);
+  const preflight = await request(data, { origin: site, method: "OPTIONS" });
+  assert.equal(preflight.status, 204);
+  assert.match(preflight.headers.get("Access-Control-Allow-Headers"), /Authorization/i);
+  assert.equal((await publish(fixture, "")).status, 401);
+  assert.equal((await publish(fixture)).status, 200);
+  assert.equal((await publish({ ...fixture, packages: [...fixture.packages, ...fixture.packages] })).status, 400);
+  const stale = await publish({ ...fixture, checkedAt: "2026-12-05T08:00:00Z", packages: [] });
+  assert.equal((await stale.json()).updated, false);
+  const response = await request(login, { method: "POST", origin: site, body: { password } });
+  assert.equal(response.status, 200);
+  const { token } = await response.json();
+  const authorized = await request(data, { origin: site, bearer: token });
+  assert.equal(authorized.status, 200);
+  assert.equal((await authorized.json()).packages[0].tracking, "TEST123");
+  assert.equal((await request(data, { origin: site, bearer: token.replace(/.$/, (c) => c === "a" ? "b" : "a") })).status, 401);
+  assert.equal((await request("/api/snapshot", { bearer: token })).status, 401);
+  assert.equal((await publish(fixture, token)).status, 401);
+});

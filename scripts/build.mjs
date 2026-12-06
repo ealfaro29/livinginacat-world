@@ -53,6 +53,7 @@ const publicAssets = [
   "assets/printed-parts.png",
   "assets/style.css",
   "assets/site.js",
+  "paquetes",
   "downloads/guia-ensamblaje-ft412-es.pdf",
   "downloads/" + hardware.filename,
   "downloads/ft412-cradle-rev01",
@@ -364,7 +365,7 @@ await write("CNAME", site.domain + "\n");
 await write(".nojekyll", "");
 await write(
   "robots.txt",
-  `User-agent: *\nAllow: /\nDisallow: /admin/\nSitemap: ${site.url}/sitemap.xml\n`,
+  `User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /paquetes/\nSitemap: ${site.url}/sitemap.xml\n`,
 );
 await write(
   "sitemap.xml",

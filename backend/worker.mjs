@@ -18,6 +18,8 @@ import {
 const encoder = new TextEncoder();
 const COOKIE = "__Host-lica_session";
 const SESSION_SECONDS = 43200;
+const PACKAGE_PAGE_ORIGIN = "https://livinginacat.world";
+const PACKAGE_SESSION_SECONDS = 4 * 60 * 60;
 export const hex = (bytes) =>
   [...new Uint8Array(bytes)]
     .map((x) => x.toString(16).padStart(2, "0"))
@@ -83,10 +85,10 @@ async function owner(env) {
     .bind(env.OWNER_USERNAME || "ealfaro29")
     .first();
 }
-async function rate(request, env) {
+async function rate(request, env, prefix = "") {
   if (!env.LOGIN_RATE) throw new ApiError(503, "Login protection unavailable.");
   const result = await env.LOGIN_RATE.limit({
-    key: request.headers.get("CF-Connecting-IP") || "local",
+    key: prefix + (request.headers.get("CF-Connecting-IP") || "local"),
   });
   if (!result.success)
     throw new ApiError(429, "Too many attempts. Try again in a minute.");
@@ -126,6 +128,100 @@ async function startSession(env) {
     ).bind(await digest(token), Date.now() + SESSION_SECONDS * 1000),
   ]);
   return json({ ok: true }, 200, { "Set-Cookie": cookie(token) });
+}
+async function packageSignature(key, value) {
+  const signingKey = await crypto.subtle.importKey(
+    "raw", encoder.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  return hex(await crypto.subtle.sign("HMAC", signingKey, encoder.encode(value)));
+}
+async function packageOverview(request, env, path) {
+  const origin = request.headers.get("Origin");
+  const headers = {
+    Vary: "Origin",
+    ...(origin === PACKAGE_PAGE_ORIGIN && {
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    }),
+  };
+  const reply = (data, status = 200) => json(data, status, headers);
+  if (origin !== PACKAGE_PAGE_ORIGIN) return reply({ error: "origin" }, 403);
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
+  try {
+    const { salt, hash, key } = JSON.parse(env.PACKAGE_OVERVIEW_AUTH || "{}");
+    if (![salt, hash, key].every((part) => /^[a-f0-9]{64}$/.test(part || "")))
+      return reply({ error: "unavailable" }, 503);
+    if (path === "/api/package-overview/session" && request.method === "POST") {
+      await rate(request, env, "package-overview:");
+      const input = await body(request, 2048);
+      if (!equal(await passwordHash(String(input?.password || "").slice(0, 128), salt), hash))
+        return reply({ error: "password" }, 401);
+      const expires = Math.floor(Date.now() / 1000) + PACKAGE_SESSION_SECONDS;
+      const tokenData = `${expires}.${random()}`;
+      return reply({ token: `${tokenData}.${await packageSignature(key, tokenData)}` });
+    }
+    if (path === "/api/package-overview/data" && request.method === "GET") {
+      const match = /^Bearer (\d{10})\.([a-f0-9]{64})\.([a-f0-9]{64})$/.exec(
+        request.headers.get("Authorization") || "",
+      );
+      if (!match || Number(match[1]) <= Date.now() / 1000 ||
+          !equal(await packageSignature(key, `${match[1]}.${match[2]}`), match[3]))
+        return reply({ error: "session" }, 401);
+      const snapshot = await env.DB.prepare(
+        "SELECT data FROM entity_package_overview WHERE id=1",
+      ).first();
+      return snapshot ? reply(JSON.parse(snapshot.data)) : reply({ error: "unavailable" }, 503);
+    }
+    return reply({ error: "endpoint" }, 404);
+  } catch (error) {
+    return reply({ error: error.status === 429 ? "rate" : "unavailable" }, error.status || 500);
+  }
+}
+function packageSnapshot(input) {
+  const validDate = (date) => typeof date === "string" &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(date) &&
+    Number.isFinite(new Date(date).getTime());
+  if (!validDate(input?.checkedAt) || !Array.isArray(input.groups) ||
+      !Array.isArray(input.packages) || input.groups.length > 50 || input.packages.length > 500)
+    throw new ApiError(400, "Invalid package snapshot.");
+  const amount = (value) => Number.isSafeInteger(value) && value >= 0 && value <= 10_000;
+  const groups = input.groups.map((group) => {
+    if (!/^\d{1,12}$/.test(String(group?.id)) ||
+        ![group.assigned, group.received, group.maximum].every(amount) ||
+        !group.maximum || group.received > group.assigned || group.assigned > group.maximum)
+      throw new ApiError(400, "Invalid consolidation.");
+    return {
+      id: String(group.id), assigned: group.assigned, received: group.received,
+      maximum: group.maximum, assignable: group.assignable === true,
+    };
+  });
+  const groupIds = new Set(groups.map((group) => group.id));
+  const stages = new Set(["waiting", "transit", "amazon_delivered", "miami", "costa_rica", "delivered"]);
+  const guides = new Set();
+  const packages = input.packages.map((parcel) => {
+    const guide = text(parcel?.tracking, 80) || null;
+    const groupId = parcel?.groupId ? String(parcel.groupId) : null;
+    if (!stages.has(parcel?.stage) || (groupId && (!guide || !groupIds.has(groupId))) ||
+        (guide && (!/^[A-Z0-9-]+$/.test(guide) || guides.has(guide))) ||
+        !Array.isArray(parcel.items) || !parcel.items.length || parcel.items.length > 100)
+      throw new ApiError(400, "Invalid package.");
+    if (guide) guides.add(guide);
+    return {
+      tracking: guide, groupId, stage: parcel.stage, carrier: text(parcel.carrier, 80),
+      estimate: day(parcel.estimate), prealert: parcel.prealert === true,
+      checkedAt: validDate(parcel.checkedAt) ? parcel.checkedAt : input.checkedAt,
+      items: parcel.items.map((item) => {
+        const title = text(item?.title, 330);
+        if (!title || (item.quantity !== null && (!amount(item.quantity) || !item.quantity)))
+          throw new ApiError(400, "Invalid package item.");
+        const image = /^https:\/\/m\.media-amazon\.com\/images\/[A-Za-z0-9_%.,\/-]+$/.test(item.image || "")
+          ? item.image : null;
+        return { title, localTitle: text(item.localTitle, 330), quantity: item.quantity, image };
+      }),
+    };
+  });
+  return { checkedAt: new Date(input.checkedAt).toISOString(), groups, packages };
 }
 const audit = (env, actor, action, entity, detail = {}) =>
   env.DB.prepare(
@@ -224,6 +320,8 @@ async function handle(request, env) {
     method = request.method;
   if (path === "/api/health" && method === "GET")
     return json({ ok: true, service: "livinginacat-admin", schema: 1 });
+  if (path.startsWith("/api/package-overview/"))
+    return packageOverview(request, env, path);
   if (!path.startsWith("/api/")) {
     if (method !== "GET" && method !== "HEAD")
       throw new ApiError(405, "Method not allowed.");
@@ -297,6 +395,16 @@ async function handle(request, env) {
   }
   const service = path.startsWith("/api/ingest");
   const actor = await auth(request, env, service);
+  if (path === "/api/ingest/package-overview" && method === "POST") {
+    if (actor !== "mail-sync") throw new ApiError(403, "Evidence ingestion only.");
+    const snapshot = packageSnapshot(await body(request));
+    const result = await env.DB.prepare(
+      `INSERT INTO entity_package_overview (id, checked_at, data) VALUES (1, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET checked_at=excluded.checked_at, data=excluded.data
+       WHERE excluded.checked_at >= entity_package_overview.checked_at`,
+    ).bind(snapshot.checkedAt, JSON.stringify(snapshot)).run();
+    return json({ updated: result.meta.changes === 1, checkedAt: snapshot.checkedAt });
+  }
   if ((path === "/api/tracking" || path === "/api/ingest/tracking") && method === "GET") {
     const rows = await env.DB.prepare("SELECT * FROM tracking_items ORDER BY scope DESC,sort_order,id").all();
     const items = rows.results.map(trackingItemView);

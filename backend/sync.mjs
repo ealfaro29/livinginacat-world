@@ -3,11 +3,13 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { entityPackageOverview } from "./package-overview-data.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
-const config = JSON.parse(
-  await fs.readFile(path.join(root, "private/admin-credentials.json"), "utf8"),
-);
 const [command, file, kind = "invoice"] = process.argv.slice(2);
+const privateDir = command === "package-overview" && file ? path.resolve(file) : path.join(root, "private");
+const config = JSON.parse(
+  await fs.readFile(path.join(privateDir, "admin-credentials.json"), "utf8"),
+);
 async function request(route, options = {}) {
   const r = await fetch(config.url + route, {
     ...options,
@@ -22,7 +24,16 @@ async function request(route, options = {}) {
     );
   return r.json();
 }
-if (command === "tracking-import") {
+if (command === "package-overview") {
+  const snapshot = await entityPackageOverview(privateDir, path.join(root, "data/v2-catalog.json"));
+  const result = await request("/api/ingest/package-overview", {
+    method: "POST", body: JSON.stringify(snapshot),
+    headers: { "Content-Type": "application/json" },
+  });
+  console.log(result.updated
+    ? `Synchronized ${snapshot.packages.length} private packages and ${snapshot.groups.length} consolidations.`
+    : "Kept the newer private package snapshot.");
+} else if (command === "tracking-import") {
   const result = await request("/api/ingest/tracking", {
     method: "POST", body: await fs.readFile(path.resolve(file), "utf8"),
     headers: { "Content-Type": "application/json" },
