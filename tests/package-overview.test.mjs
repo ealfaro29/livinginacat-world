@@ -43,7 +43,7 @@ test("package overview rejects public reads and keeps its session separate from 
     groups: [{ id: "11", assigned: 1, maximum: 10, received: 0, assignable: true }],
     packages: [{
       tracking: "TEST123", groupId: "11", stage: "transit", prealert: true,
-      items: [{ title: "Test item", quantity: 1, image: "https://m.media-amazon.com/images/I/test.jpg" }],
+      items: [{ title: "Test item", quantity: 1, image: "https://m.media-amazon.com/images/I/test+photo.jpg" }],
     }],
   };
   const publish = (body, bearer = ingest) => request(load, { method: "POST", body, bearer });
@@ -71,7 +71,9 @@ test("package overview rejects public reads and keeps its session separate from 
   const { token } = await response.json();
   const authorized = await request(data, { origin: site, bearer: token });
   assert.equal(authorized.status, 200);
-  assert.equal((await authorized.json()).packages[0].tracking, "TEST123");
+  const [parcel] = (await authorized.json()).packages;
+  assert.equal(parcel.tracking, "TEST123");
+  assert.equal(parcel.items[0].image, fixture.packages[0].items[0].image);
   assert.equal((await request(data, { origin: site, bearer: token.replace(/.$/, (c) => c === "a" ? "b" : "a") })).status, 401);
   assert.equal((await request("/api/snapshot", { bearer: token })).status, 401);
   assert.equal((await publish(fixture, token)).status, 401);

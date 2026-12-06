@@ -215,7 +215,7 @@ function packageSnapshot(input) {
         const title = text(item?.title, 330);
         if (!title || (item.quantity !== null && (!amount(item.quantity) || !item.quantity)))
           throw new ApiError(400, "Invalid package item.");
-        const image = /^https:\/\/m\.media-amazon\.com\/images\/[A-Za-z0-9_%.,\/-]+$/.test(item.image || "")
+        const image = /^https:\/\/m\.media-amazon\.com\/images\/[A-Za-z0-9_+%.,\/-]+$/.test(item.image || "")
           ? item.image : null;
         return { title, localTitle: text(item.localTitle, 330), quantity: item.quantity, image };
       }),
