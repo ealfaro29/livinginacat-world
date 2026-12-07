@@ -1,49 +1,53 @@
+import { matchingArticles, receivedStages, shipmentArticles } from "./articles.js";
+
 const service = "https://livinginacat-admin.sentient-proposal-comments.workers.dev/api/package-overview";
 const $ = (id) => document.getElementById(id);
 const copy = {
   es: {
-    title: "Seguimiento de paquetes", private: "Acceso privado", password: "Contraseña",
+    title: "Seguimiento de artículos", private: "Acceso privado", password: "Contraseña",
     enter: "Entrar", entering: "Abriendo…", lock: "Cerrar sesión", groups: "Consolidados",
-    packages: "Paquetes", refresh: "Actualizar", search: "Buscar artículo o guía", filterLabel: "Filtrar paquetes",
+    articles: "Artículos", refresh: "Actualizar", search: "Buscar artículo, guía o consolidado",
+    filterLabel: "Filtrar artículos por estado de envío",
     passwordError: "La contraseña no coincide.", rate: "Esperá un minuto antes de volver a intentar.",
     unavailable: "El seguimiento no está disponible en este momento.", expired: "La sesión venció. Ingresá de nuevo.",
-    checked: "Verificado el", all: "Todos", pending: "Pendientes", received: "En Speedy", waiting: "Sin guía",
+    checked: "Última revisión completa", all: "Todos", pending: "Pendientes", received: "En Speedy", waiting: "Sin guía",
+    fullyReceived: "Recibidos por completo",
     transit: "Rumbo a Miami", amazon_delivered: "Entregado por Amazon", miami: "Recibido en Miami",
     costa_rica: "En Costa Rica", delivered: "Entregado", speedyReceived: "Recibido por Speedy",
     open: "Con cupo", full: "Lleno", closed: "Sin cupo", assigned: "asignados", intake: "recibidos",
     consolidate: "Consolidado", unassigned: "Sin consolidar", prealert: "Prealerta registrada",
-    eta: "Llegada estimada", contents: "Ver contenido", combined: "Paquete con varios artículos",
-    item: "artículo", items: "artículos", packagesLower: "paquetes", packageLower: "paquete", noPhoto: "Foto sin confirmar",
-    noResults: "No hay paquetes que coincidan con estos filtros.", guideCopy: "Copiar guía", copied: "Guía copiada",
+    eta: "Llegada estimada", item: "artículo", items: "artículos", unit: "unidad", units: "unidades",
+    shipment: "envío", shipments: "envíos", of: "de", noPhoto: "Foto sin confirmar",
+    noResults: "No hay artículos que coincidan con estos filtros.", guideCopy: "Copiar guía", copied: "Guía copiada",
   },
   en: {
-    title: "Package tracker", private: "Private access", password: "Password",
+    title: "Item tracker", private: "Private access", password: "Password",
     enter: "Open tracker", entering: "Opening…", lock: "Sign out", groups: "Consolidations",
-    packages: "Packages", refresh: "Refresh", search: "Search item or tracking number", filterLabel: "Filter packages",
+    articles: "Items", refresh: "Refresh", search: "Search item, tracking number or consolidation",
+    filterLabel: "Filter items by shipment status",
     passwordError: "That password is incorrect.", rate: "Wait one minute before trying again.",
     unavailable: "Package tracking is unavailable right now.", expired: "Your session expired. Sign in again.",
-    checked: "Verified", all: "All", pending: "Pending", received: "At Speedy", waiting: "Awaiting tracking",
+    checked: "Last full review", all: "All", pending: "Pending", received: "At Speedy", waiting: "Awaiting tracking",
+    fullyReceived: "Fully received",
     transit: "In transit to Miami", amazon_delivered: "Delivered by Amazon", miami: "Received in Miami",
     costa_rica: "In Costa Rica", delivered: "Delivered", speedyReceived: "Received by Speedy",
     open: "Space available", full: "Full", closed: "No space", assigned: "assigned", intake: "received",
     consolidate: "Consolidation", unassigned: "Unassigned", prealert: "Pre-alert on file",
-    eta: "Estimated arrival", contents: "View contents", combined: "Multi-item package",
-    item: "item", items: "items", packagesLower: "packages", packageLower: "package", noPhoto: "Photo unavailable",
-    noResults: "No packages match these filters.", guideCopy: "Copy tracking number", copied: "Tracking number copied",
+    eta: "Estimated arrival", item: "item", items: "items", unit: "unit", units: "units",
+    shipment: "shipment", shipments: "shipments", of: "of", noPhoto: "Photo unavailable",
+    noResults: "No items match these filters.", guideCopy: "Copy tracking number", copied: "Tracking number copied",
   },
 };
 let language = new URL(location.href).searchParams.get("lang") === "en" ? "en" : "es";
 let token = null;
 let snapshot = null;
+let articles = [];
 let filter = "all";
 let groupFilter = null;
 let refreshing = false;
-const receivedStages = new Set(["miami", "costa_rica", "delivered"]);
-const stageOrder = ["amazon_delivered", "transit", "waiting", "miami", "costa_rica", "delivered"];
 const t = (key) => copy[language][key];
 const locale = () => language === "es" ? "es-CR" : "en-US";
 const displayTitle = (item) => (language === "es" && item.localTitle) || item.title;
-const simplify = (value) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 const pluralize = (number, singular, plural) => `${number} ${t(number === 1 ? singular : plural)}`;
 
 function element(tag, className, content) {
@@ -53,10 +57,10 @@ function element(tag, className, content) {
   return node;
 }
 
-function photo(item, className = "") {
-  const image = element("img", className);
+function photo(item) {
+  const image = element("img");
   image.src = item.image;
-  image.alt = displayTitle(item);
+  image.alt = "";
   image.loading = "lazy";
   image.decoding = "async";
   image.referrerPolicy = "no-referrer";
@@ -94,9 +98,10 @@ async function api(path, options) {
 function lock(reason) {
   token = null;
   snapshot = null;
+  articles = [];
   groupFilter = null;
   filter = "all";
-  for (const id of ["packages", "groups", "metrics"]) $(id).replaceChildren();
+  for (const id of ["articles", "groups", "metrics"]) $(id).replaceChildren();
   $("search").value = "";
   $("overview").hidden = true;
   $("lock").hidden = true;
@@ -106,11 +111,12 @@ function lock(reason) {
 }
 
 function renderMetrics() {
-  const received = snapshot.packages.filter((parcel) => receivedStages.has(parcel.stage)).length;
+  const received = articles.filter((article) =>
+    article.shipments.every(({ parcel }) => receivedStages.has(parcel.stage))).length;
   const metrics = [
-    [snapshot.packages.length - received, "pending"],
-    [received, "received"],
-    [snapshot.packages.filter((parcel) => parcel.stage === "waiting").length, "waiting"],
+    [articles.length, "articles"],
+    [articles.length - received, "pending"],
+    [received, "fullyReceived"],
   ];
   $("metrics").replaceChildren(...metrics.map(([count, label]) => {
     const card = element("div", "metric");
@@ -146,81 +152,73 @@ function renderGroups() {
   }));
 }
 
-function packageCard(parcel) {
+function guideButton(tracking) {
+  const guide = element("button", "copy-guide", tracking);
+  guide.type = "button";
+  guide.setAttribute("aria-label", `${t("guideCopy")} ${tracking}`);
+  guide.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(tracking);
+      guide.textContent = t("copied");
+      setTimeout(() => { guide.textContent = tracking; }, 1400);
+    } catch {
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(guide);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+  });
+  return guide;
+}
+
+function shipmentRow({ parcel, quantity }, showQuantity) {
+  const row = element("li", "shipment");
+  const header = element("div", "shipment-head");
+  header.append(element("span", `badge ${parcel.stage}`, t(parcel.stage)));
+  if (showQuantity && quantity !== null)
+    header.append(element("span", "shipment-quantity", pluralize(quantity, "unit", "units")));
+  row.append(header, element("span", "consolidation",
+    parcel.groupId ? `${t("consolidate")} #${parcel.groupId}` : t("unassigned")));
+  if (parcel.tracking) row.append(guideButton(parcel.tracking));
+  if (!parcel.groupId && parcel.prealert) row.append(element("span", "shipment-meta", t("prealert")));
+  if (parcel.estimate) {
+    const estimate = element("time", "shipment-meta", `${t("eta")} · ${prettyDate(parcel.estimate)}`);
+    estimate.dateTime = parcel.estimate;
+    row.append(estimate);
+  }
+  return row;
+}
+
+function articleCard(article) {
   const card = element("article", "card");
-  const pictures = parcel.items.filter((item) => item.image);
-  const gallery = element("div", pictures.length > 1 ? "photos multi" : "photos");
-  if (!pictures.length) gallery.append(element("span", "placeholder", t("noPhoto")));
-  gallery.append(...pictures.slice(0, 4).map((item) => photo(item)));
-  if (parcel.items.length > 1)
-    gallery.append(element("span", "photo-count", pluralize(parcel.items.length, "item", "items")));
+  const cover = element("div", "product-photo");
+  cover.append(article.image ? photo(article) : element("span", "placeholder", t("noPhoto")));
+  if (article.quantity !== null)
+    cover.append(element("span", "unit-count", pluralize(article.quantity, "unit", "units")));
 
   const body = element("div", "card-body");
-  const header = element("div", "card-head");
-  header.append(element("span", `badge ${parcel.stage}`, t(parcel.stage)),
-    element("span", "consolidation", parcel.groupId ? `#${parcel.groupId}` : t("unassigned")));
-  if (parcel.groupId)
-    header.lastChild.setAttribute("aria-label", `${t("consolidate")} ${parcel.groupId}`);
-  const headline = parcel.items.length === 1 ? displayTitle(parcel.items[0]) : t("combined");
-  const heading = element("h3", parcel.items.length === 1 ? "single" : "", headline);
-  heading.title = headline;
-  const meta = element("ul", "card-meta");
-  if (parcel.estimate) meta.append(element("li", "", `${t("eta")} · ${prettyDate(parcel.estimate)}`));
-  if (parcel.carrier) meta.append(element("li", "", parcel.carrier));
-  if (parcel.prealert) meta.append(element("li", "", t("prealert")));
-  if (parcel.tracking) {
-    const guide = element("button", "copy-guide", parcel.tracking);
-    guide.type = "button";
-    guide.setAttribute("aria-label", `${t("guideCopy")} ${parcel.tracking}`);
-    guide.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(parcel.tracking);
-        guide.textContent = t("copied");
-        setTimeout(() => { guide.textContent = parcel.tracking; }, 1400);
-      } catch {
-        const selection = window.getSelection();
-        const range = document.createRange();
-        range.selectNodeContents(guide);
-        selection.removeAllRanges();
-        selection.addRange(range);
-      }
-    });
-    const line = element("li");
-    line.append(guide);
-    meta.append(line);
+  body.append(element("h3", "", displayTitle(article)));
+  const shipmentCount = article.shipments.length;
+  const visibleCount = article.visibleShipments.length;
+  if (shipmentCount > 1) {
+    const total = pluralize(shipmentCount, "shipment", "shipments");
+    const count = visibleCount === shipmentCount ? total : `${visibleCount} ${t("of")} ${total}`;
+    body.append(element("p", "shipment-count", count));
   }
-  body.append(header, heading, meta);
-  const details = element("details");
-  details.append(element("summary", "", t("contents")));
-  const list = element("ul", "item-list");
-  for (const item of parcel.items) {
-    const line = element("li", "item-row");
-    const label = element("div", "", displayTitle(item));
-    if (item.quantity) label.append(element("small", "", `× ${item.quantity}`));
-    line.append(item.image ? photo(item, "item-photo") : element("span"), label);
-    list.append(line);
-  }
-  details.append(list);
-  body.append(details);
-  card.append(gallery, body);
+  const rows = element("ul", "shipments");
+  rows.append(...article.visibleShipments.map((shipment) => shipmentRow(shipment, shipmentCount > 1)));
+  body.append(rows);
+  card.append(cover, body);
   return card;
 }
 
-function renderPackages() {
-  const query = simplify($("search").value.trim());
-  const packages = snapshot.packages.filter((parcel) => {
-    const received = receivedStages.has(parcel.stage);
-    return (!groupFilter || parcel.groupId === groupFilter) &&
-      (filter === "all" || (filter === "pending" && !received) ||
-        (filter === "received" && received) || filter === parcel.stage) &&
-      (!query || simplify([
-        parcel.tracking, parcel.groupId, parcel.carrier,
-        ...parcel.items.flatMap((item) => [item.title, item.localTitle]),
-      ].join(" ")).includes(query));
-  }).sort((a, b) => stageOrder.indexOf(a.stage) - stageOrder.indexOf(b.stage) ||
-    (a.estimate || "9999").localeCompare(b.estimate || "9999"));
-  $("shown").textContent = pluralize(packages.length, "packageLower", "packagesLower");
-  $("packages").replaceChildren(...(packages.length ? packages.map(packageCard) :
+function renderArticles() {
+  const visible = matchingArticles(articles, {
+    search: $("search").value, filter, groupId: groupFilter, locale: locale(),
+  });
+  $("shown").textContent = pluralize(visible.length, "item", "items");
+  $("articles").replaceChildren(...(visible.length ? visible.map(articleCard) :
     [element("p", "empty", t("noResults"))]));
 }
 
@@ -232,18 +230,19 @@ function renderFilters() {
     button.addEventListener("click", () => {
       filter = name;
       for (const item of $("filters").children) item.setAttribute("aria-pressed", String(item === button));
-      renderPackages();
+      renderArticles();
     });
     return button;
   }));
   $("clear-group").hidden = !groupFilter;
   $("clear-group").textContent = groupFilter ? `#${groupFilter} ×` : "";
   renderGroups();
-  renderPackages();
+  renderArticles();
 }
 
 function render() {
-  $("checked").textContent = `${t("checked")} ${prettyDate(snapshot.checkedAt, true)} · CR`;
+  articles = shipmentArticles(snapshot.packages);
+  $("checked").textContent = `${t("checked")} · ${prettyDate(snapshot.checkedAt, true)} CR`;
   renderMetrics();
   renderFilters();
 }
@@ -268,7 +267,7 @@ async function refresh() {
   try {
     const data = await api("data", { headers: { Authorization: `Bearer ${currentSession}` } });
     if (token !== currentSession) return;
-    const changed = data.checkedAt !== snapshot?.checkedAt;
+    const changed = data.checkedAt !== snapshot?.checkedAt || JSON.stringify(data) !== JSON.stringify(snapshot);
     snapshot = data;
     showMessage("dashboard-message");
     if (changed) render();
@@ -318,7 +317,7 @@ $("language").addEventListener("click", () => {
 });
 $("lock").addEventListener("click", () => lock());
 $("reload").addEventListener("click", refresh);
-$("search").addEventListener("input", renderPackages);
+$("search").addEventListener("input", renderArticles);
 $("clear-group").addEventListener("click", () => {
   groupFilter = null;
   renderFilters();

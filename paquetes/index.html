@@ -6,10 +6,10 @@
   <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https://m.media-amazon.com; connect-src https://livinginacat-admin.sentient-proposal-comments.workers.dev; base-uri 'none'; form-action 'none'">
-  <title>Paquetes · Living in a Cat World</title>
+  <title>Seguimiento de artículos · Living in a Cat World</title>
   <link rel="icon" href="/assets/brand/robot-cat-48.png">
-  <link rel="stylesheet" href="/paquetes/overview.css">
-  <script src="/paquetes/overview.js" defer></script>
+  <link rel="stylesheet" href="/paquetes/overview.css?v=2">
+  <script type="module" src="/paquetes/overview.js?v=2"></script>
 </head>
 <body>
   <header class="top wrap">
@@ -27,7 +27,7 @@
     <section class="login" id="login" aria-labelledby="login-title">
       <div class="login-cover">
         <span class="eyebrow">ENTITY V2</span>
-        <h1 id="login-title" data-copy="title">Seguimiento de paquetes</h1>
+        <h1 id="login-title" data-copy="title">Seguimiento de artículos</h1>
         <div class="route" aria-label="Amazon, Speedy, Costa Rica">
           <span>Amazon</span><span>Speedy</span><span>Costa Rica</span>
         </div>
@@ -46,7 +46,7 @@
       <section class="hero" aria-labelledby="overview-title">
         <div class="hero-title">
           <span class="eyebrow">ENTITY V2</span>
-          <h1 id="overview-title" data-copy="title">Seguimiento de paquetes</h1>
+          <h1 id="overview-title" data-copy="title">Seguimiento de artículos</h1>
           <p id="checked" class="checked"></p>
         </div>
         <div class="metrics" id="metrics"></div>
@@ -59,17 +59,17 @@
         <div id="groups" class="groups"></div>
       </section>
 
-      <section class="section inventory" aria-labelledby="packages-title">
+      <section class="section inventory" aria-labelledby="articles-title">
         <div class="section-head">
-          <h2 id="packages-title" data-copy="packages">Paquetes</h2>
+          <h2 id="articles-title" data-copy="articles">Artículos</h2>
           <button type="button" class="quiet" id="reload" data-copy="refresh">Actualizar</button>
         </div>
         <div class="filters">
-          <div id="filters" class="tabs" role="group" aria-label="Filtrar paquetes"></div>
+          <div id="filters" class="tabs" role="group" aria-label="Filtrar artículos por estado de envío"></div>
           <label class="search">
             <span class="search-icon" aria-hidden="true"></span>
-            <span class="sr-only" data-copy="search">Buscar artículo o guía</span>
-            <input type="search" id="search" placeholder="Buscar artículo o guía">
+            <span class="sr-only" data-copy="search">Buscar artículo, guía o consolidado</span>
+            <input type="search" id="search" placeholder="Buscar artículo, guía o consolidado">
           </label>
         </div>
         <div class="result-info">
@@ -77,7 +77,7 @@
           <button type="button" class="tag" id="clear-group" hidden></button>
         </div>
         <p id="dashboard-message" role="status" class="message" hidden></p>
-        <div id="packages" class="package-grid"></div>
+        <div id="articles" class="article-grid"></div>
       </section>
     </div>
   </main>
