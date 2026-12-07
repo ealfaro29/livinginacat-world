@@ -242,6 +242,9 @@ function renderFilters() {
 }
 
 function render() {
+  if (groupFilter !== null && !snapshot.groups.some((group) => group.id === groupFilter)) {
+    groupFilter = null;
+  }
   articles = shipmentArticles(snapshot.packages);
   $("checked").textContent = `${t("checked")} · ${prettyDate(snapshot.checkedAt, true)} CR`;
   renderMetrics();
