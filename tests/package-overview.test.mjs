@@ -4,6 +4,39 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { digest, passwordHash } from "../backend/worker.mjs";
+import { matchingArticles, shipmentArticles } from "../public/paquetes/articles.js";
+
+test("article cards retain the individual shipments for split and mixed orders", () => {
+  const part = { asin: "B012345678", title: "Linear rail", localTitle: "Guía lineal", quantity: 1 };
+  const distinctPart = { ...part, asin: "B012345679" };
+  const shipments = [
+    { tracking: "TEST11", groupId: "11", stage: "transit", items: [part, distinctPart] },
+    { tracking: "TEST12", groupId: "12", stage: "miami", items: [
+      { ...part, quantity: 2, image: "/photo" }, part,
+    ] },
+    { tracking: null, groupId: null, stage: "waiting", items: [
+      { title: part.title, quantity: null },
+    ] },
+  ];
+  const articles = shipmentArticles(shipments);
+  assert.equal(articles.length, 3);
+  const [rail, variant, unidentified] = articles;
+  assert.equal(rail.image, "/photo");
+  assert.equal(rail.quantity, 4);
+  assert.deepEqual(rail.shipments.map(({ parcel, quantity }) => [parcel.tracking, quantity]),
+    [["TEST11", 1], ["TEST12", 3]]);
+  assert.equal(variant.shipments[0].parcel.tracking, "TEST11");
+  assert.equal(unidentified.quantity, null);
+
+  const find = (options) => matchingArticles(articles, { filter: "all", search: "", locale: "es-CR", ...options });
+  const [received] = find({ search: "guia lineal", groupId: "12", filter: "received" });
+  assert.equal(received.shipments.length, 2);
+  assert.deepEqual(received.visibleShipments.map(({ parcel }) => parcel.tracking), ["TEST12"]);
+  assert.deepEqual(find({ search: "TEST11" }).map(({ asin }) => asin), [part.asin, distinctPart.asin]);
+  assert.equal(find({ search: "TEST11", groupId: "12" }).length, 0);
+  assert.equal(find({ groupId: "12", filter: "pending" }).length, 0);
+  assert.equal(find({ filter: "waiting" }).length, 1);
+});
 
 test("package overview rejects public reads and keeps its session separate from owner access", async (t) => {
   const password = "package-test-fixture";
@@ -43,7 +76,10 @@ test("package overview rejects public reads and keeps its session separate from 
     groups: [{ id: "11", assigned: 1, maximum: 10, received: 0, assignable: true }],
     packages: [{
       tracking: "TEST123", groupId: "11", stage: "transit", prealert: true,
-      items: [{ title: "Test item", quantity: 1, image: "https://m.media-amazon.com/images/I/test+photo.jpg" }],
+      items: [
+        { asin: "B012345678", title: "Test item", quantity: 1, image: "https://m.media-amazon.com/images/I/test+photo.jpg" },
+        { title: "Legacy item", quantity: null },
+      ],
     }],
   };
   const publish = (body, bearer = ingest) => request(load, { method: "POST", body, bearer });
@@ -73,7 +109,9 @@ test("package overview rejects public reads and keeps its session separate from 
   assert.equal(authorized.status, 200);
   const [parcel] = (await authorized.json()).packages;
   assert.equal(parcel.tracking, "TEST123");
+  assert.equal(parcel.items[0].asin, fixture.packages[0].items[0].asin);
   assert.equal(parcel.items[0].image, fixture.packages[0].items[0].image);
+  assert.equal(parcel.items[1].asin, null);
   assert.equal((await request(data, { origin: site, bearer: token.replace(/.$/, (c) => c === "a" ? "b" : "a") })).status, 401);
   assert.equal((await request("/api/snapshot", { bearer: token })).status, 401);
   assert.equal((await publish(fixture, token)).status, 401);

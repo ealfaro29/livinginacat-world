@@ -52,7 +52,10 @@ export async function entityPackageOverview(privateDir, catalogPath) {
       return { imagesByAsin: {} };
     }),
   ]);
-  const checkedAt = state.lastReview.checkedAt;
+  const review = state.lastReview;
+  const checkedAt = review.status === "completed" ? review.checkedAt :
+    [review.amazonCheckedAt, review.speedyCheckedAt, review.lastCompletedReview].filter(Boolean).sort().at(-1) ??
+      review.checkedAt;
   const catalogItems = new Map(catalog.groups.flatMap((group) => group.items.map((item) => [item.id, item])));
   const groups = [state.group, state.additionalGroup, ...Object.values(state.consolidationPolicy.additionalGroups)]
     .filter(Boolean);
@@ -65,6 +68,7 @@ export async function entityPackageOverview(privateDir, catalogPath) {
       const observed = row.itemsObserved || Object.entries(row.quantitiesObserved || {})
         .map(([asin, quantity]) => ({ asin, quantity, title: catalogItems.get(asin)?.en || row.label }));
       const items = (observed.length ? observed : [{ title: row.label, quantity: null }]).map((item) => ({
+        asin: item.asin || null,
         title: item.title,
         localTitle: declared.get(item.asin) || catalogItems.get(item.asin)?.es || "",
         quantity: item.quantity,
