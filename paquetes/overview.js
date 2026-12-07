@@ -11,7 +11,7 @@ const copy = {
     passwordError: "La contraseña no coincide.", rate: "Esperá un minuto antes de volver a intentar.",
     unavailable: "El seguimiento no está disponible en este momento.", expired: "La sesión venció. Ingresá de nuevo.",
     checked: "Última revisión completa", all: "Todos", pending: "Pendientes", received: "En Speedy", waiting: "Sin guía",
-    fullyReceived: "Recibidos por completo",
+    fullyReceived: "Recibidos por Speedy",
     transit: "Rumbo a Miami", amazon_delivered: "Entregado por Amazon", miami: "Recibido en Miami",
     costa_rica: "En Costa Rica", delivered: "Entregado", speedyReceived: "Recibido por Speedy",
     open: "Con cupo", full: "Lleno", closed: "Sin cupo", assigned: "asignados", intake: "recibidos",
@@ -28,7 +28,7 @@ const copy = {
     passwordError: "That password is incorrect.", rate: "Wait one minute before trying again.",
     unavailable: "Package tracking is unavailable right now.", expired: "Your session expired. Sign in again.",
     checked: "Last full review", all: "All", pending: "Pending", received: "At Speedy", waiting: "Awaiting tracking",
-    fullyReceived: "Fully received",
+    fullyReceived: "Received by Speedy",
     transit: "In transit to Miami", amazon_delivered: "Delivered by Amazon", miami: "Received in Miami",
     costa_rica: "In Costa Rica", delivered: "Delivered", speedyReceived: "Received by Speedy",
     open: "Space available", full: "Full", closed: "No space", assigned: "assigned", intake: "received",
@@ -181,7 +181,8 @@ function shipmentRow({ parcel, quantity }, showQuantity) {
   row.append(header, element("span", "consolidation",
     parcel.groupId ? `${t("consolidate")} #${parcel.groupId}` : t("unassigned")));
   if (parcel.tracking) row.append(guideButton(parcel.tracking));
-  if (!parcel.groupId && parcel.prealert) row.append(element("span", "shipment-meta", t("prealert")));
+  const details = [parcel.carrier, !parcel.groupId && parcel.prealert ? t("prealert") : ""].filter(Boolean);
+  if (details.length) row.append(element("span", "shipment-meta", details.join(" · ")));
   if (parcel.estimate) {
     const estimate = element("time", "shipment-meta", `${t("eta")} · ${prettyDate(parcel.estimate)}`);
     estimate.dateTime = parcel.estimate;
