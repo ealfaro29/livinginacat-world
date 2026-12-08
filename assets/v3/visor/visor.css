@@ -92,7 +92,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #805322; outline-offs
 .embed .noscript { margin: .55rem .75rem; }
 
 @media (max-width: 375px) {
-  .views { gap: .05rem; }
-  .views button { padding-inline: .39rem; font-size: .78rem; }
+  .views { min-width: 0; flex-wrap: wrap; gap: .05rem; }
+  .views button { padding-inline: .25rem; font-size: .78rem; }
   .zoom button { min-width: 39px; }
 }
