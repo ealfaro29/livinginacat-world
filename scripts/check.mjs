@@ -90,6 +90,9 @@ for (const file of [
   "downloads/ft412-v2-rescate-placa-3.3mf",
   "downloads/ft412-v2-montaje-rescate.png",
   "assets/editions/v3-module.webp",
+  "assets/v3/visor/index.html",
+  "assets/v3/visor/ft412-v3.glb",
+  "assets/v3/visor/visor.js",
   "downloads/ft412-v3.3mf",
   "downloads/ft412-v3.step",
 ]) {

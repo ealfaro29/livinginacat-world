@@ -51,6 +51,7 @@ const publicAssets = [
   "assets/assembly",
   "assets/editions",
   "assets/v2/visor",
+  "assets/v3/visor",
   "assets/printed-parts.png",
   "assets/style.css",
   "assets/site.js",

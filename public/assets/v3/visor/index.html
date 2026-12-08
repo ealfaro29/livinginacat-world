@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" data-render="static">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f5">
+  <meta name="robots" content="noindex">
+  <title>FT412 V3 3D viewer · Living in a Cat World</title>
+  <link rel="icon" href="/assets/brand/robot-cat-48.png" type="image/png">
+  <link rel="stylesheet" href="./visor.css">
+  <script>
+    if (new URLSearchParams(location.search).get("embed") === "1") {
+      document.documentElement.classList.add("embed");
+    }
+  </script>
+</head>
+<body>
+  <main>
+    <header class="viewer-header">
+      <a id="back" href="/v2/v3/#viewer" target="_top" data-text="back">← Back to V3</a>
+      <h1 data-text="title">FT412 V3 3D viewer</h1>
+    </header>
+    <div class="workspace">
+      <div id="viewer">
+        <img id="poster" src="/assets/editions/v3-module.webp" alt="CAD view of the FT412 V3 rack with ten iPhones and the Sentient logo above the USB ports." width="1600" height="1200">
+        <p id="status" role="status" hidden></p>
+      </div>
+      <div id="toolbar" class="toolbar" hidden>
+        <div id="views" class="views" role="group" aria-label="Model views">
+          <button type="button" data-view="reset" data-text="perspective">Perspective</button>
+          <button type="button" data-view="top" data-text="top">Top</button>
+          <button type="button" data-view="panel" data-text="panel">USB panel</button>
+          <button type="button" data-view="exit" data-text="exit">Cable exit</button>
+        </div>
+        <div id="zoom" class="zoom" role="group" aria-label="Zoom">
+          <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+          <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+      <p id="gestures" hidden data-text="gestures">Drag or use the arrow keys to rotate. Pinch or scroll to zoom.</p>
+    </div>
+    <noscript><p class="noscript">Enable JavaScript to use the 3D viewer.</p></noscript>
+  </main>
+  <script type="module" src="./visor.js"></script>
+</body>
+</html>
