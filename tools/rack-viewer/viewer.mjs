@@ -21,6 +21,7 @@ const strings = {
     panel: "USB panel",
     exit: "Cable exit",
     gestures: "Drag or use the arrow keys to rotate. Pinch or scroll to zoom.",
+    openBay: "Rear cover removed. Teal shows USB-B and beige shows the two power leads.",
     poster: "CAD view of the FT412 V3 rack with ten iPhones and the Sentient logo above the USB ports.",
     views: "Model views",
     zoom: "Zoom",
@@ -37,6 +38,7 @@ const strings = {
     panel: "Panel USB",
     exit: "Pasacables",
     gestures: "Arrastrá o usá las flechas para girar. Pellizcá o usá la rueda para acercar.",
+    openBay: "Vista con la tapa retirada. El USB-B se muestra en verde azulado y las dos alimentaciones en beige.",
     poster: "Vista CAD del rack FT412 V3 con diez iPhones y el logo de Sentient encima de los puertos USB.",
     views: "Vistas del modelo",
     zoom: "Acercamiento",
@@ -135,7 +137,10 @@ async function createViewer() {
       pmrem.dispose();
     }
 
-    model = (await new GLTFLoader().loadAsync(new URL("./ft412-v3.glb", import.meta.url).href)).scene;
+    model = (await new GLTFLoader().loadAsync(new URL("./ft412-v3.glb?rev=r05", import.meta.url).href)).scene;
+    const rearCover = model.getObjectByName("RearBayCover");
+    const rearWiring = model.getObjectByName("RearBayWiring");
+    if (!rearCover || !rearWiring) throw new Error("Rear bay geometry unavailable");
     const bounds = new THREE.Box3().setFromObject(model);
     if (disposed || bounds.isEmpty()) throw new Error("Model unavailable");
     const center = bounds.getCenter(new THREE.Vector3());
@@ -145,10 +150,10 @@ async function createViewer() {
     camera.far = radius * 10;
 
     const directions = {
-      reset: new THREE.Vector3(1, 1.62, -.77),
+      reset: new THREE.Vector3(1, 1.45, .72),
       top: new THREE.Vector3(.001, 1, 0),
       panel: new THREE.Vector3(1, 1.1, .45),
-      exit: new THREE.Vector3(.24, .22, 1),
+      exit: new THREE.Vector3(.34, 1.44, 1),
     };
     const corners = [];
     for (const x of [bounds.min.x, bounds.max.x]) {
@@ -184,6 +189,10 @@ async function createViewer() {
     }
 
     function setView(name) {
+      const open = name === "exit";
+      rearCover.visible = !open;
+      rearWiring.visible = open;
+      byId("gestures").textContent = open ? strings.openBay : strings.gestures;
       controls.target.copy(center);
       camera.position.copy(center).addScaledVector(directions[name], radius * 3.2 / directions[name].length());
       camera.zoom = 1;
@@ -197,7 +206,7 @@ async function createViewer() {
       controls.update();
     }
 
-    setView("reset");
+    setView(params.get("view") === "exit" ? "exit" : "reset");
     controls.addEventListener("change", draw);
     observer = new ResizeObserver(resize);
     observer.observe(viewport);
