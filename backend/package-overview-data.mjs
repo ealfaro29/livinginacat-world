@@ -4,9 +4,9 @@ import path from "node:path";
 const read = async (filename) => JSON.parse(await fs.readFile(filename, "utf8"));
 
 function stage(row) {
-  const status = row.speedy?.receiptStatusText?.toLowerCase();
+  const status = row.speedy?.receiptStatusText?.trim().toLowerCase();
   if (status === "entregado") return "delivered";
-  if (status === "en costa rica") return "costa_rica";
+  if (status === "costa rica" || status === "en costa rica") return "costa_rica";
   if (row.speedy?.receipt === "speedy_received") return "miami";
   if (row.amazonStage === "delivered_by_amazon") return "amazon_delivered";
   return row.tracking ? "transit" : "waiting";
@@ -80,7 +80,8 @@ export async function entityPackageOverview(privateDir, catalogPath) {
         tracking: row.tracking, carrier: row.carrier, stage: currentStage,
         groupId: row.speedy?.groupMembershipVerified && confirmedIds.has(groupId) ? groupId : null,
         estimate: ["waiting", "transit"].includes(currentStage) ? estimatedDate(row) : null,
-        checkedAt: row.checkedAt ?? checkedAt, prealert: row.speedy?.exactPrealertCount === 1,
+        checkedAt: row.speedy?.receiptStatusCheckedAt ?? row.checkedAt ?? checkedAt,
+        prealert: row.speedy?.exactPrealertCount === 1,
         items,
       };
     });

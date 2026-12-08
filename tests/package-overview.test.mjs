@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { digest, passwordHash } from "../backend/worker.mjs";
+import { entityPackageOverview } from "../backend/package-overview-data.mjs";
 import { matchingArticles, shipmentArticles } from "../public/paquetes/articles.js";
 
 test("article cards retain the individual shipments for split and mixed orders", () => {
@@ -57,6 +59,37 @@ test("article filters separate Miami intake, readiness in Costa Rica and final d
   assert.deepEqual(visibleGuides("costa_rica", "11"), ["TEST-READY"]);
   assert.deepEqual(visibleGuides("delivered"), ["TEST-DELIVERED"]);
   assert.deepEqual(visibleGuides("delivered", "11"), []);
+});
+
+test("the package snapshot uses Speedy's current Costa Rica status for a previously received guide", async (t) => {
+  const directory = await mkdtemp(path.join(tmpdir(), "package-overview-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const checkedAt = "2026-12-06T08:00:00.000Z";
+  const receiptStatusCheckedAt = "2026-12-08T12:00:00.000Z";
+  const statusByGuide = {
+    TESTMIAMI: "Recibido", TESTCR: "Costa Rica", TESTENCR: " En Costa Rica ", TESTDELIVERED: "Entregado",
+  };
+  const tracker = {
+    lastReview: { status: "completed", checkedAt },
+    group: { reference: "11", verifiedMembers: Object.keys(statusByGuide), maximumPackages: 10 },
+    consolidationPolicy: { additionalGroups: {} },
+    packages: Object.entries(statusByGuide).map(([tracking, receiptStatusText]) => ({
+      tracking, checkedAt, nextAction: "closed", label: "Test item",
+      speedy: { receipt: "speedy_received", groupId: "11", groupMembershipVerified: true,
+        receiptStatusText, receiptStatusCheckedAt },
+    })),
+  };
+  const catalog = path.join(directory, "catalog.json");
+  await Promise.all([
+    writeFile(catalog, JSON.stringify({ groups: [] })),
+    writeFile(path.join(directory, "entity-v2-amazon-speedy-state.json"), JSON.stringify(tracker)),
+  ]);
+
+  const snapshot = await entityPackageOverview(directory, catalog);
+  assert.deepEqual(snapshot.packages.map(({ stage }) => stage), ["miami", "costa_rica", "costa_rica", "delivered"]);
+  assert.ok(snapshot.packages.every((parcel) => parcel.checkedAt === receiptStatusCheckedAt));
+  assert.equal(snapshot.groups[0].received, 4);
+  assert.equal(snapshot.checkedAt, checkedAt);
 });
 
 test("package overview rejects public reads and keeps its session separate from owner access", async (t) => {
