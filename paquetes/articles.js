@@ -38,14 +38,18 @@ export function shipmentArticles(packages) {
   }));
 }
 
+export function matchesShipmentStage(stage, filter) {
+  if (filter === "pending") return !receivedStages.has(stage);
+  if (filter === "received") return receivedStages.has(stage);
+  return filter === "all" || filter === stage;
+}
+
 export function matchingArticles(articles, { search, filter, groupId, locale }) {
   const query = simplify(search.trim());
   return articles.flatMap((article) => {
     const productMatch = !query || simplify([article.title, article.localTitle, article.asin].join(" ")).includes(query);
     const visibleShipments = article.shipments.filter(({ parcel }) => {
-      const received = receivedStages.has(parcel.stage);
-      const matchesStage = filter === "all" || (filter === "pending" && !received) ||
-        (filter === "received" && received) || filter === parcel.stage;
+      const matchesStage = matchesShipmentStage(parcel.stage, filter);
       const matchesSearch = productMatch ||
         simplify([parcel.tracking, parcel.groupId && `#${parcel.groupId}`, parcel.carrier].join(" ")).includes(query);
       return matchesStage && matchesSearch && (!groupId || parcel.groupId === groupId);

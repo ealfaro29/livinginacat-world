@@ -1,4 +1,12 @@
-import { matchingArticles, receivedStages, shipmentArticles } from "./articles.js";
+import { matchesShipmentStage, matchingArticles, shipmentArticles } from "./articles.js?v=2";
+
+const statusLabels = {
+  pending: "pending",
+  miami: "miamiItems",
+  costa_rica: "costaRicaItems",
+  delivered: "deliveredItems",
+};
+const filterLabels = { all: "all", ...statusLabels, waiting: "waiting" };
 
 const service = "https://livinginacat-admin.sentient-proposal-comments.workers.dev/api/package-overview";
 const $ = (id) => document.getElementById(id);
@@ -10,11 +18,14 @@ const copy = {
     filterLabel: "Filtrar artículos por estado de envío",
     passwordError: "La contraseña no coincide.", rate: "Esperá un minuto antes de volver a intentar.",
     unavailable: "El seguimiento no está disponible en este momento.", expired: "La sesión venció. Ingresá de nuevo.",
-    checked: "Última revisión completa", all: "Todos", pending: "Pendientes", received: "En Speedy", waiting: "Sin guía",
-    fullyReceived: "Recibidos por Speedy",
+    checked: "Última revisión completa", all: "Todos", pending: "Pendientes", waiting: "Sin guía",
+    miamiItems: "Recibidos en Miami", costaRicaItems: "Listos para enviar", deliveredItems: "Entregados",
+    costaRicaContext: "En Costa Rica",
+    statusNote: "Un artículo puede aparecer en varios estados si llega en distintos envíos.",
     transit: "Rumbo a Miami", amazon_delivered: "Entregado por Amazon", miami: "Recibido en Miami",
-    costa_rica: "En Costa Rica", delivered: "Entregado", speedyReceived: "Recibido por Speedy",
-    open: "Con cupo", full: "Lleno", closed: "Sin cupo", assigned: "asignados", intake: "recibidos",
+    costa_rica: "Listo para enviar · Costa Rica", delivered: "Entregado por Speedy",
+    speedyReceived: "Ingreso confirmado por Speedy",
+    open: "Con cupo", full: "Lleno", closed: "Sin cupo", assigned: "asignados", intake: "con ingreso confirmado",
     consolidate: "Consolidado", unassigned: "Sin consolidar", prealert: "Prealerta registrada",
     eta: "Llegada estimada", item: "artículo", items: "artículos", unit: "unidad", units: "unidades",
     shipment: "envío", shipments: "envíos", of: "de", noPhoto: "Foto sin confirmar",
@@ -27,11 +38,14 @@ const copy = {
     filterLabel: "Filter items by shipment status",
     passwordError: "That password is incorrect.", rate: "Wait one minute before trying again.",
     unavailable: "Package tracking is unavailable right now.", expired: "Your session expired. Sign in again.",
-    checked: "Last full review", all: "All", pending: "Pending", received: "At Speedy", waiting: "Awaiting tracking",
-    fullyReceived: "Received by Speedy",
+    checked: "Last full review", all: "All", pending: "Pending", waiting: "Awaiting tracking",
+    miamiItems: "Received in Miami", costaRicaItems: "Ready for delivery", deliveredItems: "Delivered",
+    costaRicaContext: "In Costa Rica",
+    statusNote: "An item can appear in multiple statuses when it arrives in separate shipments.",
     transit: "In transit to Miami", amazon_delivered: "Delivered by Amazon", miami: "Received in Miami",
-    costa_rica: "In Costa Rica", delivered: "Delivered", speedyReceived: "Received by Speedy",
-    open: "Space available", full: "Full", closed: "No space", assigned: "assigned", intake: "received",
+    costa_rica: "Ready for delivery · Costa Rica", delivered: "Delivered by Speedy",
+    speedyReceived: "Intake confirmed by Speedy",
+    open: "Space available", full: "Full", closed: "No space", assigned: "assigned", intake: "with confirmed intake",
     consolidate: "Consolidation", unassigned: "Unassigned", prealert: "Pre-alert on file",
     eta: "Estimated arrival", item: "item", items: "items", unit: "unit", units: "units",
     shipment: "shipment", shipments: "shipments", of: "of", noPhoto: "Photo unavailable",
@@ -103,6 +117,7 @@ function lock(reason) {
   filter = "all";
   for (const id of ["articles", "groups", "metrics"]) $(id).replaceChildren();
   $("search").value = "";
+  $("metric-note").hidden = true;
   $("overview").hidden = true;
   $("lock").hidden = true;
   $("login").hidden = false;
@@ -111,18 +126,19 @@ function lock(reason) {
 }
 
 function renderMetrics() {
-  const received = articles.filter((article) =>
-    article.shipments.every(({ parcel }) => receivedStages.has(parcel.stage))).length;
-  const metrics = [
-    [articles.length, "articles"],
-    [articles.length - received, "pending"],
-    [received, "fullyReceived"],
-  ];
-  $("metrics").replaceChildren(...metrics.map(([count, label]) => {
-    const card = element("div", "metric");
+  const statusCounts = Object.entries(statusLabels).map(([status, label]) => ({
+    status, label,
+    count: articles.filter(({ shipments }) =>
+      shipments.some(({ parcel }) => matchesShipmentStage(parcel.stage, status))).length,
+  }));
+  const counts = [{ status: "all", label: "articles", count: articles.length }, ...statusCounts];
+  $("metrics").replaceChildren(...counts.map(({ status, label, count }) => {
+    const card = element("div", `metric ${status}`);
     card.append(element("strong", "", String(count)), element("span", "", t(label)));
+    if (status === "costa_rica") card.append(element("small", "", t("costaRicaContext")));
     return card;
   }));
+  $("metric-note").hidden = statusCounts.reduce((total, { count }) => total + count, 0) <= articles.length;
 }
 
 function renderGroups() {
@@ -224,8 +240,8 @@ function renderArticles() {
 }
 
 function renderFilters() {
-  $("filters").replaceChildren(...["all", "pending", "received", "waiting"].map((name) => {
-    const button = element("button", "tab", t(name));
+  $("filters").replaceChildren(...Object.entries(filterLabels).map(([name, label]) => {
+    const button = element("button", "tab", t(label));
     button.type = "button";
     button.setAttribute("aria-pressed", String(filter === name));
     button.addEventListener("click", () => {
