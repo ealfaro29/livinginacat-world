@@ -144,7 +144,7 @@ for (const lang of ["en", "es"]) {
         edition === "v1"
           ? "/assets/editions/v1-corexy.webp"
           : edition === "v2/v3"
-            ? "/assets/editions/v3-module.webp?rev=r07"
+            ? "/assets/editions/v3-module.webp?rev=r06-horizontal"
             : "/assets/editions/v2-console.webp",
     });
   }
