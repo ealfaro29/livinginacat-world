@@ -78,6 +78,10 @@ for (const file of [
   "v2/index.html",
   "es/v1/index.html",
   "es/v2/index.html",
+  "v2/v3/index.html",
+  "es/v2/v3/index.html",
+  "v3/index.html",
+  "es/v3/index.html",
   "documentation/assembly/index.html",
   "assets/v2/visor/index.html",
   "assets/v2/visor/consola.glb",
@@ -85,6 +89,9 @@ for (const file of [
   "downloads/ft412-v2-completa.3mf",
   "downloads/ft412-v2-rescate-placa-3.3mf",
   "downloads/ft412-v2-montaje-rescate.png",
+  "assets/editions/v3-module.webp",
+  "downloads/ft412-v3.3mf",
+  "downloads/ft412-v3.step",
 ]) {
   if (!paths.has(file))
     errors.push(`Missing required edition resource: ${file}`);

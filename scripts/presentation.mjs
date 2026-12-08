@@ -1,4 +1,5 @@
 import { esc } from "./lib.mjs";
+import { v3ModuleSection } from "./v3.mjs";
 
 const v1Name = "Alfonsito";
 export const v1Label = `V1 · ${v1Name}`;
@@ -8,6 +9,7 @@ const words = {
     home: "Overview",
     v1: v1Label,
     v2: "V2 · Console",
+    v3: "V3 · Module",
     guide: "Assembly guide",
     files: "Documentation",
     skip: "Skip to content",
@@ -19,6 +21,7 @@ const words = {
     home: "Inicio",
     v1: v1Label,
     v2: "V2 · Consola",
+    v3: "V3 · Módulo",
     guide: "Guía de montaje",
     files: "Documentación",
     skip: "Ir al contenido",
@@ -54,19 +57,22 @@ export function shell({
   const publicUrl = url ?? route(lang, page);
   const alternate =
     other ??
-    (["home", "v1", "v2"].includes(page)
+    (["home", "v1", "v2", "v2/v3"].includes(page)
       ? route(lang === "es" ? "en" : "es", page)
       : null);
   const nav = [
     ["home", w.home],
     ["v1", w.v1],
     ["v2", w.v2],
+    ["v2/v3", w.v3],
   ];
-  const returnHome = page === "home" ? "" : `<div class="wrap return-row"><a class="return-home" data-landing href="${route(lang)}">← ${t(lang, "Back to home", "Volver al inicio")}</a></div>`;
+  const returnHome = page === "v2/v3"
+    ? `<div class="wrap return-row"><a class="return-home" href="${route(lang, "v2")}">← ${t(lang, "Back to V2", "Volver a la V2")}</a></div>`
+    : page === "home" ? "" : `<div class="wrap return-row"><a class="return-home" data-landing href="${route(lang)}">← ${t(lang, "Back to home", "Volver al inicio")}</a></div>`;
   const brand = `<img width="36" height="36" src="/assets/brand/robot-cat-48.png" alt=""><span>living in a cat world</span>`;
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · ${esc(site.name)}</title><meta name="description" content="${esc(description)}"><meta name="theme-color" content="#faf9f5"><link rel="canonical" href="${site.url + publicUrl}">${alternate ? `<link rel="alternate" hreflang="${lang}" href="${site.url + publicUrl}"><link rel="alternate" hreflang="${lang === "es" ? "en" : "es"}" href="${site.url + alternate}">` : ""}${noindex ? '<meta name="robots" content="noindex,follow">' : ""}<meta property="og:type" content="website"><meta property="og:site_name" content="living in a cat world"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${site.url + publicUrl}"><meta property="og:image" content="${site.url + (social ?? versionImage.v2)}"><meta name="twitter:card" content="summary_large_image"><link rel="icon" type="image/png" href="/assets/brand/robot-cat-48.png"><link rel="stylesheet" href="${assets.css}"><script src="${assets.js}" defer></script></head>
 <body><a class="skip" href="#main">${w.skip}</a><header class="mast"><div class="wrap mast-inner"><a class="wordmark" href="${route(lang)}">${brand}</a><nav class="primary" aria-label="${t(lang, "Main navigation", "Navegación principal")}">${nav.map(([p, label]) => `<a href="${route(lang, p)}"${page === p ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav><div class="mast-tools"><a class="manual-link" href="/documentation/assembly/?home=${lang}">${w.guide}</a>${alternate ? `<a class="lang" href="${alternate}" hreflang="${lang === "es" ? "en" : "es"}" aria-label="${w.lang}">${lang === "es" ? "EN" : "ES"}</a>` : ""}</div></div></header>
-<main id="main">${returnHome}${body}</main><footer class="foot"><div class="wrap foot-inner"><div><a class="foot-brand" href="${route(lang)}">living in a cat world</a><p>${w.footer}</p></div><nav aria-label="${t(lang, "Resources", "Recursos")}"><a href="${route(lang, "v1")}">${w.v1}</a><a href="${route(lang, "v2")}">V2</a><a href="${route(lang, "documentation")}">${w.files}</a><a href="/documentation/attribution/">${w.license}</a></nav></div></footer></body></html>`;
+<main id="main">${returnHome}${body}</main><footer class="foot"><div class="wrap foot-inner"><div><a class="foot-brand" href="${route(lang)}">living in a cat world</a><p>${w.footer}</p></div><nav aria-label="${t(lang, "Resources", "Recursos")}"><a href="${route(lang, "v1")}">${w.v1}</a><a href="${route(lang, "v2")}">V2</a><a href="${route(lang, "v2/v3")}">${w.v3}</a><a href="${route(lang, "documentation")}">${w.files}</a><a href="/documentation/attribution/">${w.license}</a></nav></div></footer></body></html>`;
 }
 function link(href, label, secondary = false, download = false) {
   return `<a class="button${secondary ? " quiet" : ""}" href="${esc(href)}"${download ? " download" : ""}>${esc(label)}</a>`;
@@ -124,7 +130,7 @@ export function homePage(lang) {
   <div class="edition-top"><span class="edition-id">V2</span><span>${tr("Print files available", "Archivos de impresión disponibles")}</span></div>
   <h3><a href="${route(lang, "v2")}">${tr("The integrated console", "La consola integrada")}</a></h3>
   <p>${tr("The printed chassis houses the camera, phone and electronics. The complete print project includes a reinforced rear shell, with a separate repair for the first revision.", "El chasis impreso reúne la cámara, el teléfono y la electrónica. El proyecto completo incluye la carcasa trasera reforzada y ofrece una reparación para la primera revisión.")}</p>
-  <div class="row-links"><a href="${route(lang, "v2")}#print">${tr("3D print files", "Archivos de impresión 3D")}</a><a href="${route(lang, "v2")}#viewer">${tr("3D viewer", "Visor 3D")}</a><a href="${route(lang, "v2")}#budget">${tr("Parts & budget", "Piezas y presupuesto")}</a><a href="${route(lang, "v2")}#fasteners">${tr("Fastener guide", "Guía de tornillería")}</a></div>
+  <div class="row-links"><a href="${route(lang, "v2")}#print">${tr("3D print files", "Archivos de impresión 3D")}</a><a href="${route(lang, "v2")}#viewer">${tr("3D viewer", "Visor 3D")}</a><a href="${route(lang, "v2")}#budget">${tr("Parts & budget", "Piezas y presupuesto")}</a><a href="${route(lang, "v2")}#fasteners">${tr("Fastener guide", "Guía de tornillería")}</a><a href="${route(lang, "v2/v3")}">${words[lang].v3}</a></div>
 </article></div></section></div>`;
 }
 function entitySection(lang) {
@@ -228,10 +234,11 @@ function v2Budget(lang, { estimate, groups }) {
 }
 export function v2Page(lang, catalog) {
   const tr = (a, b) => t(lang, a, b);
-  return `<div class="wrap">${navCrumb(lang, tr("V2 · Console", "V2 · Consola"))}<section class="v2-intro"><div><p class="kicker">V2 <span>/</span> ${tr("Design in development", "Diseño en desarrollo")}</p><h1>${tr("The integrated", "La consola")} <em>${tr("console.", "integrada.")}</em></h1><p class="lead">${tr("The printed chassis replaces the aluminum frame. The electronics sit underneath the phone, with the display and power switch at the front.", "El chasis impreso reemplaza los perfiles de aluminio. La electrónica queda debajo del teléfono, con la pantalla y el interruptor al frente.")}</p><div class="row-links"><a href="#print">${tr("3D print files", "Archivos de impresión 3D")}</a><a href="#budget">${tr("Parts & budget", "Piezas y presupuesto")}</a><a href="#viewer">${tr("3D viewer", "Visor 3D")}</a></div></div><dl class="dimension"><dt>${tr("Exterior at nominal camera height", "Exterior a la altura nominal de cámara")}</dt><dd>196 × 302 × 231 <small>mm</small></dd><dt>${tr("Width × depth × height", "Ancho × fondo × alto")}</dt></dl></section>
+  return `<div class="wrap">${navCrumb(lang, tr("V2 · Console", "V2 · Consola"))}<section class="v2-intro"><div><p class="kicker">V2 <span>/</span> ${tr("Design in development", "Diseño en desarrollo")}</p><h1>${tr("The integrated", "La consola")} <em>${tr("console.", "integrada.")}</em></h1><p class="lead">${tr("The printed chassis replaces the aluminum frame. The electronics sit underneath the phone, with the display and power switch at the front.", "El chasis impreso reemplaza los perfiles de aluminio. La electrónica queda debajo del teléfono, con la pantalla y el interruptor al frente.")}</p><div class="row-links"><a href="#print">${tr("3D print files", "Archivos de impresión 3D")}</a><a href="#budget">${tr("Parts & budget", "Piezas y presupuesto")}</a><a href="#viewer">${tr("3D viewer", "Visor 3D")}</a><a href="#v3-module-heading">${words[lang].v3}</a></div></div><dl class="dimension"><dt>${tr("Exterior at nominal camera height", "Exterior a la altura nominal de cámara")}</dt><dd>196 × 302 × 231 <small>mm</small></dd><dt>${tr("Width × depth × height", "Ancho × fondo × alto")}</dt></dl></section>
 <section id="viewer" class="viewer-section" aria-labelledby="viewer-title"><div class="viewer-title"><div><h2 id="viewer-title">${tr("Explore the model", "Explorá el modelo")}</h2><p>${tr("Rotate the assembly, move the carriage and inspect the two screw families. Viewer controls are in Spanish.", "Girá el conjunto, mové el carro y revisá las dos familias de tornillos.")}</p></div><a class="text-action" href="${viewer}?home=${lang}">${tr("Open full viewer", "Abrir visor completo")}</a></div>
 <div class="viewer-box" data-viewer-box data-src="${viewer}?embed=1" data-title="${tr("Interactive FT412 V2 CAD viewer", "Visor CAD interactivo FT412 V2")}"><div class="viewer-poster">${image("v2", models[lang].v2.alt, true)}<a class="button load-model" href="${viewer}?home=${lang}" data-load>${tr("Load interactive 3D", "Cargar modelo 3D")}</a></div></div></section>
 <div class="spec-strip"><div><b>100 mm</b><span>${tr("Glass to lens at nominal setting", "Del vidrio al lente a la altura nominal")}</span></div><div><b>${tr("106.1 × 206.1", "106,1 × 206,1")} mm</b><span>${tr("Usable XY travel with 2 mm at each end", "Recorrido XY con 2 mm de reserva en cada extremo")}</span></div><div><b>${tr("1.4", "1,4")} mm</b><span>${tr("Minimum modeled belt-to-screw clearance", "Separación mínima en CAD entre correa y tornillo")}</span></div></div>
+${v3ModuleSection(lang)}
 ${v2Budget(lang, catalog)}
 <section id="fasteners" class="section"><div class="section-head"><h2>${tr("One hex key for the M3 screws", "Una llave para los tornillos M3")}</h2><p>${tr("Both M3 × 8 screws take a 2 mm hex key. The head shape follows the surface the screw bears against.", "Los dos M3 × 8 se aprietan con una llave Allen de 2 mm. La forma de la cabeza depende de la superficie donde apoya.")}</p></div><div class="fastener-layout"><figure><a href="/assets/v2/visor/herrajes.webp"><img loading="lazy" src="/assets/v2/visor/herrajes.webp" width="1575" height="762" alt="${tr("Section drawing of the countersunk plastic joint and the button-head screw recessed in the steel rail.", "Secciones del avellanado en el plástico y del tornillo de botón dentro del riel de acero.")}"></a></figure><dl class="fasteners"><div><dt>16</dt><dd><strong>${tr("Countersunk M3 × 8", "M3 × 8 avellanados")}</strong><span>#7213 · ${tr("Printed joints and the front of motor B", "Uniones impresas y los dos puntos delanteros del motor B")}</span></dd></div><div><dt>58</dt><dd><strong>${tr("Button-head M3 × 8", "M3 × 8 de botón")}</strong><span>#7219 · ${tr("Rails, carriages, motors and mounts", "Rieles, patines, motores y soportes")}</span></dd></div><div><dt>54</dt><dd><strong>${tr("Square M3 nuts", "Tuercas cuadradas M3")}</strong><span>${tr("Slide sideways into printed pockets", "Entran por el costado de la pieza impresa")}</span></dd></div></dl></div><p class="spec-note">${tr("The display keeps four M2.5 screws. The idler shafts, camera and switch retain their own fittings.", "La pantalla conserva cuatro tornillos M2,5. Los ejes de las poleas, la cámara y el interruptor conservan sus fijaciones propias.")}</p></section>
 <section id="print" class="section closing">

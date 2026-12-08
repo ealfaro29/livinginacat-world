@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { rootPath, readJSON, csv, esc } from "./lib.mjs";
 import { shoppingPlanner } from "./shopping-planner.mjs";
 import { publishedGuides, guideUrl, renderGuidePage } from "./guides.mjs";
+import { v3Page } from "./v3.mjs";
 import {
   shell,
   homePage,
@@ -59,6 +60,8 @@ const publicAssets = [
   "downloads/ft412-cradle-rev01",
   "downloads/ft412-cradle-rev01.zip",
   "downloads/ft412-v2-tanda-01.zip",
+  "downloads/ft412-v3.3mf",
+  "downloads/ft412-v3.step",
   "downloads/ft412-coupler-rev01",
   "downloads/ft412-coupler-rev01.zip",
   "downloads/ft412-control-module-designer.html",
@@ -90,11 +93,13 @@ const titles = {
     "FT412 · A robot that uses an iPhone",
     v1Label,
     "V2 · Integrated console",
+    "V3 · iPhone module for V2",
   ],
   es: [
     "FT412 · Un robot que usa un iPhone",
     v1Label,
     "V2 · Consola integrada",
+    "V3 · Módulo de iPhones para la V2",
   ],
 };
 const descriptions = {
@@ -102,23 +107,27 @@ const descriptions = {
     "Meet Alfonsito, the FT412 iPhone robot powered by Entity, and explore the print files and CAD model for the V2 console.",
     "See how Entity operates the Alfonsito iPhone robot, study the illustrated assembly guide and explore the V1 parts list.",
     "Explore the FT412 V2 in 3D and download the nine-plate Bambu project, reinforced rear shell and original shell repair.",
+    "Meet the FT412 V3, the ten-iPhone module that runs tasks autonomously under the command of V2. See the design and download its print files.",
   ],
   es: [
     "Conocé a Alfonsito, el robot FT412 que usa un iPhone con Entity, y explorá los archivos de impresión y el modelo CAD de la consola V2.",
     "Mirá cómo Entity opera a Alfonsito y consultá el manual ilustrado y la lista de piezas de la V1.",
     "Explorá la V2 en 3D y descargá el proyecto Bambu de nueve placas con la carcasa reforzada y la reparación para la carcasa original.",
+    "Conocé la V3 de FT412, el módulo de diez iPhones que ejecuta tareas de forma autónoma bajo el mando de la V2. Explorá el diseño y descargá sus archivos de impresión.",
   ],
 };
 
 const groupNames = new Map(catalog.groups.map((g) => [g.id, g.name]));
 for (const lang of ["en", "es"]) {
-  for (const [index, edition] of ["home", "v1", "v2"].entries()) {
+  for (const [index, edition] of ["home", "v1", "v2", "v2/v3"].entries()) {
     const body =
       edition === "home"
         ? homePage(lang)
         : edition === "v1"
           ? v1Page(lang, catalog, hardware)
-          : v2Page(lang, v2Catalog);
+          : edition === "v2"
+            ? v2Page(lang, v2Catalog)
+            : v3Page(lang);
     await page(route(lang, edition), {
       title: titles[lang][index],
       description: descriptions[lang][index],
@@ -128,7 +137,9 @@ for (const lang of ["en", "es"]) {
       social:
         edition === "v1"
           ? "/assets/editions/v1-corexy.webp"
-          : "/assets/editions/v2-console.webp",
+          : edition === "v2/v3"
+            ? "/assets/editions/v3-module.webp"
+            : "/assets/editions/v2-console.webp",
     });
   }
   const plannerTitle = lang === "es" ? "Lista de compras de la V2" : "V2 shopping list";
@@ -316,13 +327,16 @@ const listMD = [
 await write("downloads/shopping-list.md", listMD);
 await write("downloads/guides/shopping-list.md", listMD);
 
-async function redirect(from, to, label, privateEntry = false) {
+async function redirect(from, to, label, privateEntry = false, lang = "en") {
   const canonical = to.startsWith("https://") ? to : site.url + to;
   const target = esc(to);
   await write(
     fileFor(from),
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,${privateEntry ? "nofollow" : "follow"}"><meta http-equiv="refresh" content="0;url=${target}"><link rel="canonical" href="${esc(canonical)}"><link rel="stylesheet" href="${assets.css}"><title>${esc(label)} · ${esc(site.name)}</title></head><body><main class="wrap utility"><p class="crumb">living in a cat world</p><h1>${esc(label)}</h1><p><a href="${target}">Continue →</a></p></main></body></html>`,
+    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,${privateEntry ? "nofollow" : "follow"}"><meta http-equiv="refresh" content="0;url=${target}"><link rel="canonical" href="${esc(canonical)}"><link rel="stylesheet" href="${assets.css}"><title>${esc(label)} · ${esc(site.name)}</title></head><body><main class="wrap utility"><p class="crumb">living in a cat world</p><h1>${esc(label)}</h1><p><a href="${target}">${lang === "es" ? "Continuar" : "Continue"} →</a></p></main></body></html>`,
   );
+}
+for (const lang of ["en", "es"]) {
+  await redirect(route(lang, "v3"), route(lang, "v2/v3"), titles[lang][3], false, lang);
 }
 for (const source of [
   "/purchases/",
@@ -373,7 +387,7 @@ await write(
 );
 await write(
   "feed.xml",
-  `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${esc(site.name)}</title><link>${site.url}</link><description>${esc(site.description)}</description><language>en</language>${["v1", "v2"].map((ed, i) => `<item><title>${esc(titles.en[i + 1])}</title><link>${site.url}/${ed}/</link><guid>${site.url}/${ed}/</guid><description>${esc(descriptions.en[i + 1])}</description></item>`).join("")}</channel></rss>\n`,
+  `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${esc(site.name)}</title><link>${site.url}</link><description>${esc(site.description)}</description><language>en</language>${["v1", "v2", "v2/v3"].map((ed, i) => `<item><title>${esc(titles.en[i + 1])}</title><link>${site.url}/${ed}/</link><guid>${site.url}/${ed}/</guid><description>${esc(descriptions.en[i + 1])}</description></item>`).join("")}</channel></rss>\n`,
 );
 console.log(
   `Built ${urls.size} edition, documentation and design pages. V1 covers ${catalog.items.length} catalog entries.`,
