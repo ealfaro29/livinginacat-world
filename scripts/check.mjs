@@ -97,6 +97,9 @@ for (const file of [
   "downloads/ft412-v3.step",
   "downloads/ft412-v3-r06.3mf",
   "downloads/ft412-v3-r06.step",
+  "downloads/ft412-v3-r07.3mf",
+  "downloads/ft412-v3-r07-stl.zip",
+  "downloads/ft412-v3-r07-sentient-stl.zip",
 ]) {
   if (!paths.has(file))
     errors.push(`Missing required edition resource: ${file}`);

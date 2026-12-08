@@ -1,4 +1,4 @@
-const rendering = "/assets/editions/v3-module.webp?rev=r06";
+const rendering = "/assets/editions/v3-module.webp?rev=r07";
 const viewer = "/assets/v3/visor/";
 
 const copy = {
@@ -16,18 +16,19 @@ const copy = {
     viewerTitle: "Visor 3D interactivo de la FT412 V3",
     loadViewer: "Cargar modelo 3D",
     openViewer: "Abrir visor completo",
-    alt: "Vista CAD de la V3 con diez iPhone conectados y el logo completo de Sentient grabado en la tapa continua.",
+    alt: "Vista CAD de la V3 compacta con diez iPhone conectados y los insertos contrastantes del logo completo de Sentient.",
     hardware: "Un puerto por teléfono",
     panel: "Diez cables cortos conectan los iPhone a los diez USB-A de datos del hub Wenter. El undécimo puerto, de color rojo, queda libre para cargar otro dispositivo.",
-    buttons: "Cada puerto tiene su propio pulsador. El icono y la palabra Sentient están grabados en la zona libre de la tapa continua.",
-    cableExit: "La R06 reúne el Wenter, la Raspberry Pi y el espacio para cables en una base de una sola pieza. El USB-B recto del Wenter tiene espacio para un giro de 50 mm de radio. Levantá la tapa para tender el cable y colocar las dos alimentaciones en el pasacables de 34 × 21,8 mm.",
+    buttons: "Cada puerto tiene su propio pulsador. La tapa continua lleva los surcos del logo Sentient. El icono y las letras se imprimen aparte y se encajan en el color que elijas.",
+    cableExit: "La R07 reúne el Wenter, la Raspberry Pi y los cables en una base de una sola pieza. El Wenter se inclina a 48° y el USB-B recto tiene espacio para un giro interno de 50 mm de radio.",
     footprint: "Huella de la carcasa",
     pitch: "Entre centros de ranuras",
     hub: "Hub USB con alimentación externa",
     print: "Fabricar el módulo V3",
-    printDetail: "El proyecto R06 está preparado para PETG en la Bambu Lab H2S con boquilla de 0,4 mm. Las piezas enteras de 326,25 mm requieren una cama mayor que la de la X2D. Imprimí primero las plantillas para comprobar el encaje con tu Wenter y sus cables.",
+    printDetail: "El proyecto R07 está preparado para PETG en la Bambu Lab X2D con boquilla de 0,4 mm. La base, la tapa y los insertos de color se imprimen en placas separadas. Probá primero las plantillas de encaje.",
     project: "Descargar proyecto Bambu (3MF)",
-    step: "Descargar ensamble CAD (STEP)",
+    parts: "Descargar piezas (STL)",
+    inlays: "Descargar icono y letras (STL)",
     attachment: "Módulo adjunto",
     cardTitle: "V3 para diez iPhone",
     cardDetail: "La V2 asigna el trabajo. El módulo V3 incorpora una Raspberry Pi 5 que ejecuta Virtual Entity y conecta cada iPhone por USB.",
@@ -47,18 +48,19 @@ const copy = {
     viewerTitle: "Interactive FT412 V3 model",
     loadViewer: "Load 3D model",
     openViewer: "Open full viewer",
-    alt: "CAD view of V3 with ten connected iPhones and the full Sentient logo engraved on the continuous lid.",
+    alt: "CAD view of the compact V3 with ten connected iPhones and contrasting inlays for the full Sentient logo.",
     hardware: "One port per phone",
     panel: "Ten short cables connect the iPhones to the Wenter hub’s ten USB-A data ports. The eleventh port, marked in red, stays free for charging another device.",
-    buttons: "Each port has its own switch. The Sentient symbol and wordmark are engraved in the open area on the continuous lid.",
-    cableExit: "R06 houses the Wenter hub, Raspberry Pi and cable space in a one-piece base. There is room for a 50 mm bend radius behind the straight Wenter USB-B plug. Lift the lid to route the cable and seat both power cords in the 34 × 21.8 mm outlet.",
+    buttons: "Each port has its own switch. The continuous lid has recessed pockets for the full Sentient logo. Print the symbol and letters separately in your choice of color and fit them into the lid.",
+    cableExit: "R07 houses the Wenter hub, Raspberry Pi and wiring in a one-piece base. The Wenter sits at 48° and the straight USB-B lead has room for a 50 mm bend radius inside the case.",
     footprint: "Enclosure footprint",
     pitch: "Phone slot spacing, centre to centre",
     hub: "Externally powered USB hub",
     print: "Build the V3 module",
-    printDetail: "The R06 project is set up for PETG on the Bambu Lab H2S with a 0.4 mm nozzle. The full 326.25 mm parts require a larger bed than the X2D. Print the templates first to check the fit of your Wenter hub and its cables.",
+    printDetail: "The R07 project is set up for PETG on the Bambu Lab X2D with a 0.4 mm nozzle. The base, lid and contrasting inlays print on separate plates. Use the fit gauges before printing the full case.",
     project: "Download Bambu project (3MF)",
-    step: "Download CAD assembly (STEP)",
+    parts: "Download parts (STL)",
+    inlays: "Download symbol and letters (STL)",
     attachment: "Add-on module",
     cardTitle: "V3 for ten iPhones",
     cardDetail: "V2 assigns the work. The V3 module houses a Raspberry Pi 5 that runs Virtual Entity and connects to each iPhone over USB.",
@@ -68,7 +70,7 @@ const copy = {
 
 export function v3Page(lang) {
   const w = copy[lang];
-  const fullViewer = `${viewer}?lang=${lang}&amp;rev=r06`;
+  const fullViewer = `${viewer}?lang=${lang}&amp;rev=r07`;
   return `<div class="wrap v3-page">
   <div class="crumb"><a href="${w.homeHref}">FT412</a><span aria-hidden="true">/</span><a href="${w.consoleHref}">${w.console}</a><span aria-hidden="true">/</span><span aria-current="page">${w.module}</span></div>
   <section class="hero version-hero v3-hero" aria-labelledby="v3-title">
@@ -77,7 +79,7 @@ export function v3Page(lang) {
       <div class="actions"><a class="button" href="#print">${w.viewFiles}</a><a class="button quiet" href="${w.consoleHref}">${w.viewConsole}</a></div>
     </div>
     <section id="viewer" class="v3-viewer" aria-label="${w.viewerTitle}">
-      <div class="viewer-box" data-viewer-box data-src="${viewer}?embed=1&amp;lang=${lang}&amp;rev=r06" data-title="${w.viewerTitle}">
+      <div class="viewer-box" data-viewer-box data-src="${viewer}?embed=1&amp;lang=${lang}&amp;rev=r07" data-title="${w.viewerTitle}">
         <div class="viewer-poster">
           <img src="${rendering}" width="1600" height="1200" fetchpriority="high" decoding="async" alt="${w.alt}">
           <a class="button load-model" href="${fullViewer}" data-load>${w.loadViewer}</a>
@@ -88,11 +90,11 @@ export function v3Page(lang) {
   </section>
   <section class="section v3-hardware" aria-labelledby="v3-hardware-heading">
     <div class="section-head"><h2 id="v3-hardware-heading">${w.hardware}</h2><div><p>${w.panel}</p><p>${w.buttons}</p><p>${w.cableExit}</p></div></div>
-    <div class="spec-strip"><div><b>242 × 326 mm</b><span>${w.footprint}</span></div><div><b>20 mm</b><span>${w.pitch}</span></div><div><b>Wenter B0BH252R3J</b><span>${w.hub}</span></div></div>
+    <div class="spec-strip"><div><b>245 × 245 mm</b><span>${w.footprint}</span></div><div><b>20 mm</b><span>${w.pitch}</span></div><div><b>Wenter B0BH252R3J</b><span>${w.hub}</span></div></div>
   </section>
   <section id="print" class="section closing" aria-labelledby="v3-build-heading">
     <div><h2 id="v3-build-heading">${w.print}</h2><p>${w.printDetail}</p></div>
-    <div class="actions"><a class="button" href="/downloads/ft412-v3-r06.3mf" download="FT412-V3-R06-PETG-H2S.3mf">${w.project}</a><a class="button quiet" href="/downloads/ft412-v3-r06.step" download="FT412-V3-R06.step">${w.step}</a></div>
+    <div class="actions"><a class="button" href="/downloads/ft412-v3-r07.3mf" download="FT412-V3-R07-PETG-X2D.3mf">${w.project}</a><a class="button quiet" href="/downloads/ft412-v3-r07-stl.zip" download>${w.parts}</a><a class="button quiet" href="/downloads/ft412-v3-r07-sentient-stl.zip" download>${w.inlays}</a></div>
   </section></div>`;
 }
 

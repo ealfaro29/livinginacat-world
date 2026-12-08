@@ -22,7 +22,7 @@ const strings = {
     exit: "Cable exit",
     gestures: "Drag or use the arrow keys to rotate. Pinch or scroll to zoom.",
     openBay: "Lid removed. Teal shows USB-B and beige shows the two power leads.",
-    poster: "CAD view of the FT412 V3 rack with ten iPhones and the full Sentient logo engraved on the continuous lid.",
+    poster: "CAD view of the compact FT412 V3 with ten iPhones and contrasting Sentient logo inlays.",
     views: "Model views",
     zoom: "Zoom",
     zoomIn: "Zoom in",
@@ -39,7 +39,7 @@ const strings = {
     exit: "Pasacables",
     gestures: "Arrastrá o usá las flechas para girar. Pellizcá o usá la rueda para acercar.",
     openBay: "Vista con la tapa retirada. El USB-B se muestra en verde azulado y las dos alimentaciones en beige.",
-    poster: "Vista CAD del rack FT412 V3 con diez iPhones y el logo completo de Sentient grabado en la tapa continua.",
+    poster: "Vista CAD de la FT412 V3 compacta con diez iPhones y el logo de Sentient con insertos de otro color.",
     views: "Vistas del modelo",
     zoom: "Acercamiento",
     zoomIn: "Acercar",
@@ -137,11 +137,11 @@ async function createViewer() {
       pmrem.dispose();
     }
 
-    model = (await new GLTFLoader().loadAsync(new URL("./ft412-v3.glb?rev=r06", import.meta.url).href)).scene;
+    model = (await new GLTFLoader().loadAsync(new URL("./ft412-v3.glb?rev=r07", import.meta.url).href)).scene;
     const topAssembly = model.getObjectByName("TopAssembly");
     const integratedBase = model.getObjectByName("IntegratedBase");
     const rearWiring = model.getObjectByName("RearBayWiring");
-    if (!topAssembly || !integratedBase || !rearWiring) throw new Error("R06 geometry unavailable");
+    if (!topAssembly || !integratedBase || !rearWiring) throw new Error("V3 geometry unavailable");
     const bounds = new THREE.Box3().setFromObject(model);
     if (disposed || bounds.isEmpty()) throw new Error("Model unavailable");
     const radius = bounds.getBoundingSphere(new THREE.Sphere()).radius;
@@ -152,10 +152,10 @@ async function createViewer() {
     camera.far = radius * 10;
 
     const directions = {
-      reset: new THREE.Vector3(1, 1.45, .72),
+      reset: new THREE.Vector3(-.82, 2.05, .08),
       top: new THREE.Vector3(.001, 1, 0),
       panel: new THREE.Vector3(1, 1.1, .45),
-      exit: new THREE.Vector3(.34, 1.44, 1),
+      exit: new THREE.Vector3(.26, 2, 1),
     };
     const right = new THREE.Vector3();
     const up = new THREE.Vector3();

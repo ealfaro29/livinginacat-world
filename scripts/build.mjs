@@ -65,6 +65,9 @@ const publicAssets = [
   "downloads/ft412-v3.step",
   "downloads/ft412-v3-r06.3mf",
   "downloads/ft412-v3-r06.step",
+  "downloads/ft412-v3-r07.3mf",
+  "downloads/ft412-v3-r07-stl.zip",
+  "downloads/ft412-v3-r07-sentient-stl.zip",
   "downloads/ft412-coupler-rev01",
   "downloads/ft412-coupler-rev01.zip",
   "downloads/ft412-control-module-designer.html",
@@ -141,7 +144,7 @@ for (const lang of ["en", "es"]) {
         edition === "v1"
           ? "/assets/editions/v1-corexy.webp"
           : edition === "v2/v3"
-            ? "/assets/editions/v3-module.webp?rev=r06"
+            ? "/assets/editions/v3-module.webp?rev=r07"
             : "/assets/editions/v2-console.webp",
     });
   }
