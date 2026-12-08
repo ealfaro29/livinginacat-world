@@ -95,6 +95,8 @@ for (const file of [
   "assets/v3/visor/visor.js",
   "downloads/ft412-v3.3mf",
   "downloads/ft412-v3.step",
+  "downloads/ft412-v3-r06.3mf",
+  "downloads/ft412-v3-r06.step",
 ]) {
   if (!paths.has(file))
     errors.push(`Missing required edition resource: ${file}`);
