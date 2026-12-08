@@ -715,6 +715,32 @@ select {
   font-size: 0.62em;
   letter-spacing: 0;
 }
+.v3-hero,
+.v3-module {
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+}
+.v3-stage {
+  margin: 0;
+  background: #e4e5e5;
+}
+.v3-stage img {
+  width: 100%;
+  height: auto;
+}
+.v3-module .v3-stage {
+  max-width: 540px;
+  width: 100%;
+  justify-self: end;
+}
+.v3-module .actions {
+  margin-top: 20px;
+}
+.v3-hardware .section-head p + p {
+  margin-top: 10px;
+}
+.v3-page .spec-strip b {
+  overflow-wrap: anywhere;
+}
 .viewer-section {
   padding: 23px 0 0;
   border-top: 1px solid var(--line);
@@ -1090,6 +1116,7 @@ select {
     width: 100%;
     margin-left: 0;
     gap: 3px;
+    flex-wrap: wrap;
   }
   .primary a {
     padding: 5px 9px;
@@ -1107,6 +1134,9 @@ select {
   .hero {
     grid-template-columns: 1fr;
     gap: 25px;
+  }
+  .v3-module .v3-stage {
+    max-width: none;
   }
   .hero h1 {
     font-size: clamp(3.25rem, 9vw, 4.35rem);
