@@ -38,6 +38,27 @@ test("article cards retain the individual shipments for split and mixed orders",
   assert.equal(find({ filter: "waiting" }).length, 1);
 });
 
+test("article filters separate Miami intake, readiness in Costa Rica and final delivery", () => {
+  const item = { asin: "B012345678", title: "Linear rail", quantity: 1 };
+  const shipments = [
+    { tracking: "TEST-AMAZON", groupId: "11", stage: "amazon_delivered", items: [item] },
+    { tracking: "TEST-MIAMI", groupId: "11", stage: "miami", items: [item] },
+    { tracking: "TEST-READY", groupId: "11", stage: "costa_rica", items: [item] },
+    { tracking: "TEST-DELIVERED", groupId: "12", stage: "delivered", items: [item] },
+  ];
+  const articles = shipmentArticles(shipments);
+  const visibleGuides = (filter, groupId) =>
+    matchingArticles(articles, { filter, groupId, search: "", locale: "es-CR" })
+      .flatMap(({ visibleShipments }) => visibleShipments.map(({ parcel }) => parcel.tracking));
+
+  assert.equal(articles.length, 1);
+  assert.deepEqual(visibleGuides("pending"), ["TEST-AMAZON"]);
+  assert.deepEqual(visibleGuides("miami"), ["TEST-MIAMI"]);
+  assert.deepEqual(visibleGuides("costa_rica", "11"), ["TEST-READY"]);
+  assert.deepEqual(visibleGuides("delivered"), ["TEST-DELIVERED"]);
+  assert.deepEqual(visibleGuides("delivered", "11"), []);
+});
+
 test("package overview rejects public reads and keeps its session separate from owner access", async (t) => {
   const password = "package-test-fixture";
   const salt = "a".repeat(64);
