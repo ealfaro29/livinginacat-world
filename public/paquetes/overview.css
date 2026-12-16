@@ -46,11 +46,11 @@ button:disabled { opacity: .65; cursor: wait; }
 .eyebrow { font: 650 .72rem/1 var(--mono); letter-spacing: .16em; color: var(--accent); }
 h1 { font-size: clamp(2.3rem, 5vw, 4.65rem); letter-spacing: -.068em; max-width: 12ch; margin-top: 14px; }
 .checked { color: #deeadc; margin-top: 14px; font-size: .84rem; }
-.metrics { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
-.metric { grid-column: span 2; padding: 14px 12px; border: 1px solid #a3c9b260; border-top-color: var(--metric-accent, #a3c9b260); border-radius: 14px; background: #183a2de8; min-width: 0; }
-.metric.all, .metric.pending { grid-column: span 3; }
+.metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.metric { padding: 14px 12px; border: 1px solid #a3c9b260; border-top-color: var(--metric-accent, #a3c9b260); border-radius: 14px; background: #183a2de8; min-width: 0; }
 .metric.miami { --metric-accent: #b5def6; }
 .metric.costa_rica { --metric-accent: #ffdc91; }
+.metric.dispatched { --metric-accent: #d9c6ff; }
 .metric.delivered { --metric-accent: #b8e9c4; }
 .metric strong { display: block; font: 650 clamp(1.65rem, 4vw, 2.8rem)/1 var(--display); letter-spacing: -.05em; color: var(--metric-accent, var(--accent)); }
 .metric span { display: block; margin-top: 8px; color: #e1ece1; font-size: .77rem; line-height: 1.2; }
@@ -102,6 +102,7 @@ h1 { font-size: clamp(2.3rem, 5vw, 4.65rem); letter-spacing: -.068em; max-width:
 .badge.amazon_delivered { background: #eee6f8; color: #5b4173; }
 .badge.miami { background: #e1f0f9; color: #245271; }
 .badge.costa_rica { background: #f9e7bf; color: #694609; }
+.badge.dispatched { background: #eae1fb; color: #513971; }
 .badge.delivered { background: #d6eee4; color: #21584a; }
 .consolidation { padding: 0; color: var(--accent-ink); }
 .copy-guide { max-width: 100%; overflow-wrap: anywhere; font: .73rem/1.35 var(--mono); background: #e8ede3; color: var(--accent-ink); border: 0; border-radius: 5px; text-align: left; padding: 5px 7px; }
@@ -141,6 +142,7 @@ h1 { font-size: clamp(2.3rem, 5vw, 4.65rem); letter-spacing: -.068em; max-width:
   .search { width: 100%; }
   .article-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .hero { padding: 21px 15px 16px; gap: 15px; }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .metric { padding: 9px 7px; }
   .metric span { font-size: .72rem; }
 }

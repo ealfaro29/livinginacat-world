@@ -197,7 +197,7 @@ function packageSnapshot(input) {
     };
   });
   const groupIds = new Set(groups.map((group) => group.id));
-  const stages = new Set(["waiting", "transit", "amazon_delivered", "miami", "costa_rica", "delivered"]);
+  const stages = new Set(["waiting", "transit", "amazon_delivered", "miami", "costa_rica", "dispatched", "delivered"]);
   const guides = new Set();
   const packages = input.packages.map((parcel) => {
     const guide = text(parcel?.tracking, 80) || null;

@@ -46,6 +46,7 @@ test("article filters separate Miami intake, readiness in Costa Rica and final d
     { tracking: "TEST-AMAZON", groupId: "11", stage: "amazon_delivered", items: [item] },
     { tracking: "TEST-MIAMI", groupId: "11", stage: "miami", items: [item] },
     { tracking: "TEST-READY", groupId: "11", stage: "costa_rica", items: [item] },
+    { tracking: "TEST-SENT", groupId: "11", stage: "dispatched", items: [item] },
     { tracking: "TEST-DELIVERED", groupId: "12", stage: "delivered", items: [item] },
   ];
   const articles = shipmentArticles(shipments);
@@ -57,17 +58,19 @@ test("article filters separate Miami intake, readiness in Costa Rica and final d
   assert.deepEqual(visibleGuides("pending"), ["TEST-AMAZON"]);
   assert.deepEqual(visibleGuides("miami"), ["TEST-MIAMI"]);
   assert.deepEqual(visibleGuides("costa_rica", "11"), ["TEST-READY"]);
+  assert.deepEqual(visibleGuides("dispatched", "11"), ["TEST-SENT"]);
   assert.deepEqual(visibleGuides("delivered"), ["TEST-DELIVERED"]);
   assert.deepEqual(visibleGuides("delivered", "11"), []);
 });
 
-test("the package snapshot uses Speedy's current Costa Rica status for a previously received guide", async (t) => {
+test("the package snapshot uses Speedy's current status for a previously received guide", async (t) => {
   const directory = await mkdtemp(path.join(tmpdir(), "package-overview-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const checkedAt = "2026-12-06T08:00:00.000Z";
   const receiptStatusCheckedAt = "2026-12-08T12:00:00.000Z";
   const statusByGuide = {
-    TESTMIAMI: "Recibido", TESTCR: "Costa Rica", TESTENCR: " En Costa Rica ", TESTDELIVERED: "Entregado",
+    TESTMIAMI: "Recibido", TESTCR: "Costa Rica", TESTENCR: " En Costa Rica ",
+    TESTSENT: " Enviado ", TESTDELIVERED: "Entregado",
   };
   const tracker = {
     lastReview: { status: "completed", checkedAt },
@@ -86,9 +89,9 @@ test("the package snapshot uses Speedy's current Costa Rica status for a previou
   ]);
 
   const snapshot = await entityPackageOverview(directory, catalog);
-  assert.deepEqual(snapshot.packages.map(({ stage }) => stage), ["miami", "costa_rica", "costa_rica", "delivered"]);
+  assert.deepEqual(snapshot.packages.map(({ stage }) => stage), ["miami", "costa_rica", "costa_rica", "dispatched", "delivered"]);
   assert.ok(snapshot.packages.every((parcel) => parcel.checkedAt === receiptStatusCheckedAt));
-  assert.equal(snapshot.groups[0].received, 4);
+  assert.equal(snapshot.groups[0].received, 5);
   assert.equal(snapshot.checkedAt, checkedAt);
 });
 
@@ -127,9 +130,9 @@ test("package overview rejects public reads and keeps its session separate from 
   const load = "/api/ingest/package-overview";
   const fixture = {
     checkedAt: "2026-12-06T08:00:00.000Z",
-    groups: [{ id: "11", assigned: 1, maximum: 10, received: 0, assignable: true }],
+    groups: [{ id: "11", assigned: 1, maximum: 10, received: 1, assignable: true }],
     packages: [{
-      tracking: "TEST123", groupId: "11", stage: "transit", prealert: true,
+      tracking: "TEST123", groupId: "11", stage: "dispatched", prealert: true,
       items: [
         { asin: "B012345678", title: "Test item", quantity: 1, image: "https://m.media-amazon.com/images/I/test+photo.jpg" },
         { title: "Legacy item", quantity: null },
@@ -163,6 +166,7 @@ test("package overview rejects public reads and keeps its session separate from 
   assert.equal(authorized.status, 200);
   const [parcel] = (await authorized.json()).packages;
   assert.equal(parcel.tracking, "TEST123");
+  assert.equal(parcel.stage, "dispatched");
   assert.equal(parcel.items[0].asin, fixture.packages[0].items[0].asin);
   assert.equal(parcel.items[0].image, fixture.packages[0].items[0].image);
   assert.equal(parcel.items[1].asin, null);

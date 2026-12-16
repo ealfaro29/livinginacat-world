@@ -6,6 +6,7 @@ const read = async (filename) => JSON.parse(await fs.readFile(filename, "utf8"))
 function stage(row) {
   const status = row.speedy?.receiptStatusText?.trim().toLowerCase();
   if (status === "entregado") return "delivered";
+  if (status === "enviado") return "dispatched";
   if (status === "costa rica" || status === "en costa rica") return "costa_rica";
   if (row.speedy?.receipt === "speedy_received") return "miami";
   if (row.amazonStage === "delivered_by_amazon") return "amazon_delivered";
@@ -91,7 +92,7 @@ export async function entityPackageOverview(privateDir, catalogPath) {
     groups: groups.map((group) => ({
       id: String(group.reference), maximum: group.maximumPackages, assigned: group.verifiedMembers.length,
       received: packages.filter((parcel) => parcel.groupId === String(group.reference) &&
-        ["miami", "costa_rica", "delivered"].includes(parcel.stage)).length,
+        ["miami", "costa_rica", "dispatched", "delivered"].includes(parcel.stage)).length,
       assignable: group.assignableVerified === true,
     })).reverse(),
   };
