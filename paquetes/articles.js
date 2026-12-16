@@ -1,6 +1,6 @@
-export const receivedStages = new Set(["miami", "costa_rica", "delivered"]);
+export const receivedStages = new Set(["miami", "costa_rica", "dispatched", "delivered"]);
 
-const stageOrder = ["amazon_delivered", "transit", "waiting", "miami", "costa_rica", "delivered"];
+const stageOrder = ["amazon_delivered", "transit", "waiting", "miami", "costa_rica", "dispatched", "delivered"];
 const simplify = (value) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 function compareShipments(a, b) {

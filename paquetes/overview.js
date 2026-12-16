@@ -1,9 +1,10 @@
-import { matchesShipmentStage, matchingArticles, shipmentArticles } from "./articles.js?v=2";
+import { matchesShipmentStage, matchingArticles, shipmentArticles } from "./articles.js?v=3";
 
 const statusLabels = {
   pending: "pending",
   miami: "miamiItems",
   costa_rica: "costaRicaItems",
+  dispatched: "dispatchedItems",
   delivered: "deliveredItems",
 };
 const filterLabels = { all: "all", ...statusLabels, waiting: "waiting" };
@@ -18,12 +19,13 @@ const copy = {
     filterLabel: "Filtrar artículos por estado de envío",
     passwordError: "La contraseña no coincide.", rate: "Esperá un minuto antes de volver a intentar.",
     unavailable: "El seguimiento no está disponible en este momento.", expired: "La sesión venció. Ingresá de nuevo.",
-    checked: "Última revisión completa", all: "Todos", pending: "Pendientes", waiting: "Sin guía",
-    miamiItems: "Recibidos en Miami", costaRicaItems: "Listos para enviar", deliveredItems: "Entregados",
+    checked: "Última actualización", all: "Todos", pending: "Pendientes", waiting: "Sin guía",
+    miamiItems: "Recibidos en Miami", costaRicaItems: "Listos para enviar",
+    dispatchedItems: "Enviados", deliveredItems: "Entregados",
     costaRicaContext: "En Costa Rica",
     statusNote: "Un artículo puede aparecer en varios estados si llega en distintos envíos.",
     transit: "Rumbo a Miami", amazon_delivered: "Entregado por Amazon", miami: "Recibido en Miami",
-    costa_rica: "Listo para enviar · Costa Rica", delivered: "Entregado por Speedy",
+    costa_rica: "Listo para enviar · Costa Rica", dispatched: "Enviado por Speedy", delivered: "Entregado por Speedy",
     speedyReceived: "Ingreso confirmado por Speedy",
     open: "Con cupo", full: "Lleno", closed: "Sin cupo", assigned: "asignados", intake: "con ingreso confirmado",
     consolidate: "Consolidado", unassigned: "Sin consolidar", prealert: "Prealerta registrada",
@@ -38,12 +40,13 @@ const copy = {
     filterLabel: "Filter items by shipment status",
     passwordError: "That password is incorrect.", rate: "Wait one minute before trying again.",
     unavailable: "Package tracking is unavailable right now.", expired: "Your session expired. Sign in again.",
-    checked: "Last full review", all: "All", pending: "Pending", waiting: "Awaiting tracking",
-    miamiItems: "Received in Miami", costaRicaItems: "Ready for delivery", deliveredItems: "Delivered",
+    checked: "Last updated", all: "All", pending: "Pending", waiting: "Awaiting tracking",
+    miamiItems: "Received in Miami", costaRicaItems: "Ready for delivery",
+    dispatchedItems: "Shipped", deliveredItems: "Delivered",
     costaRicaContext: "In Costa Rica",
     statusNote: "An item can appear in multiple statuses when it arrives in separate shipments.",
     transit: "In transit to Miami", amazon_delivered: "Delivered by Amazon", miami: "Received in Miami",
-    costa_rica: "Ready for delivery · Costa Rica", delivered: "Delivered by Speedy",
+    costa_rica: "Ready for delivery · Costa Rica", dispatched: "Shipped by Speedy", delivered: "Delivered by Speedy",
     speedyReceived: "Intake confirmed by Speedy",
     open: "Space available", full: "Full", closed: "No space", assigned: "assigned", intake: "with confirmed intake",
     consolidate: "Consolidation", unassigned: "Unassigned", prealert: "Pre-alert on file",
