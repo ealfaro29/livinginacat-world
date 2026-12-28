@@ -207,9 +207,17 @@ function packageSnapshot(input) {
         !Array.isArray(parcel.items) || !parcel.items.length || parcel.items.length > 100)
       throw new ApiError(400, "Invalid package.");
     if (guide) guides.add(guide);
+    const estimate = day(parcel.estimate), estimateEnd = day(parcel.estimateEnd);
+    if (estimateEnd && (!estimate || estimateEnd < estimate))
+      throw new ApiError(400, "Invalid arrival window.");
+    const dates = {};
+    for (const key of ["prealerted", "amazonDelivered", "speedyReceived", "costaRica", "dispatched", "delivered"]) {
+      const date = day(parcel.dates?.[key]);
+      if (date) dates[key] = date;
+    }
     return {
       tracking: guide, groupId, stage: parcel.stage, carrier: text(parcel.carrier, 80),
-      estimate: day(parcel.estimate), prealert: parcel.prealert === true,
+      estimate, estimateEnd, dates, prealert: parcel.prealert === true,
       checkedAt: validDate(parcel.checkedAt) ? parcel.checkedAt : input.checkedAt,
       items: parcel.items.map((item) => {
         const title = text(item?.title, 330);

@@ -95,6 +95,60 @@ test("the package snapshot uses Speedy's current status for a previously receive
   assert.equal(snapshot.checkedAt, checkedAt);
 });
 
+test("shipment dates preserve confirmed milestones and handle New Year delivery windows", async (t) => {
+  const directory = await mkdtemp(path.join(tmpdir(), "package-dates-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const tracker = {
+    lastReview: { status: "completed", checkedAt: "2027-01-05T08:00:00.000Z" },
+    group: { reference: "11", verifiedMembers: [], maximumPackages: 10 },
+    consolidationPolicy: { additionalGroups: {} },
+    packages: [
+      {
+        label: "Delivered item", tracking: "DONE11", checkedAt: "2027-01-01T16:00:00Z",
+        amazonStage: "delivered_by_amazon", amazonStatusText: "Delivered December 31",
+        prealertCreatedAt: "2026-12-31T02:00:00Z",
+        speedy: {
+          exactPrealertCount: 1, receipt: "speedy_received", receiptConfirmedAt: "2026-12-31T23:00:00Z",
+          receiptStatusText: "Entregado", receiptStatusCheckedAt: "2027-01-05T08:00:00Z",
+          receiptStatusFirstSeenAt: { costa_rica: "2027-01-02T20:00:00Z", dispatched: "2027-01-03T19:00:00Z" },
+          finalDeliveryVerifiedAt: "2027-01-05T01:00:00Z",
+        },
+      },
+      {
+        label: "Awaiting guide", amazonOrderActive: true, checkedAt: "2026-12-27T18:00:00Z",
+        amazonStage: "ordered", amazonStatusText: "Now arriving December 29 - January 4", speedy: {},
+      },
+      {
+        label: "In transit", tracking: "WAIT11", checkedAt: "2026-12-28T02:00:00Z",
+        amazonStage: "shipped", amazonStatusText: "Arriving tomorrow", speedy: {},
+      },
+      {
+        label: "Date unavailable", tracking: "OLD11", checkedAt: "2027-03-05T08:00:00Z",
+        amazonStage: "delivered_by_amazon", amazonStatusText: "Delivered February 30",
+        speedy: { receipt: "awaiting_speedy_receipt", checkedAt: "2027-03-05T08:00:00Z" },
+      },
+    ],
+  };
+  const catalog = path.join(directory, "catalog.json");
+  await Promise.all([
+    writeFile(catalog, JSON.stringify({ groups: [] })),
+    writeFile(path.join(directory, "entity-v2-amazon-speedy-state.json"), JSON.stringify(tracker)),
+  ]);
+
+  const { packages: [delivered, waiting, transit, unknown] } = await entityPackageOverview(directory, catalog);
+  assert.deepEqual(delivered.dates, {
+    prealerted: "2026-12-30", amazonDelivered: "2026-12-31", speedyReceived: "2026-12-31",
+    costaRica: "2027-01-02", dispatched: "2027-01-03", delivered: "2027-01-04",
+  });
+  assert.equal(delivered.estimate, null);
+  assert.deepEqual(waiting.dates, {});
+  assert.equal(waiting.estimate, "2026-12-29");
+  assert.equal(waiting.estimateEnd, "2027-01-04");
+  assert.equal(transit.estimate, "2026-12-28");
+  assert.equal(transit.estimateEnd, null);
+  assert.deepEqual(unknown.dates, {});
+});
+
 test("package overview rejects public reads and keeps its session separate from owner access", async (t) => {
   const password = "package-test-fixture";
   const salt = "a".repeat(64);
@@ -133,6 +187,7 @@ test("package overview rejects public reads and keeps its session separate from 
     groups: [{ id: "11", assigned: 1, maximum: 10, received: 1, assignable: true }],
     packages: [{
       tracking: "TEST123", groupId: "11", stage: "dispatched", prealert: true,
+      dates: { amazonDelivered: "2026-12-01", speedyReceived: "2026-12-03", internalNote: "fixture" },
       items: [
         { asin: "B012345678", title: "Test item", quantity: 1, image: "https://m.media-amazon.com/images/I/test+photo.jpg" },
         { title: "Legacy item", quantity: null },
@@ -156,6 +211,9 @@ test("package overview rejects public reads and keeps its session separate from 
   assert.match(preflight.headers.get("Access-Control-Allow-Headers"), /Authorization/i);
   assert.equal((await publish(fixture, "")).status, 401);
   assert.equal((await publish(fixture)).status, 200);
+  const [sample] = fixture.packages;
+  assert.equal((await publish({ ...fixture, packages: [{ ...sample, dates: { delivered: "2026-02-30" } }] })).status, 400);
+  assert.equal((await publish({ ...fixture, packages: [{ ...sample, estimate: "2026-12-29", estimateEnd: "2026-12-28" }] })).status, 400);
   assert.equal((await publish({ ...fixture, packages: [...fixture.packages, ...fixture.packages] })).status, 400);
   const stale = await publish({ ...fixture, checkedAt: "2026-12-05T08:00:00Z", packages: [] });
   assert.equal((await stale.json()).updated, false);
@@ -167,6 +225,7 @@ test("package overview rejects public reads and keeps its session separate from 
   const [parcel] = (await authorized.json()).packages;
   assert.equal(parcel.tracking, "TEST123");
   assert.equal(parcel.stage, "dispatched");
+  assert.deepEqual(parcel.dates, { amazonDelivered: "2026-12-01", speedyReceived: "2026-12-03" });
   assert.equal(parcel.items[0].asin, fixture.packages[0].items[0].asin);
   assert.equal(parcel.items[0].image, fixture.packages[0].items[0].image);
   assert.equal(parcel.items[1].asin, null);

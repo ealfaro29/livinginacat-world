@@ -16,32 +16,103 @@ function stage(row) {
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const months = ["January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December"];
+const monthAndDay = new RegExp(`^(${months.join("|")}) (\\d{1,2})(?:,? (\\d{4}))?$`, "i");
+const localDay = (timeZone) => new Intl.DateTimeFormat("en-CA", {
+  timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+});
+const miamiDay = localDay("America/New_York");
+const costaRicaDay = localDay("America/Costa_Rica");
 const dayString = (date) => date.toISOString().slice(0, 10);
-function estimatedDate(row) {
-  if (!row.checkedAt || !row.amazonStatusText) return row.speedy?.prealert?.expectedArrivalDate ?? null;
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit",
-  }).formatToParts(new Date(row.checkedAt));
-  const local = Object.fromEntries(parts.map(({ type, value }) => [type, Number(value)]));
-  const observed = new Date(Date.UTC(local.year, local.month - 1, local.day));
-  const estimate = row.amazonStatusText.match(/^(?:Now expected|Arriving)(?:\s+by)?\s+(.+)$/i)?.[1]?.trim();
-  if (!estimate) return row.speedy?.prealert?.expectedArrivalDate ?? null;
-  let offset = -1;
-  if (/^today\b/i.test(estimate)) offset = 0;
-  if (/^tomorrow\b/i.test(estimate)) offset = 1;
-  const weekday = weekdays.findIndex((name) => new RegExp(`^${name}\\b`, "i").test(estimate));
-  if (weekday >= 0) offset = (weekday - observed.getUTCDay() + 7) % 7;
-  if (offset >= 0) {
+
+function calendarDay(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && dayString(date) === value ? value : null;
+}
+
+function dayOfObservation(instant, format = costaRicaDay) {
+  if (typeof instant !== "string") return null;
+  if (calendarDay(instant)) return instant;
+  if (!calendarDay(instant.slice(0, 10)) || !/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(instant)) return null;
+  const date = new Date(instant);
+  if (!Number.isFinite(date.getTime())) return null;
+  const { year, month, day } = Object.fromEntries(format.formatToParts(date).map(({ type, value }) => [type, value]));
+  return `${year}-${month}-${day}`;
+}
+
+function labeledDay(label, observedDay, past = false) {
+  if (!label || !observedDay) return null;
+  const observed = new Date(`${observedDay}T00:00:00Z`);
+  const lower = label.toLowerCase();
+  const weekday = weekdays.findIndex((name) => name.toLowerCase() === lower);
+  const relative = ["yesterday", "today", "tomorrow"].indexOf(lower);
+  if (weekday >= 0 || relative >= 0) {
+    const offset = relative >= 0 ? relative - 1 : (past
+      ? -((observed.getUTCDay() - weekday + 7) % 7)
+      : (weekday - observed.getUTCDay() + 7) % 7);
+    if (past && offset > 0) return null;
     observed.setUTCDate(observed.getUTCDate() + offset);
     return dayString(observed);
   }
-  const exact = estimate.match(new RegExp(`^(${months.join("|")}) (\\d{1,2})$`, "i"));
-  if (exact) {
-    const month = months.findIndex((name) => name.toLowerCase() === exact[1].toLowerCase());
-    const date = new Date(Date.UTC(local.year + Number(month < local.month - 1), month, Number(exact[2])));
-    if (date.getUTCMonth() === month) return dayString(date);
+
+  const explicit = label.match(monthAndDay);
+  if (!explicit) return null;
+  const [, name, date, explicitYear] = explicit;
+  const month = months.findIndex((value) => value.toLowerCase() === name.toLowerCase());
+  let year = Number(explicitYear) || observed.getUTCFullYear();
+  const sameYear = `${year}-${String(month + 1).padStart(2, "0")}-${date.padStart(2, "0")}`;
+  if (past && !explicitYear && sameYear > observedDay) year--;
+  if (!past && !explicitYear && month < observed.getUTCMonth()) year++;
+  const answer = calendarDay(`${year}${sameYear.slice(4)}`);
+  return past && answer > observedDay ? null : answer;
+}
+
+function estimatedWindow(row) {
+  const observed = dayOfObservation(row.checkedAt, miamiDay);
+  const label = row.amazonStatusText?.match(/^(?:Now expected|(?:Now )?Arriving)(?:\s+(?:by|between))?\s+(.+)$/i)?.[1];
+  const [start, end] = label?.trim().split(/\s+(?:[-–—]|to|and)\s+/i) ?? [];
+  const estimate = labeledDay(start, observed);
+  const estimateEnd = end && labeledDay(end, estimate);
+  if (estimate && (!end || (estimateEnd && estimateEnd >= estimate)))
+    return { estimate, estimateEnd: estimateEnd > estimate ? estimateEnd : null };
+  return { estimate: calendarDay(row.speedy?.prealert?.expectedArrivalDate), estimateEnd: null };
+}
+
+function amazonDeliveryDay(row) {
+  if (row.amazonStage !== "delivered_by_amazon") return null;
+  const recorded = calendarDay(row.amazonDeliveryDate);
+  if (recorded) return recorded;
+  const observed = dayOfObservation(row.checkedAt, miamiDay);
+  for (const text of [row.amazonStatusText, row.amazonStatusObservedText]) {
+    const label = text?.match(/^Delivered(?:\s+on)?\s+(.+)$/i)?.[1]?.trim();
+    const date = labeledDay(label, observed, true);
+    if (date) return date;
   }
-  return row.speedy?.prealert?.expectedArrivalDate ?? null;
+  return null;
+}
+
+function earliestObservedDay(...timestamps) {
+  return timestamps.map((value) => dayOfObservation(value)).filter(Boolean).sort()[0] ?? null;
+}
+
+function shipmentDates(row) {
+  const speedy = row.speedy || {};
+  const status = speedy.receiptStatusText?.trim().toLowerCase();
+  const firstSeen = speedy.receiptStatusFirstSeenAt || {};
+  const dates = {
+    prealerted: speedy.exactPrealertCount === 1
+      ? dayOfObservation(row.prealertCreatedAt ?? (speedy.prealert?.verifiedAt && speedy.prealert.saveAttemptedAt))
+      : null,
+    amazonDelivered: amazonDeliveryDay(row),
+    speedyReceived: speedy.receipt === "speedy_received" ? dayOfObservation(speedy.receiptConfirmedAt) : null,
+    costaRica: earliestObservedDay(firstSeen.costa_rica, speedy.costaRicaStatusEvidence?.checkedAt,
+      speedy.costaRicaLookup?.exactCount === 1 ? speedy.costaRicaLookup.checkedAt : null,
+      status === "en costa rica" || status === "costa rica" ? speedy.receiptStatusCheckedAt : null),
+    dispatched: earliestObservedDay(firstSeen.dispatched, status === "enviado" ? speedy.receiptStatusCheckedAt : null),
+    delivered: earliestObservedDay(firstSeen.delivered, speedy.finalDeliveryVerifiedAt,
+      status === "entregado" ? speedy.receiptStatusCheckedAt : null),
+  };
+  return Object.fromEntries(Object.entries(dates).filter(([, value]) => value));
 }
 
 export async function entityPackageOverview(privateDir, catalogPath) {
@@ -80,7 +151,10 @@ export async function entityPackageOverview(privateDir, catalogPath) {
       return {
         tracking: row.tracking, carrier: row.carrier, stage: currentStage,
         groupId: row.speedy?.groupMembershipVerified && confirmedIds.has(groupId) ? groupId : null,
-        estimate: ["waiting", "transit"].includes(currentStage) ? estimatedDate(row) : null,
+        ...(["waiting", "transit"].includes(currentStage)
+          ? estimatedWindow(row)
+          : { estimate: null, estimateEnd: null }),
+        dates: shipmentDates(row),
         checkedAt: row.speedy?.receiptStatusCheckedAt ?? row.checkedAt ?? checkedAt,
         prealert: row.speedy?.exactPrealertCount === 1,
         items,
