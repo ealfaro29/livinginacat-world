@@ -29,7 +29,11 @@ const copy = {
     speedyReceived: "Ingreso confirmado por Speedy",
     open: "Con cupo", full: "Lleno", closed: "Sin cupo", assigned: "asignados", intake: "con ingreso confirmado",
     consolidate: "Consolidado", unassigned: "Sin consolidar", prealert: "Prealerta registrada",
-    eta: "Llegada estimada", item: "artículo", items: "artículos", unit: "unidad", units: "unidades",
+    eta: "Llegada estimada a Miami", prealertedDate: "Prealerta registrada",
+    amazonDeliveredDate: "Entrega de Amazon en Miami", speedyReceivedDate: "Recepción confirmada por Speedy",
+    costaRicaDate: "Confirmado en Costa Rica", dispatchedDate: "Despacho confirmado",
+    deliveredDate: "Entrega final confirmada",
+    item: "artículo", items: "artículos", unit: "unidad", units: "unidades",
     shipment: "envío", shipments: "envíos", of: "de", noPhoto: "Foto sin confirmar",
     noResults: "No hay artículos que coincidan con estos filtros.", guideCopy: "Copiar guía", copied: "Guía copiada",
   },
@@ -50,7 +54,11 @@ const copy = {
     speedyReceived: "Intake confirmed by Speedy",
     open: "Space available", full: "Full", closed: "No space", assigned: "assigned", intake: "with confirmed intake",
     consolidate: "Consolidation", unassigned: "Unassigned", prealert: "Pre-alert on file",
-    eta: "Estimated arrival", item: "item", items: "items", unit: "unit", units: "units",
+    eta: "Estimated Miami arrival", prealertedDate: "Pre-alert registered",
+    amazonDeliveredDate: "Amazon delivery in Miami", speedyReceivedDate: "Speedy receipt confirmed",
+    costaRicaDate: "Confirmed in Costa Rica", dispatchedDate: "Dispatch confirmed",
+    deliveredDate: "Final delivery confirmed",
+    item: "item", items: "items", unit: "unit", units: "units",
     shipment: "shipment", shipments: "shipments", of: "of", noPhoto: "Photo unavailable",
     noResults: "No items match these filters.", guideCopy: "Copy tracking number", copied: "Tracking number copied",
   },
@@ -191,6 +199,31 @@ function guideButton(tracking) {
   return guide;
 }
 
+function shipmentDates(parcel) {
+  const entries = Object.entries(parcel.dates || {})
+    .filter(([key, date]) => date && t(`${key}Date`))
+    .sort(([, first], [, second]) => first.localeCompare(second))
+    .map(([key, date]) => [`${key}Date`, date]);
+  if (parcel.estimate) entries.push(["eta", parcel.estimate, parcel.estimateEnd]);
+  if (!entries.length) return null;
+
+  const list = element("dl", "shipment-dates");
+  const dateElement = (date) => {
+    const time = element("time", "", prettyDate(date));
+    time.dateTime = date;
+    return time;
+  };
+  for (const [label, date, end] of entries) {
+    const line = element("div");
+    const value = element("dd");
+    value.append(dateElement(date));
+    if (end && end !== date) value.append(" – ", dateElement(end));
+    line.append(element("dt", "", t(label)), value);
+    list.append(line);
+  }
+  return list;
+}
+
 function shipmentRow({ parcel, quantity }, showQuantity) {
   const row = element("li", "shipment");
   const header = element("div", "shipment-head");
@@ -202,11 +235,8 @@ function shipmentRow({ parcel, quantity }, showQuantity) {
   if (parcel.tracking) row.append(guideButton(parcel.tracking));
   const details = [parcel.carrier, !parcel.groupId && parcel.prealert ? t("prealert") : ""].filter(Boolean);
   if (details.length) row.append(element("span", "shipment-meta", details.join(" · ")));
-  if (parcel.estimate) {
-    const estimate = element("time", "shipment-meta", `${t("eta")} · ${prettyDate(parcel.estimate)}`);
-    estimate.dateTime = parcel.estimate;
-    row.append(estimate);
-  }
+  const dates = shipmentDates(parcel);
+  if (dates) row.append(dates);
   return row;
 }
 
