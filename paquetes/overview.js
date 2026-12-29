@@ -30,6 +30,7 @@ const copy = {
     open: "Con cupo", full: "Lleno", closed: "Sin cupo", assigned: "asignados", intake: "con ingreso confirmado",
     consolidate: "Consolidado", individual: "Envío individual", unassigned: "Sin consolidar", prealert: "Prealerta registrada",
     eta: "Llegada estimada a Miami", prealertedDate: "Prealerta registrada",
+    prealertArrivalDate: "Llegada prevista a Miami (prealerta)",
     amazonDeliveredDate: "Entrega de Amazon en Miami", speedyReceivedDate: "Recepción confirmada por Speedy",
     costaRicaDate: "Confirmado en Costa Rica", dispatchedDate: "Despacho confirmado",
     deliveredDate: "Entrega final confirmada",
@@ -55,6 +56,7 @@ const copy = {
     open: "Space available", full: "Full", closed: "No space", assigned: "assigned", intake: "with confirmed intake",
     consolidate: "Consolidation", individual: "Individual shipment", unassigned: "Unassigned", prealert: "Pre-alert on file",
     eta: "Estimated Miami arrival", prealertedDate: "Pre-alert registered",
+    prealertArrivalDate: "Estimated Miami arrival (pre-alert)",
     amazonDeliveredDate: "Amazon delivery in Miami", speedyReceivedDate: "Speedy receipt confirmed",
     costaRicaDate: "Confirmed in Costa Rica", dispatchedDate: "Dispatch confirmed",
     deliveredDate: "Final delivery confirmed",
@@ -204,7 +206,8 @@ function shipmentDates(parcel) {
     .filter(([key, date]) => date && t(`${key}Date`))
     .sort(([, first], [, second]) => first.localeCompare(second))
     .map(([key, date]) => [`${key}Date`, date]);
-  if (parcel.estimate) entries.push(["eta", parcel.estimate, parcel.estimateEnd]);
+  if (parcel.estimate && (parcel.estimate !== parcel.dates?.prealertArrival || parcel.estimateEnd))
+    entries.push(["eta", parcel.estimate, parcel.estimateEnd]);
   if (!entries.length) return null;
 
   const list = element("dl", "shipment-dates");
