@@ -95,14 +95,17 @@ function earliestObservedDay(...timestamps) {
   return timestamps.map((value) => dayOfObservation(value)).filter(Boolean).sort()[0] ?? null;
 }
 
-function shipmentDates(row) {
+function shipmentDates(row, individual) {
   const speedy = row.speedy || {};
+  const prealert = speedy.prealert;
   const status = speedy.receiptStatusText?.trim().toLowerCase();
   const firstSeen = speedy.receiptStatusFirstSeenAt || {};
   const dates = {
     prealerted: speedy.exactPrealertCount === 1
-      ? dayOfObservation(row.prealertCreatedAt ?? (speedy.prealert?.verifiedAt && speedy.prealert.saveAttemptedAt))
+      ? dayOfObservation(row.prealertCreatedAt ?? (prealert?.verifiedAt && prealert.saveAttemptedAt))
       : null,
+    prealertArrival: individual && speedy.exactPrealertCount === 1 && prealert?.arrivalDateConfirmedInListAt
+      ? calendarDay(prealert.expectedArrivalDate) : null,
     amazonDelivered: amazonDeliveryDay(row),
     speedyReceived: speedy.receipt === "speedy_received" ? dayOfObservation(speedy.receiptConfirmedAt) : null,
     costaRica: earliestObservedDay(firstSeen.costa_rica, speedy.costaRicaStatusEvidence?.checkedAt,
@@ -125,9 +128,10 @@ export async function entityPackageOverview(privateDir, catalogPath) {
     }),
   ]);
   const review = state.lastReview;
-  const checkedAt = review.status === "completed" ? review.checkedAt :
+  const routineCheckedAt = review.status === "completed" ? review.checkedAt :
     [review.amazonCheckedAt, review.speedyCheckedAt, review.lastCompletedReview].filter(Boolean).sort().at(-1) ??
       review.checkedAt;
+  const checkedAt = [routineCheckedAt, review.lastManualSpeedyReview?.checkedAt].filter(Boolean).sort().at(-1);
   const catalogItems = new Map(catalog.groups.flatMap((group) => group.items.map((item) => [item.id, item])));
   const policy = state.consolidationPolicy;
   const groups = [state.group, state.additionalGroup, ...Object.values(policy.additionalGroups)].filter(Boolean);
@@ -168,7 +172,7 @@ export async function entityPackageOverview(privateDir, catalogPath) {
         ...(["waiting", "transit"].includes(currentStage)
           ? estimatedWindow(row)
           : { estimate: null, estimateEnd: null }),
-        dates: shipmentDates(row),
+        dates: shipmentDates(row, individual),
         checkedAt: row.speedy?.receiptStatusCheckedAt ?? row.checkedAt ?? checkedAt,
         prealert: row.speedy?.exactPrealertCount === 1,
         items,

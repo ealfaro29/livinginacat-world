@@ -99,18 +99,21 @@ test("independent guides keep their Speedy stage and appear once without a conso
   const directory = await mkdtemp(path.join(tmpdir(), "individual-packages-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const checkedAt = "2026-12-28T22:05:26.091Z";
+  const manualCheckedAt = "2026-12-29T06:13:39.279Z";
   const external = { item: "Doll", quantity: 1, carrier: "UPS", groupId: "11",
     exactPrealertCount: 1, receipt: "speedy_received", receiptStatusText: "Recibido",
-    receiptConfirmedAt: checkedAt, receiptStatusCheckedAt: checkedAt };
+    receiptConfirmedAt: checkedAt, receiptStatusCheckedAt: checkedAt,
+    prealert: { expectedArrivalDate: "2026-12-09", arrivalDateConfirmedInListAt: manualCheckedAt } };
   const tracker = {
-    lastReview: { status: "completed", checkedAt },
+    lastReview: { status: "completed", checkedAt, lastManualSpeedyReview: { checkedAt: manualCheckedAt } },
     consolidationPolicy: { individualTrackings: ["TEST-ORDER", "TEST-OTHER"], additionalGroups: {
       11: { reference: "11", maximumPackages: 10, verifiedMembers: ["TEST-ORDER"],
         externalMembers: { "TEST-OTHER": external, "TEST-ORDER": external, "TEST-OUTSIDE": external } },
     } },
     packages: [
       { tracking: "TEST-ORDER", label: "Rails", speedy: { groupId: "11", groupMembershipVerified: true,
-        receiptStatusText: "En Costa Rica", receiptStatusCheckedAt: checkedAt } },
+        receiptStatusText: "En Costa Rica", receiptStatusCheckedAt: checkedAt,
+        exactPrealertCount: 1, prealert: { expectedArrivalDate: "2026-12-09" } } },
       { tracking: "TEST-PENDING", label: "Holder" },
     ],
   };
@@ -120,12 +123,16 @@ test("independent guides keep their Speedy stage and appear once without a conso
     writeFile(path.join(directory, "entity-v2-amazon-speedy-state.json"), JSON.stringify(tracker)),
   ]);
 
-  const { packages, groups } = await entityPackageOverview(directory, catalog);
+  const snapshot = await entityPackageOverview(directory, catalog);
+  const { packages, groups } = snapshot;
   assert.deepEqual(packages.map(({ tracking, individual, groupId, stage }) => [tracking, individual, groupId, stage]), [
     ["TEST-ORDER", true, null, "costa_rica"], ["TEST-PENDING", false, null, "transit"],
     ["TEST-OTHER", true, null, "miami"],
   ]);
+  assert.equal(snapshot.checkedAt, manualCheckedAt);
+  assert.equal(packages[0].dates.prealertArrival, undefined);
   assert.equal(packages[2].items[0].title, "Doll");
+  assert.equal(packages[2].dates.prealertArrival, "2026-12-09");
   assert.equal(packages[2].dates.speedyReceived, "2026-12-28");
   assert.equal(groups[0].received, 0);
 });
@@ -251,7 +258,8 @@ test("package overview rejects public reads and keeps its session separate from 
   assert.equal((await publish({ ...fixture, packages: [{ ...sample, estimate: "2026-12-29", estimateEnd: "2026-12-28" }] })).status, 400);
   assert.equal((await publish({ ...fixture, packages: [...fixture.packages, ...fixture.packages] })).status, 400);
   assert.equal((await publish({ ...fixture, packages: [{ ...sample, individual: true }] })).status, 400);
-  const individual = { ...sample, tracking: "TEST-INDIVIDUAL", groupId: null, individual: true };
+  const individual = { ...sample, tracking: "TEST-INDIVIDUAL", groupId: null, individual: true,
+    dates: { prealertArrival: "2026-12-09" } };
   assert.equal((await publish({ ...fixture, packages: [sample, individual] })).status, 200);
   const stale = await publish({ ...fixture, checkedAt: "2026-12-05T08:00:00Z", packages: [] });
   assert.equal((await stale.json()).updated, false);
@@ -266,6 +274,7 @@ test("package overview rejects public reads and keeps its session separate from 
   assert.equal(parcel.individual, false);
   assert.equal(independent.individual, true);
   assert.equal(independent.groupId, null);
+  assert.equal(independent.dates.prealertArrival, "2026-12-09");
   assert.deepEqual(parcel.dates, { amazonDelivered: "2026-12-01", speedyReceived: "2026-12-03" });
   assert.equal(parcel.items[0].asin, fixture.packages[0].items[0].asin);
   assert.equal(parcel.items[0].image, fixture.packages[0].items[0].image);

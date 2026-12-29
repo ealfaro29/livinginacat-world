@@ -213,7 +213,7 @@ function packageSnapshot(input) {
     if (estimateEnd && (!estimate || estimateEnd < estimate))
       throw new ApiError(400, "Invalid arrival window.");
     const dates = {};
-    for (const key of ["prealerted", "amazonDelivered", "speedyReceived", "costaRica", "dispatched", "delivered"]) {
+    for (const key of ["prealerted", "prealertArrival", "amazonDelivered", "speedyReceived", "costaRica", "dispatched", "delivered"]) {
       const date = day(parcel.dates?.[key]);
       if (date) dates[key] = date;
     }
