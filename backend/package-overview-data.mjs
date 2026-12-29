@@ -129,10 +129,23 @@ export async function entityPackageOverview(privateDir, catalogPath) {
     [review.amazonCheckedAt, review.speedyCheckedAt, review.lastCompletedReview].filter(Boolean).sort().at(-1) ??
       review.checkedAt;
   const catalogItems = new Map(catalog.groups.flatMap((group) => group.items.map((item) => [item.id, item])));
-  const groups = [state.group, state.additionalGroup, ...Object.values(state.consolidationPolicy.additionalGroups)]
-    .filter(Boolean);
+  const policy = state.consolidationPolicy;
+  const groups = [state.group, state.additionalGroup, ...Object.values(policy.additionalGroups)].filter(Boolean);
   const confirmedIds = new Set(groups.map((group) => String(group.reference)));
-  const packages = state.packages
+  const individualTrackings = new Set(policy.individualTrackings);
+  const rows = [...state.packages];
+  const tracked = new Set(rows.map((row) => row.tracking));
+  for (const group of groups) {
+    for (const [tracking, record] of Object.entries(group.externalMembers ?? {})) {
+      if (!individualTrackings.has(tracking) || tracked.has(tracking) || !record.item) continue;
+      rows.push({
+        tracking, carrier: record.carrier, checkedAt: record.checkedAt ?? record.itemCheckedAt,
+        speedy: record, itemsObserved: [{ title: record.item, quantity: record.quantity ?? null }],
+      });
+      tracked.add(tracking);
+    }
+  }
+  const packages = rows
     .filter((row) => row.tracking || row.amazonOrderActive || row.nextAction !== "closed")
     .map((row) => {
       const prealert = row.speedy?.prealert;
@@ -148,9 +161,10 @@ export async function entityPackageOverview(privateDir, catalogPath) {
       }));
       const groupId = String(row.speedy?.groupId ?? "");
       const currentStage = stage(row);
+      const individual = individualTrackings.has(row.tracking);
       return {
-        tracking: row.tracking, carrier: row.carrier, stage: currentStage,
-        groupId: row.speedy?.groupMembershipVerified && confirmedIds.has(groupId) ? groupId : null,
+        tracking: row.tracking, carrier: row.carrier, stage: currentStage, individual,
+        groupId: !individual && row.speedy?.groupMembershipVerified && confirmedIds.has(groupId) ? groupId : null,
         ...(["waiting", "transit"].includes(currentStage)
           ? estimatedWindow(row)
           : { estimate: null, estimateEnd: null }),

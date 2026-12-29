@@ -28,7 +28,7 @@ const copy = {
     costa_rica: "Listo para enviar · Costa Rica", dispatched: "Enviado por Speedy", delivered: "Entregado por Speedy",
     speedyReceived: "Ingreso confirmado por Speedy",
     open: "Con cupo", full: "Lleno", closed: "Sin cupo", assigned: "asignados", intake: "con ingreso confirmado",
-    consolidate: "Consolidado", unassigned: "Sin consolidar", prealert: "Prealerta registrada",
+    consolidate: "Consolidado", individual: "Envío individual", unassigned: "Sin consolidar", prealert: "Prealerta registrada",
     eta: "Llegada estimada a Miami", prealertedDate: "Prealerta registrada",
     amazonDeliveredDate: "Entrega de Amazon en Miami", speedyReceivedDate: "Recepción confirmada por Speedy",
     costaRicaDate: "Confirmado en Costa Rica", dispatchedDate: "Despacho confirmado",
@@ -53,7 +53,7 @@ const copy = {
     costa_rica: "Ready for delivery · Costa Rica", dispatched: "Shipped by Speedy", delivered: "Delivered by Speedy",
     speedyReceived: "Intake confirmed by Speedy",
     open: "Space available", full: "Full", closed: "No space", assigned: "assigned", intake: "with confirmed intake",
-    consolidate: "Consolidation", unassigned: "Unassigned", prealert: "Pre-alert on file",
+    consolidate: "Consolidation", individual: "Individual shipment", unassigned: "Unassigned", prealert: "Pre-alert on file",
     eta: "Estimated Miami arrival", prealertedDate: "Pre-alert registered",
     amazonDeliveredDate: "Amazon delivery in Miami", speedyReceivedDate: "Speedy receipt confirmed",
     costaRicaDate: "Confirmed in Costa Rica", dispatchedDate: "Dispatch confirmed",
@@ -230,8 +230,9 @@ function shipmentRow({ parcel, quantity }, showQuantity) {
   header.append(element("span", `badge ${parcel.stage}`, t(parcel.stage)));
   if (showQuantity && quantity !== null)
     header.append(element("span", "shipment-quantity", pluralize(quantity, "unit", "units")));
-  row.append(header, element("span", "consolidation",
-    parcel.groupId ? `${t("consolidate")} #${parcel.groupId}` : t("unassigned")));
+  const consolidation = parcel.groupId
+    ? `${t("consolidate")} #${parcel.groupId}` : t(parcel.individual ? "individual" : "unassigned");
+  row.append(header, element("span", "consolidation", consolidation));
   if (parcel.tracking) row.append(guideButton(parcel.tracking));
   const details = [parcel.carrier, !parcel.groupId && parcel.prealert ? t("prealert") : ""].filter(Boolean);
   if (details.length) row.append(element("span", "shipment-meta", details.join(" · ")));

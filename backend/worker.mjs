@@ -202,7 +202,9 @@ function packageSnapshot(input) {
   const packages = input.packages.map((parcel) => {
     const guide = text(parcel?.tracking, 80) || null;
     const groupId = parcel?.groupId ? String(parcel.groupId) : null;
+    const individual = parcel?.individual === true;
     if (!stages.has(parcel?.stage) || (groupId && (!guide || !groupIds.has(groupId))) ||
+        (individual && (!guide || groupId)) ||
         (guide && (!/^[A-Z0-9-]+$/.test(guide) || guides.has(guide))) ||
         !Array.isArray(parcel.items) || !parcel.items.length || parcel.items.length > 100)
       throw new ApiError(400, "Invalid package.");
@@ -216,7 +218,7 @@ function packageSnapshot(input) {
       if (date) dates[key] = date;
     }
     return {
-      tracking: guide, groupId, stage: parcel.stage, carrier: text(parcel.carrier, 80),
+      tracking: guide, groupId, stage: parcel.stage, individual, carrier: text(parcel.carrier, 80),
       estimate, estimateEnd, dates, prealert: parcel.prealert === true,
       checkedAt: validDate(parcel.checkedAt) ? parcel.checkedAt : input.checkedAt,
       items: parcel.items.map((item) => {
